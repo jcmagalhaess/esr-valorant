@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
 
 describe('AppComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AppComponent],
+      providers: [provideRouter([])],
     }).compileComponents();
   });
 
@@ -20,10 +22,12 @@ describe('AppComponent', () => {
     expect(app.title).toEqual('esr-valorant');
   });
 
-  it('should render title', () => {
+  it('entrega a tela ao router, sem o placeholder do CLI por cima', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, esr-valorant');
+
+    expect(compiled.querySelector('router-outlet')).toBeTruthy();
+    expect(compiled.textContent).not.toContain('Congratulations');
   });
 });

@@ -1,10 +1,11 @@
 import { IMenu } from '../interfaces/menu.interface';
 
 /**
- * Sub-navegação da tela de Schedule.
+ * Abas da tela de Schedule. As rotas casam com os valores de `:filter`
+ * aceitos por `filterMatches`.
  *
- * As rotas são relativas de propósito. Este micro frontend é montado sob
- * `/valorant` pelo shell e na raiz quando roda sozinho; uma rota absoluta como
+ * São relativas de propósito. Este micro frontend é montado sob `/valorant`
+ * pelo shell e na raiz quando roda sozinho; uma rota absoluta como
  * `/schedule/all` funcionaria apenas no segundo caso e, dentro do shell,
  * navegaria para fora dele.
  */
@@ -14,15 +15,15 @@ export const MENU_SCHEDULE: IMenu[] = [
     route: 'all',
   },
   {
-    label: 'Completed',
-    route: 'completed',
-  },
-  {
-    label: 'On Going',
-    route: 'ongoing',
+    label: 'Live now',
+    route: 'live-now',
   },
   {
     label: 'Upcoming',
     route: 'upcoming',
+  },
+  {
+    label: 'Results',
+    route: 'results',
   },
 ];

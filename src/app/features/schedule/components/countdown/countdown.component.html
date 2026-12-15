@@ -1,0 +1,14 @@
+@switch (mode()) {
+  @case ('days-hours') {
+    <p>{{ days() }} d, {{ hours() }} h</p>
+  }
+  @case ('hours-minutes') {
+    <p>{{ hours() }} h, {{ minutes() }} m</p>
+  }
+  @case ('minutes') {
+    <p>{{ minutes() }} m</p>
+  }
+  @default {
+    <p>—</p>
+  }
+}

@@ -1,15 +1,10 @@
-<div class="schedule bg-white p-3 rounded-3">
-  <h3 class="schedule__title">Schedule</h3>
-
-  <div class="schedule__scoreboard">
-    @for (link of navLinks; track link.route) {
-      <a
-        [routerLink]="link.route"
-        routerLinkActive="activate"
-        class="schedule__scoreboard-item">
-        {{ link.label }}
-      </a>
-    }
+<div class="schedule">
+  <div class="schedule__side-menu">
+    <app-schedule-card-live-now />
+    <app-schedule-menu-region />
+    <app-schedule-menu-events />
   </div>
-  <router-outlet></router-outlet>
+  <div class="schedule__view">
+    <app-schedule-matches />
+  </div>
 </div>

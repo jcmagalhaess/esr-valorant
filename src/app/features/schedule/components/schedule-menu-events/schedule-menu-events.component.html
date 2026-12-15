@@ -1,0 +1,17 @@
+<div class="menu-events">
+  <h3 class="title">Events</h3>
+  <ul class="list">
+    @for (event of events; track event.logo) {
+      <li class="item">
+        <button type="button" class="event">
+          <img class="logo" [src]="eventLogo(event.logo)"
+            [alt]="event.name + ' logo'">
+          <span class="name">{{ event.name }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+  <div class="action">
+    <button type="button" class="btn">See more</button>
+  </div>
+</div>

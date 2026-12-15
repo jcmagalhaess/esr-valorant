@@ -1,0 +1,62 @@
+<div class="matches-view">
+  @for (match of matches(); track $index) {
+    <div class="match" [class.odd]="$index % 2 === 0" [class.even]="$index % 2 !== 0">
+      <div class="match__date">
+        <span class="hour">{{ hour(match.date) }}</span>
+        <span class="day">{{ day(match.date) }}</span>
+      </div>
+
+      <div class="match__teams">
+        <figure class="team">
+          <figcaption class="name">{{ match.team1.name }}</figcaption>
+          <img [src]="teamLogo(match.team1.logo)"
+            [alt]="match.team1.name + ' logo'" class="logo" />
+        </figure>
+
+        <div class="match__scoreboard">
+          @switch (match.status) {
+            @case ('live') {
+              <p>{{ match.team1.score }}</p>
+              <p>-</p>
+              <p>{{ match.team2.score }}</p>
+            }
+            @case ('finished') {
+              <p [class.winner]="match.team1.winner" [class.loser]="!match.team1.winner">
+                {{ match.team1.score }}
+              </p>
+              <p>-</p>
+              <p [class.winner]="match.team2.winner" [class.loser]="!match.team2.winner">
+                {{ match.team2.score }}
+              </p>
+            }
+            @default {
+              <app-countdown [targetDate]="match.date" />
+            }
+          }
+        </div>
+
+        <figure class="team team2">
+          <img [src]="teamLogo(match.team2.logo)"
+            [alt]="match.team2.name + ' logo'" class="logo" />
+          <figcaption class="name">{{ match.team2.name }}</figcaption>
+        </figure>
+      </div>
+
+      <div class="match__status">
+        @switch (match.status) {
+          @case ('live') { <p class="status status--live">Live</p> }
+          @case ('finished') { <p class="status status--finished">Finished</p> }
+          @default { <p class="status status--upcoming">Upcoming</p> }
+        }
+      </div>
+
+      <figure class="match__event">
+        <figcaption>{{ match.event.name }}</figcaption>
+        <img [src]="eventLogo(match.event.logo)"
+          [alt]="match.event.name + ' logo'" class="logo" />
+      </figure>
+    </div>
+  } @empty {
+    <p class="matches-view__empty">Nenhuma partida nesta aba.</p>
+  }
+</div>

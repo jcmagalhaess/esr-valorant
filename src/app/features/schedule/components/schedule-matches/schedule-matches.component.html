@@ -1,0 +1,15 @@
+<div class="matches">
+  <h3 class="title">Matches</h3>
+  <ul class="menu">
+    @for (link of navLinks; track link.route) {
+      <li class="item">
+        <a [routerLink]="[link.route]" routerLinkActive="btn-active" class="btn">
+          {{ link.label }}
+        </a>
+      </li>
+    }
+  </ul>
+  <div class="matches__list">
+    <router-outlet></router-outlet>
+  </div>
+</div>

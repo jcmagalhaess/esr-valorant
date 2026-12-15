@@ -1,32 +1,32 @@
-$component-name: 'schedule';
-
-.#{$component-name} {
-  width: 100%;
-  &__title {
-    font-size: 1.8rem;
-    color: #4cd0ea;
-  }
-  &__scoreboard {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    column-gap: 40px;
-    margin-block: 30px;
-  }
-  &__scoreboard-item {
-    text-decoration: none;
-    color: gray;
-    text-transform: uppercase;
-    border-block-end: 2px solid transparent;
-    padding-block-end: 20px;
-    font-size: 14px;
-    &:hover {
-      @extend .activate;
-    }
-  }
+// As cores viviam em `:root`, no styles.scss global. Esse arquivo só é
+// carregado quando o micro frontend roda sozinho — federado no shell, ele não
+// existe e todas as variáveis ficariam indefinidas. Declaradas aqui no host,
+// cascateiam para os componentes filhos nos dois modos.
+:host {
+  --white: #ffffff;
+  --black: #000000;
+  --gray: #454545;
+  --d-gray: #202020;
+  --red: #aa0000;
+  --blue: #0d6efd;
+  --lt-blue: #e8f1ff;
+  --bg: #f5f5f5;
 }
 
-.activate {
-  color: #000000;
-  border-color: #4cd0ea;
+.schedule {
+  background-color: var(--bg);
+  display: flex;
+  gap: 1.5em;
+  padding: 1.5em;
+  &__side-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+    width: 300px;
+    flex-shrink: 0;
+  }
+  &__view {
+    flex: 1;
+    min-width: 0;
+  }
 }

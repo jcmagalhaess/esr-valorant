@@ -1,0 +1,53 @@
+<div class="scoreboard">
+  <div class="scoreboard__title">
+    <div class="scoreboard__title-item">
+      <div class="scoreboard__title-logo">
+        <img [src]="'assets/img/' + league.logo + '.png'" [alt]="league.name">
+      </div>
+      <div class="scoreboard__title-name">{{ league.name }}</div>
+    </div>
+  </div>
+
+  @for (match of matches; track $index) {
+    <div class="scoreboard__item">
+      <div class="scoreboard__time">
+        <span class="scoreboard__hour">{{ match.hour }}</span>
+        <span class="scoreboard__date">{{ match.date }}</span>
+      </div>
+      <div class="scoreboard__team">
+        <div class="scoreboard__logo">
+          <div class="scoreboard__mold"
+            [class.scoreboard__mold--active-left]="match.winner === 'home'">
+            <img [src]="'assets/img/' + match.home.logo + '.png'" [alt]="match.home.name" />
+          </div>
+          <div class="scoreboard__mold"
+            [class.scoreboard__mold--active-right]="match.winner === 'away'">
+            <img [src]="'assets/img/' + match.away.logo + '.png'" [alt]="match.away.name" />
+          </div>
+        </div>
+        <div class="scoreboard__name">
+          <span class="scoreboard__team-name"
+            [class.scoreboard__team-name--active]="match.winner === 'home'">
+            {{ match.home.name }}
+          </span>
+          <span class="scoreboard__team-name"
+            [class.scoreboard__team-name--active]="match.winner === 'away'">
+            {{ match.away.name }}
+          </span>
+        </div>
+      </div>
+      <div class="flex-grow-1"></div>
+      <div class="scoreboard__score">
+        <div class="scoreboard__score-item"
+          [class.scoreboard__score-item--active]="match.winner === 'home'">
+          {{ match.home.score }}
+        </div>
+        <div class="scoreboard__score-item"
+          [class.scoreboard__score-item--active]="match.winner === 'away'">
+          {{ match.away.score }}
+        </div>
+      </div>
+      <div class="scoreboard__type">{{ match.format }}</div>
+    </div>
+  }
+</div>

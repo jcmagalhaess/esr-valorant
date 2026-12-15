@@ -1,0 +1,32 @@
+$component-name: 'schedule';
+
+.#{$component-name} {
+  width: 100%;
+  &__title {
+    font-size: 1.8rem;
+    color: #4cd0ea;
+  }
+  &__scoreboard {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    column-gap: 40px;
+    margin-block: 30px;
+  }
+  &__scoreboard-item {
+    text-decoration: none;
+    color: gray;
+    text-transform: uppercase;
+    border-block-end: 2px solid transparent;
+    padding-block-end: 20px;
+    font-size: 14px;
+    &:hover {
+      @extend .activate;
+    }
+  }
+}
+
+.activate {
+  color: #000000;
+  border-color: #4cd0ea;
+}

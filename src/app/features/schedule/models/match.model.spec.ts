@@ -23,4 +23,12 @@ describe('filterMatches', () => {
   it('cai em "todas" quando o filtro da URL é desconhecido, em vez de esvaziar a tela', () => {
     expect(filterMatches(MATCHES, 'nao-existe')).toEqual(MATCHES);
   });
+
+  it('trata propriedade de prototype como filtro desconhecido', () => {
+    // Regressão: a versão anterior indexava `BY_FILTER` direto com o valor da
+    // rota. `/schedule/constructor` devolvia lista vazia em vez de "todas".
+    for (const chave of ['constructor', 'toString', '__proto__', 'valueOf', 'hasOwnProperty']) {
+      expect(filterMatches(MATCHES, chave)).toEqual(MATCHES);
+    }
+  });
 });

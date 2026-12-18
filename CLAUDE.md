@@ -1,0 +1,253 @@
+# esr-valorant — Remote (micro frontend de Valorant)
+
+Remote da federação [esports-readers](https://github.com/jcmagalhaess/esports-readers),
+carregado em runtime pelo Host. Este repositório é **só o jogo**: agenda, partidas, times,
+jogadores, estatísticas, transferências, torneios e Pick'em. Topbar, game rail, sidebar,
+busca, tema e fuso são do Host — aqui eles são **lidos**, nunca criados.
+
+- Stack: **Angular 22** + **Native Federation** (`@angular-architects/native-federation`),
+  SCSS, signals, Karma + Jasmine. Node **24.x** (`.nvmrc`).
+- Deploy: Vercel (`vercel.json`), saída em `dist/esr-valorant/browser`.
+- **Não é React.** Onde a literatura de micro frontends fala em *props*, *Error Boundary*,
+  *Suspense* ou *import maps*, aqui o equivalente é **injeção de dependência** via
+  `ESR_HOST_CONTEXT`, `ErrorHandler` + rota de fallback, `@defer` e o `importMap` que o
+  `es-module-shims` monta a partir do `remoteEntry.json`.
+
+## Terminologia (importante)
+
+O briefing original chama este repositório de "Shell". Na federação, **Shell é o Host**.
+Para evitar ambiguidade, neste repositório vale:
+
+| Termo | Significa |
+| --- | --- |
+| **Host** / **Shell** | `esports-readers`, porta 4200 — a casca que carrega este bundle |
+| **Remote** | este repositório, `esr-valorant`, porta 4300 |
+| "busca do shell" | `state.searchQuery()`, que vem da topbar do **Host** |
+| "props do Host" | os signals de `HostState` + os métodos de `HostActions` — não há `@Input()` do Host |
+
+## Comandos
+
+```bash
+nvm use && npm ci
+npm start          # :4300 — a porta importa, o manifesto de dev do Host procura aqui
+npm run build      # produção → dist/esr-valorant/browser
+npm test           # Karma + Jasmine
+npm audit          # sem script dedicado; rode direto
+```
+
+Não há linter configurado. Se algum agente quiser um, isso é um PR próprio, não um efeito
+colateral de outra tarefa.
+
+## Mapa do repositório
+
+| Caminho | Papel |
+| --- | --- |
+| `src/app/app.routes.ts` | **O expose `./Valorant`.** Rotas do jogo. Fonte da verdade da navegação interna |
+| `src/main.ts` + `src/bootstrap.ts` | Caminho **standalone apenas**. O Host nunca os executa |
+| `src/app/app.config.ts` | Providers do modo standalone. Lugar do dublê de Host em dev |
+| `src/app/features/schedule/` | Agenda: container, abas, countdown, fixture, `match.model.ts` |
+| `src/app/features/ranking/` | Ranking do jogo (hoje só o esqueleto do scaffold) |
+| `src/app/shared/configs/assets.config.ts` | `teamLogo` / `eventLogo` resolvidos por `import.meta.url` |
+| `src/app/shared/configs/menu.config.ts` | `MENU_SCHEDULE` — abas, hoje locais; sob o contrato viram `manifest.tabs` |
+| `federation.config.mjs` | Exposes, pacotes compartilhados, `denseExternals`, `skip` |
+| `vercel.json` | Build, output e o header `Access-Control-Allow-Origin` |
+
+## Rodando **standalone** (dev de uma tela isolada)
+
+```bash
+npm start   # http://localhost:4300
+```
+
+Sobe `src/main.ts` → `initFederation()` → `bootstrap.ts` → `AppComponent` com `appConfig`.
+Não há topbar, rail nem sidebar: a tela aparece sozinha. Isso é esperado.
+
+O que **quebra** standalone, e como resolver: `injectHostContext()` lança quando
+`ESR_HOST_CONTEXT` não está provido — e rodando sozinho ele nunca está. A solução é prover o
+dublê oficial em `app.config.ts`:
+
+```ts
+// src/app/app.config.ts — caminho standalone
+import { ESR_HOST_CONTEXT } from '@esr/host-contract';
+import { createTestHostContext } from '@esr/host-contract/testing';
+
+providers: [
+  { provide: ESR_HOST_CONTEXT, useValue: createTestHostContext({ selectedGame: 'valorant' }).context },
+]
+```
+
+Isso é seguro porque **`app.config.ts` não está no grafo do Host**: o Host importa
+`app.routes.ts`, e `app.routes.ts` não importa `app.config.ts`. O dublê nunca entra no bundle
+federado. Inverter essa dependência (rotas importando o config) colocaria um mock de Host em
+produção — não faça.
+
+## Rodando **acoplado ao Host**
+
+Dois processos, duas portas:
+
+```bash
+# terminal 1 — ../esports-readers
+npm start            # :4200
+
+# terminal 2 — aqui
+npm start            # :4300
+```
+
+O Host resolve este remote pelo manifesto, nunca por URL no código:
+
+```jsonc
+// esports-readers/public/federation.manifest.json      (dev)
+{ "esr-valorant": "http://localhost:4300/remoteEntry.json" }
+// esports-readers/public/federation.manifest.prod.json (prod)
+{ "esr-valorant": "https://esr-valorant.vercel.app/remoteEntry.json" }
+```
+
+Fluxo: o Host dá `initFederation(manifest)` antes do bootstrap, resolve a rota `/valorant`,
+chama `loadRemoteModule('esr-valorant', './Valorant')`, recebe `{ routes }` e monta num
+outlet dentro do layout. Daí em diante este remote navega **relativo** ao mount point.
+
+Três coisas que só falham acopladas, e que por isso precisam ser testadas acopladas:
+
+1. **Rota absoluta.** `routerLink="/schedule/all"` funciona standalone e navega **para fora**
+   do jogo dentro do Host. Toda rota interna é relativa — há spec guardando isso em
+   `schedule.component.spec.ts`.
+2. **Asset relativo.** `assets/img/x.png` resolve contra a origem do **documento**, que
+   federado é o Host — e volta 404. Por isso `assets.config.ts` deriva a base de
+   `import.meta.url`. Leia o comentário lá antes de mexer.
+3. **CSS global.** O Host carrega Bootstrap globalmente. Classes como `.container` colidem;
+   use nomes prefixados pela feature.
+
+## Contrato Host ↔ Remote
+
+> **Os tipos vivem em `@esr/host-contract`** (`packages/host-contract/` no repositório do
+> Host) — essa é a fonte da verdade, não este arquivo. Não copie assinatura para cá:
+> duplicata diverge. O que segue são as obrigações **deste lado**.
+
+Host e remote dependem da **mesma versão exata** (`--save-exact`), compartilhada como
+singleton no `remoteEntry.json`. Como `federation.config.mjs` usa `fromPackageJson({...})`,
+basta o pacote estar em `dependencies` para ser compartilhado.
+
+### O que este remote deve expor
+
+| Expose | Tipo | Estado |
+| --- | --- | --- |
+| `./Valorant` | `{ routes: Routes }` | **existe** — `src/app/app.routes.ts` |
+| `./manifest` | `{ manifest: RemoteManifest }` | **falta** — sem ele o Host recusa o remote |
+
+`RemoteManifest` = `{ id: 'valorant', contractVersion, title, tabs }`. O Host valida tudo com
+`parseRemoteManifest` e **recusa**, não higieniza: `title`/`label` com `<` ou `>` ou com
+caracteres bidi (U+202A–U+202E, U+2066–U+2069) derrubam o remote para o fallback do Host.
+Manifesto recusado = jogo fora do ar. Os limites estão em `LIMITS` (`titleMaxLength: 48`,
+`tabIdMaxLength: 32`, `maxTabs: 12`, …).
+
+### O que o Host injeta
+
+Transporte: **só** o token `ESR_HOST_CONTEXT`, via DI. `HostContext` = `{ contractVersion,
+state, actions }`:
+
+- `state`: `selectedGame`, `activeTab`, `theme`, `searchQuery`, `timezone`, `now` — todos
+  `Signal<T>` **read-only**.
+- `actions`: `setActiveTab`, `navigate`, `reportError`, `track`.
+
+### Regras do contrato, do lado do remote
+
+1. **Sentido único de escrita.** O remote **lê** `HostState` e só muta o Host por
+   `HostActions`. Se um dia um `WritableSignal` vazar para cá, não escreva nele — reporte.
+2. **Sem canal global.** `window.__ESR_*`, `postMessage` e `CustomEvent` no `document` estão
+   proibidos como transporte. Qualquer script da página forja essas mensagens e não há como
+   atribuir origem.
+3. **Um relógio só.** Formate a partir de `state.now()` e `state.timezone()`. `new Date()` e
+   `Date.now()` dentro de componente são bug: duas horas na mesma tela divergem, e o remote
+   não sabe do fallback para o relógio do dispositivo que o Host sinaliza.
+4. **`activeTab` pertence ao Host.** O remote **pede** (`setActiveTab`); quem escreve na URL
+   e no estado é o Host, que recusa `tabId` fora de `manifest.tabs`.
+5. **`navigate` é dentro do jogo.** O Host prefixa o segmento. `..`, caminho absoluto e URL
+   externa são recusados.
+6. **`searchQuery` chega normalizada e é texto puro, nunca HTML.** Tratar como HTML aqui
+   anula a normalização do Host.
+7. **Versões Angular travadas.** Native Federation só deduplica com versão **exata** nos dois
+   lados. Subir `@angular/*` aqui exige subir no Host no mesmo passo — senão este remote
+   carrega o próprio `@angular/core`, `inject(ESR_HOST_CONTEXT)` devolve `null` e a DI quebra
+   na fronteira **sem erro de build**.
+8. **`@angular/animations` fica em `dependencies`** mesmo não sendo importado: o entry point
+   de animations do `@angular/platform-browser` resolve `@angular/animations/browser` e o
+   build quebra sem ele. Não "limpe" essa dependência.
+
+## Estado atual vs. estado-alvo
+
+Boa parte do que os agentes abaixo governam **ainda não existe**. As seções acima descrevem o
+contrato em construção, não o código de hoje.
+
+**Existe hoje:** agenda com 4 abas por rota (`all` / `live-now` / `upcoming` / `results`),
+countdown, menus de região e evento, card de live, `ranking` como esqueleto do scaffold,
+`assets.config.ts`, e os dados vindo de `schedule.fixture.ts`.
+
+**Ainda não existe:**
+
+- `@esr/host-contract` em `dependencies`, o expose `./manifest` e qualquer consumo de
+  `ESR_HOST_CONTEXT`. **Hoje o Host recusaria este remote.**
+- Camada de API: não há `provideHttpClient`, serviço, DTO, cache nem Zod. Tudo é fixture.
+- Jogadores, estatísticas estilo HLTV, transferências, torneios, Pick'em e modais.
+- Tema: `src/styles.scss` está vazio. Sem tokens, sem dark mode, sem Inter/`tabular-nums`.
+- Estados de loading / empty / error de verdade (só há um `@empty` na lista de partidas).
+
+**Violações conhecidas do contrato, já no código:**
+
+- `countdown.component.ts` usa `Date.now()`; `view-matches.component.ts` usa `new Date()` +
+  `toLocaleTimeString('en-GB')` com fuso implícito. Ambos ignoram `state.now()` e
+  `state.timezone()` (regra 3).
+- `MENU_SCHEDULE` declara abas localmente, enquanto o contrato as quer em `manifest.tabs` com
+  `activeTab` possuída pelo Host (regra 4).
+- Todo componente declara `ChangeDetectionStrategy.Eager` (o antigo `Default`). Código novo
+  usa `OnPush`; não migre o existente em lote sem necessidade.
+
+## Convenções de código
+
+- Componentes standalone, `inject()` em vez de constructor injection.
+- Estado em **signals**; RxJS só na borda de I/O (`HttpClient`, eventos do Router).
+- Código novo: `ChangeDetectionStrategy.OnPush`.
+- Interfaces de domínio com prefixo `I` (`IMatch`, `ITeam`), seguindo o que já existe.
+- Comentário explica **porquê**, não o quê — veja `assets.config.ts` e `match.model.ts`.
+- Textos de UI em inglês; comentários, specs e docs em português.
+- Entrada desconhecida na URL **degrada**, não quebra: `filterMatches` cai em "todas" em vez
+  de 404. Mantenha esse padrão.
+
+---
+
+# Agentes e ordem de revisão
+
+Instruções completas em `.claude/agents/`. Cada agente tem Escopo, Regras de Ouro, Checklist
+de Review e Entregáveis. Os mesmos seis papéis existem no repositório do Host — um PR que
+mexe nos dois lados passa pelo agente equivalente lá também.
+
+| Agente | Dono de |
+| --- | --- |
+| [`backend`](.claude/agents/backend.md) | DTOs, serviços de API, cache, Zod, `./manifest` |
+| [`frontend`](.claude/agents/frontend.md) | Exposes, consumo de `ESR_HOST_CONTEXT`, layout, carrossel, accordion, countdown, modais |
+| [`ui-ux`](.claude/agents/ui-ux.md) | Fidelidade ao DS do Host, light/dark, tipografia, perfis HLTV, responsivo |
+| [`qa`](.claude/agents/qa.md) | Unitários, testes de contrato, loading/empty/error, fallback de imagem, fluxos entre modais |
+| [`redteam`](.claude/agents/redteam.md) | Fuzzing da busca, bypass de Sem Spoilers, Pick'em, race em contadores, payload hostil |
+| [`cybersecurity`](.claude/agents/cybersecurity.md) | XSS, validação de schema, segredos, `npm audit` |
+
+## Ordem
+
+```
+backend ──► frontend ──► ui-ux ──► qa ──► redteam ──► cybersecurity
+   │            │                         ▲              │
+   └── DTOs ────┘                         └── regressão ──┘
+```
+
+1. **backend** fecha DTOs, schemas e o `./manifest` antes de qualquer tela. Nada de `any`
+   atravessando a fronteira nem resposta de API chegando a componente sem validação.
+2. **frontend** implementa o consumo do contexto, as rotas e os componentes contra esses
+   tipos. Não inventa campo que o `backend` não declarou.
+3. **ui-ux** veste as telas com os tokens do Host; não altera lógica de federação nem de
+   dados.
+4. **qa** cobre contrato e estados, incluindo API fora do ar e imagem 404.
+5. **redteam** ataca o que os três construíram e entrega PoCs reproduzíveis.
+6. **cybersecurity** endurece o que o redteam achou e o que é preventivo. Toda correção volta
+   para **qa** como teste de regressão.
+
+Mudança no contrato (`@esr/host-contract`) é **sempre** um PR no repositório do Host
+primeiro, pelo `backend` de lá, com bump de major quando quebra — e só depois o PR daqui.
+Nenhum agente deste repositório edita o contrato, e nenhum duplica os tipos dele localmente
+"só para destravar".

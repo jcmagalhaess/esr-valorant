@@ -1,0 +1,119 @@
+// O `<label>` precisa de um nome acessível, mas o campo já se explica pelo
+// placeholder e pelo ícone — o texto fica só para leitor de tela.
+.u-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--val-border);
+  border-radius: var(--val-radius-lg);
+  background-color: var(--val-surface);
+
+  &__search {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  &__search-icon {
+    position: absolute;
+    inset-inline-start: 0.625rem;
+    display: grid;
+    place-items: center;
+    color: var(--val-text-muted);
+    pointer-events: none;
+  }
+
+  &__input {
+    width: 100%;
+    padding: 0.5rem 0.75rem 0.5rem 2.125rem;
+    border: 1px solid var(--val-border);
+    border-radius: var(--val-radius-sm);
+    background-color: var(--val-surface-2);
+    color: var(--val-text);
+    font: inherit;
+    font-size: 0.8125rem;
+
+    &::placeholder {
+      color: var(--val-text-muted);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--val-accent);
+      outline-offset: 1px;
+      border-color: var(--val-accent);
+    }
+
+    // O X nativo do `type="search"` some no dark mode do Chrome; o botão
+    // "Limpar filtros" é o caminho explícito e visível nos dois temas.
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+
+  &__badge {
+    flex-shrink: 0;
+    padding: 0.3125rem 0.625rem;
+    border-radius: 999px;
+    background-color: var(--val-accent);
+    color: var(--val-accent-contrast);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  &__clear {
+    flex-shrink: 0;
+    padding: 0.4375rem 0.75rem;
+    border: 1px solid var(--val-border);
+    border-radius: var(--val-radius-sm);
+    background-color: transparent;
+    color: var(--val-text);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+
+    &:hover:not(:disabled) {
+      border-color: var(--val-accent);
+      background-color: var(--val-accent-soft);
+      color: var(--val-accent-strong);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--val-accent);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .filter-bar {
+    flex-wrap: wrap;
+
+    &__search {
+      flex-basis: 100%;
+      order: -1;
+    }
+  }
+}

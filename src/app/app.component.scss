@@ -1,0 +1,38 @@
+// Controle de desenvolvimento, não parte do produto: flutua sobre a tela para
+// não entrar no layout que o Host vai enquadrar.
+//
+// As cores são literais em vez de `var(--val-*)`: aqueles tokens são
+// declarados no `:host` de `LayoutComponent`, que é **descendente** deste
+// componente, e custom property não sobe na cascata. Daqui elas resolveriam
+// sempre para o fallback, e o botão ficaria claro no tema escuro.
+.dev-theme {
+  position: fixed;
+  z-index: 50;
+  top: 0.75rem;
+  inset-inline-end: 0.75rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background-color: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0.85;
+
+  &:hover {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+}
+
+:host-context([data-theme='dark']) .dev-theme {
+  border-color: #334155;
+  background-color: #111a2e;
+  color: #e6edf7;
+}

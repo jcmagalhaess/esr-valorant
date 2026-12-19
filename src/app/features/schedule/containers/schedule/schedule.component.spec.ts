@@ -24,13 +24,19 @@ describe('ScheduleComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('monta o menu lateral e a área de partidas', () => {
+  it('monta a área de partidas', () => {
+    expect(fixture.nativeElement.querySelector('app-schedule-matches')).toBeTruthy();
+  });
+
+  it('não traz menu lateral próprio, que seria uma terceira coluna', () => {
+    // A sidebar do shell (Play Now, Weekly Ranking, Leagues) já ocupa a coluna
+    // da esquerda. Devolver um menu lateral aqui empurraria a lista de partidas
+    // para uma terceira coluna, que é justamente o que o layout evita.
     const el = fixture.nativeElement;
 
-    expect(el.querySelector('app-schedule-card-live-now')).toBeTruthy();
-    expect(el.querySelector('app-schedule-menu-region')).toBeTruthy();
-    expect(el.querySelector('app-schedule-menu-events')).toBeTruthy();
-    expect(el.querySelector('app-schedule-matches')).toBeTruthy();
+    expect(el.querySelector('app-schedule-card-live-now')).toBeNull();
+    expect(el.querySelector('app-schedule-menu-region')).toBeNull();
+    expect(el.querySelector('app-schedule-menu-events')).toBeNull();
   });
 
   it('renderiza as quatro abas', () => {

@@ -1,0 +1,58 @@
+<article class="transfer" [class]="'transfer--' + transfer().status">
+  <header class="transfer__head">
+    <span class="transfer__status">{{ statusLabel() }}</span>
+    <span class="transfer__date">{{ date() }}</span>
+  </header>
+
+  <button type="button" class="transfer__player" (click)="openPlayer()">
+    <val-avatar [src]="avatar()" [label]="transfer().player.nickname" />
+    <span class="transfer__player-text">
+      <span class="transfer__nickname">{{ transfer().player.nickname }}</span>
+      <span class="transfer__agent">{{ transfer().player.agent }}</span>
+    </span>
+  </button>
+
+  <div class="transfer__move">
+    @if (transfer().from; as origem) {
+      <button type="button" class="transfer__team" (click)="openTeam(origem)">
+        <val-avatar
+          variant="square"
+          [src]="teamLogo(origem.logo)"
+          [label]="origem.name" />
+        <span class="transfer__team-name">{{ origem.name }}</span>
+      </button>
+    } @else {
+      <span class="transfer__team transfer__team--none">Free agent</span>
+    }
+
+    <span class="transfer__arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="16" height="16" focusable="false">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M4 12h15m-5-5 5 5-5 5" />
+      </svg>
+    </span>
+
+    @if (transfer().to; as destino) {
+      <button type="button" class="transfer__team" (click)="openTeam(destino)">
+        <val-avatar
+          variant="square"
+          [src]="teamLogo(destino.logo)"
+          [label]="destino.name" />
+        <span class="transfer__team-name">{{ destino.name }}</span>
+      </button>
+    } @else {
+      <span class="transfer__team transfer__team--none">Free agent</span>
+    }
+  </div>
+
+  @if (transfer().note; as nota) {
+    <!-- Interpolação, nunca [innerHTML]: a nota vem da imprensa e é o campo
+         mais provável de chegar com marcação da API. -->
+    <p class="transfer__note">{{ nota }}</p>
+  }
+</article>

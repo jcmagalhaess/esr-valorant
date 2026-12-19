@@ -1,0 +1,35 @@
+:host {
+  display: grid;
+  place-items: center;
+  // Default sobrescrito por quem usa, via `--val-avatar-size`.
+  width: var(--val-avatar-size, 2rem);
+  height: var(--val-avatar-size, 2rem);
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background-color: var(--val-surface-2);
+}
+
+:host(.avatar--square) {
+  border-radius: var(--val-radius-sm);
+  background-color: transparent;
+}
+
+img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+:host(:not(.avatar--square)) img {
+  object-fit: cover;
+}
+
+.avatar__initials {
+  // Escala com o slot: o mesmo componente serve a 1.75rem e a 3.5rem sem que
+  // quem usa precise acertar a fonte junto.
+  font-size: calc(var(--val-avatar-size, 2rem) * 0.36);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--val-text-muted);
+}

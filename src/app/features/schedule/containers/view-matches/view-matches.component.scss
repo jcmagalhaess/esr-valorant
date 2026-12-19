@@ -1,126 +1,20 @@
+// O card de partida ficou com estilo próprio, em `match-card`. O que resta
+// aqui é a lista: espaçamento, zebra e o estado vazio.
 .matches-view {
-  .match {
-    padding: 0.75em;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+  display: block;
 
-    &__date {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 0.3em;
-      width: 5em;
-      margin-inline-end: 1em;
-
-      .hour {
-        font-size: 1rem;
-        font-weight: 500;
-      }
-
-      .day {
-        font-size: 0.875rem;
-        font-weight: 500;
-        color: var(--gray);
-      }
-    }
-
-    &__scoreboard {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.3em;
-      height: 50px;
-      width: 60px;
-      p {
-        font-size: 1.5rem;
-        font-weight: 600;
-      }
-      .winner {
-        color: var(--val-win);
-      }
-
-      .loser {
-        color: var(--val-loss);
-      }
-    }
-
-    &__teams {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5em;
-      .team {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 0.5em;
-
-        &2 {
-          justify-content: flex-start;
-        }
-
-        .name {
-          font-size: 0.875rem;
-          font-weight: 500;
-        }
-
-        .logo {
-          height: 50px;
-          width: 50px;
-        }
-      }
-    }
-
-    .match__status {
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      width: 7em;
-      p {
-        font-size: 1rem;
-        font-weight: 500;
-        margin-inline-start: 2em;
-      }
-    }
-
-    &__event {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 0.5em;
-      .logo {
-        height: 50px;
-        width: 50px;
-      }
-    }
-  }
-
-  // Eram `#fff` e `#e8f1ff` fixos, que no tema escuro deixavam a lista branca
-  // dentro de um shell escuro.
-  .odd {
-    background-color: var(--val-surface);
-  }
-
-  .even {
+  // Zebra pelo índice, e não pelas classes `.odd`/`.even` que o template
+  // antigo calculava em TS: `:nth-child` faz isso sem o componente saber a
+  // posição de cada card.
+  app-match-card:nth-child(even) {
     background-color: var(--val-surface-2);
   }
 
-  // Era `style="color: ..."` inline no template original.
-  .status {
-    &--live { color: var(--val-live); }
-    &--finished { color: var(--val-text-muted); }
-    &--upcoming { color: var(--val-win); }
-  }
-
   &__empty {
-    padding: 2em;
+    margin: 0;
+    padding: 2.5rem 1rem;
     text-align: center;
-    // Era `--bs-gray-500`, do Bootstrap do Host: indefinido rodando sozinho, e
-    // uma dependência invisível no tema de outro repositório quando federado.
+    font-size: 0.875rem;
     color: var(--val-text-muted);
   }
 }

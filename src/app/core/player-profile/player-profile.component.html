@@ -21,39 +21,35 @@
   </button>
 
   <header class="profile__head">
-    <span class="profile__avatar">
-      <img [src]="avatar()" [alt]="player().agent" (error)="onAvatarError($event)" />
-      <span class="profile__initials" aria-hidden="true">{{ initials() }}</span>
-    </span>
+    <val-avatar [src]="avatar()" [label]="player().nickname" />
 
     <span class="profile__identity">
       <span class="profile__name">{{ player().nickname }}</span>
       <span class="profile__meta">
-        @if (teamLogo(player().teamLogo); as logo) {
-          <img [src]="logo" [alt]="''" class="profile__team-logo" />
+        @if (teamLogo(); as logo) {
+          <val-avatar variant="square" [src]="logo" [label]="player().team ?? ''" />
         }
-        {{ player().team }} · {{ player().agent }}
+        @if (player().team; as team) {
+          {{ team }} ·
+        }
+        {{ player().agent }}
       </span>
-      <span class="profile__rank">Weekly #{{ player().rank }}</span>
+      @if (player().rank; as rank) {
+        <span class="profile__rank">Weekly #{{ rank }}</span>
+      }
     </span>
   </header>
 
-  <dl class="profile__stats">
-    <div class="profile__stat">
-      <dt>Rating</dt>
-      <dd>{{ player().rating.toFixed(2) }}</dd>
-    </div>
-    <div class="profile__stat">
-      <dt>ACS</dt>
-      <dd>{{ player().acs }}</dd>
-    </div>
-    <div class="profile__stat">
-      <dt>K/D</dt>
-      <dd>{{ player().kd.toFixed(2) }}</dd>
-    </div>
-    <div class="profile__stat">
-      <dt>HS%</dt>
-      <dd>{{ player().hs }}%</dd>
-    </div>
-  </dl>
+  @if (stats().length > 0) {
+    <dl class="profile__stats">
+      @for (stat of stats(); track stat.label) {
+        <div class="profile__stat">
+          <dt>{{ stat.label }}</dt>
+          <dd>{{ stat.value }}</dd>
+        </div>
+      }
+    </dl>
+  } @else {
+    <p class="profile__no-stats">Sem estatísticas para este jogador ainda.</p>
+  }
 </div>

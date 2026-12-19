@@ -1,15 +1,49 @@
-<div class="matches">
-  <h3 class="title">Matches</h3>
-  <ul class="menu">
+<section class="matches" aria-labelledby="matches-title">
+  <header class="matches__head">
+    <h2 class="matches__title" id="matches-title">Matches</h2>
+
+    <button
+      type="button"
+      class="matches__spoilers"
+      [class.matches__spoilers--on]="spoilerFree()"
+      [attr.aria-pressed]="spoilerFree()"
+      (click)="toggleSpoilers()">
+      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12v10H6V10Z" />
+      </svg>
+      Sem Spoilers
+    </button>
+  </header>
+
+  <ul class="matches__tabs">
     @for (link of navLinks; track link.route) {
-      <li class="item">
-        <a [routerLink]="[link.route]" routerLinkActive="btn-active" class="btn">
+      <li>
+        <a [routerLink]="[link.route]" routerLinkActive="matches__tab--active" class="matches__tab">
           {{ link.label }}
         </a>
       </li>
     }
   </ul>
-  <div class="matches__list">
-    <router-outlet></router-outlet>
+
+  <div class="matches__regions" role="group" aria-label="Filtrar por região">
+    @for (region of regions; track region) {
+      <button
+        type="button"
+        class="matches__region"
+        [class.matches__region--active]="isRegion(region)"
+        [attr.aria-pressed]="isRegion(region)"
+        (click)="selectRegion(region)">
+        {{ regionLabels[region] }}
+      </button>
+    }
   </div>
-</div>
+
+  <div class="matches__list">
+    <router-outlet />
+  </div>
+</section>

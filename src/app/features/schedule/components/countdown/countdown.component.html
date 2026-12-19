@@ -1,14 +1,5 @@
-@switch (mode()) {
-  @case ('days-hours') {
-    <p>{{ days() }} d, {{ hours() }} h</p>
-  }
-  @case ('hours-minutes') {
-    <p>{{ hours() }} h, {{ minutes() }} m</p>
-  }
-  @case ('minutes') {
-    <p>{{ minutes() }} m</p>
-  }
-  @default {
-    <p>—</p>
-  }
-}
+<!-- `aria-live="off"`: um contador que fala a cada segundo torna a tela
+     inutilizável com leitor de tela. O horário da partida já está no card. -->
+<time class="countdown" [attr.datetime]="targetDate()" aria-live="off">
+  {{ label() }}
+</time>

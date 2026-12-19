@@ -32,6 +32,9 @@
   --val-live: #dc2626;
   --val-win: #15803d;
   --val-loss: #b91c1c;
+  // `--val-gold` é fundo (a coroa do #1). Como texto sobre superfície clara
+  // ele não alcança AA, então o tom de tinta é separado.
+  --val-gold-ink: #b45309;
 
   // Ponte para os tokens antigos da agenda, que viviam no `:host` de
   // `ScheduleComponent`. Mantidos como alias para que os componentes já
@@ -84,6 +87,7 @@
   --val-live: #f87171;
   --val-win: #4ade80;
   --val-loss: #f87171;
+  --val-gold-ink: #fcd34d;
 }
 
 .shell {

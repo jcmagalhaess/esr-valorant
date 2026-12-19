@@ -1,0 +1,98 @@
+<article class="match" [class.match--expanded]="expanded()">
+  <button
+    type="button"
+    class="match__summary"
+    [attr.aria-expanded]="expanded()"
+    [attr.aria-controls]="panelId()"
+    (click)="toggle.emit()">
+    <span class="match__when">
+      <span class="match__hour">{{ hour() }}</span>
+      <span class="match__day">{{ day() }}</span>
+    </span>
+
+    <span class="match__teams">
+      <span class="match__team">
+        <span class="match__team-name">{{ match().team1.name }}</span>
+        <val-avatar
+          variant="square"
+          [src]="teamLogo(match().team1.logo)"
+          [label]="match().team1.name" />
+      </span>
+
+      <span class="match__center">
+        @if (isUpcoming()) {
+          <app-countdown [targetDate]="match().date" />
+        } @else if (showScore()) {
+          <span class="match__score">
+            <span [class.match__won]="match().team1.winner" [class.match__lost]="!match().team1.winner">
+              {{ match().team1.score }}
+            </span>
+            <span class="match__score-sep" aria-hidden="true">–</span>
+            <span [class.match__won]="match().team2.winner" [class.match__lost]="!match().team2.winner">
+              {{ match().team2.score }}
+            </span>
+          </span>
+        } @else {
+          <!-- Nada de placar no DOM: nem o número, nem a classe que diria
+               quem venceu pela cor. -->
+          <span class="match__hidden">
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12v10H6V10Z" />
+            </svg>
+            Oculto
+          </span>
+        }
+      </span>
+
+      <span class="match__team match__team--away">
+        <val-avatar
+          variant="square"
+          [src]="teamLogo(match().team2.logo)"
+          [label]="match().team2.name" />
+        <span class="match__team-name">{{ match().team2.name }}</span>
+      </span>
+    </span>
+
+    <span class="match__status" [class]="'match__status--' + match().status">
+      {{ statusLabel() }}
+    </span>
+
+    <span class="match__event">
+      <val-avatar
+        variant="square"
+        [src]="eventLogo(match().event.logo)"
+        [label]="match().event.name" />
+      <span class="match__event-name">{{ match().event.name }}</span>
+    </span>
+
+    <span class="match__chevron" [class.match__chevron--open]="expanded()" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="16" height="16" focusable="false">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m6 9 6 6 6-6" />
+      </svg>
+    </span>
+  </button>
+
+  @if (expanded()) {
+    <div class="match__panel" [id]="panelId()">
+      <div class="match__rosters">
+        <app-match-roster [team]="match().team1" />
+        <app-match-roster [team]="match().team2" />
+      </div>
+
+      <a class="match__cta" [routerLink]="matchCenterLink()">
+        Abrir Match Center completo
+      </a>
+    </div>
+  }
+</article>

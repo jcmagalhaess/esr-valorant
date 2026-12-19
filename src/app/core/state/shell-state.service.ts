@@ -1,6 +1,14 @@
 import { computed, Injectable, signal } from '@angular/core';
+import {
+  REGION_FILTERS,
+  RegionFilter,
+} from '../../features/schedule/models/match.model';
+import {
+  isTransferFilter,
+  TransferFilter,
+} from '../../features/schedule/models/transfer.model';
 import { isLeagueId } from '../../shared/models/league.model';
-import { IRankedPlayer } from '../../shared/models/player.model';
+import { IPlayerProfile, ITeamProfile } from '../../shared/models/player.model';
 
 /**
  * Teto de tamanho da busca, espelhando `LIMITS.searchQueryMaxLength` do
@@ -37,14 +45,26 @@ const WHITESPACE_RUN = /\s+/g;
 export class ShellStateService {
   private readonly _searchQuery = signal('');
   private readonly _leagues = signal<readonly string[]>([]);
-  private readonly _openPlayer = signal<IRankedPlayer | null>(null);
+  private readonly _region = signal<RegionFilter>('all');
+  private readonly _transferFilter = signal<TransferFilter>('all');
+  private readonly _spoilerFree = signal(false);
+  private readonly _openPlayer = signal<IPlayerProfile | null>(null);
+  private readonly _openTeam = signal<ITeamProfile | null>(null);
 
   public readonly searchQuery = this._searchQuery.asReadonly();
   public readonly leagues = this._leagues.asReadonly();
+  public readonly region = this._region.asReadonly();
+  public readonly transferFilter = this._transferFilter.asReadonly();
+  public readonly spoilerFree = this._spoilerFree.asReadonly();
   public readonly openPlayer = this._openPlayer.asReadonly();
+  public readonly openTeam = this._openTeam.asReadonly();
 
   public readonly hasActiveFilters = computed(
-    () => this._searchQuery().length > 0 || this._leagues().length > 0
+    () =>
+      this._searchQuery().length > 0 ||
+      this._leagues().length > 0 ||
+      this._region() !== 'all' ||
+      this._transferFilter() !== 'all'
   );
 
   /**
@@ -76,16 +96,55 @@ export class ShellStateService {
     );
   }
 
+  /** Região fora da lista fechada é ignorada, mesma política das ligas. */
+  public setRegion(region: string): void {
+    if (!(REGION_FILTERS as readonly string[]).includes(region)) return;
+
+    this._region.set(region as RegionFilter);
+  }
+
+  public setTransferFilter(filter: string): void {
+    if (!isTransferFilter(filter)) return;
+
+    this._transferFilter.set(filter);
+  }
+
+  public toggleSpoilerFree(): void {
+    this._spoilerFree.update((on) => !on);
+  }
+
+  /**
+   * Limpa **filtros**, e Sem Spoilers não é um.
+   *
+   * É uma preferência de privacidade: desligá-la aqui faria o botão "Limpar
+   * filtros" revelar placares que a pessoa pediu para não ver — exatamente o
+   * dano que o modo existe para evitar, disparado por um botão que promete
+   * outra coisa.
+   */
   public clearFilters(): void {
     this._searchQuery.set('');
     this._leagues.set([]);
+    this._region.set('all');
+    this._transferFilter.set('all');
   }
 
-  public openPlayerProfile(player: IRankedPlayer): void {
+  public openPlayerProfile(player: IPlayerProfile): void {
+    // Um perfil por vez: abrir jogador fecha o time, e vice-versa. Dois modais
+    // empilhados deixariam o `Esc` ambíguo e o foco preso no de baixo.
+    this._openTeam.set(null);
     this._openPlayer.set(player);
   }
 
   public closePlayerProfile(): void {
     this._openPlayer.set(null);
+  }
+
+  public openTeamProfile(team: ITeamProfile): void {
+    this._openPlayer.set(null);
+    this._openTeam.set(team);
+  }
+
+  public closeTeamProfile(): void {
+    this._openTeam.set(null);
   }
 }

@@ -1,0 +1,82 @@
+<section class="market" aria-labelledby="market-title">
+  <header class="market__head">
+    <h2 class="market__title" id="market-title">Mercado &amp; Transferências</h2>
+
+    <div class="market__nav">
+      <button
+        type="button"
+        class="market__arrow"
+        aria-label="Anterior"
+        [disabled]="!canPrev()"
+        (click)="prev()">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M15 5 8 12l7 7" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="market__arrow"
+        aria-label="Próximo"
+        [disabled]="!canNext()"
+        (click)="next()">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="m9 5 7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="market__filters" role="group" aria-label="Filtrar transferências">
+    @for (filter of filters; track filter) {
+      <button
+        type="button"
+        class="market__chip"
+        [class.market__chip--active]="isActive(filter)"
+        [attr.aria-pressed]="isActive(filter)"
+        (click)="select(filter)">
+        {{ labels[filter] }}
+      </button>
+    }
+  </div>
+
+  @if (transfers().length > 0) {
+    <!-- `tabindex="0"`: o trilho rola, então precisa ser alcançável pelo
+         teclado — senão as setas do teclado não têm como mover o conteúdo. -->
+    <div class="market__track" #track tabindex="0" role="list">
+      @for (transfer of transfers(); track transfer.id) {
+        <div class="market__slide" role="listitem">
+          <app-transfer-card [transfer]="transfer" />
+        </div>
+      }
+    </div>
+
+    @if (pages() > 1) {
+      <div class="market__dots" role="tablist" aria-label="Páginas">
+        @for (dot of dots(); track dot) {
+          <button
+            type="button"
+            class="market__dot"
+            role="tab"
+            [class.market__dot--active]="dot === page()"
+            [attr.aria-selected]="dot === page()"
+            [attr.aria-label]="'Página ' + (dot + 1)"
+            (click)="goTo(dot)"></button>
+        }
+      </div>
+    }
+  } @else {
+    <p class="market__empty">Nenhuma movimentação neste filtro.</p>
+  }
+</section>

@@ -1,0 +1,50 @@
+@if (match(); as m) {
+  <article class="center">
+    <header class="center__head">
+      <!-- Relativo: `..` volta de `schedule/match/:id` para `schedule`. -->
+      <a class="center__back" routerLink="..">← Voltar para a agenda</a>
+
+      <span class="center__event">
+        <val-avatar variant="square" [src]="eventLogo(m.event.logo)" [label]="m.event.name" />
+        {{ m.event.name }}
+      </span>
+    </header>
+
+    <div class="center__board">
+      <div class="center__team">
+        <val-avatar variant="square" [src]="teamLogo(m.team1.logo)" [label]="m.team1.name" />
+        <span class="center__team-name">{{ m.team1.name }}</span>
+      </div>
+
+      <div class="center__result">
+        @if (m.status === 'upcoming') {
+          <app-countdown [targetDate]="m.date" />
+        } @else if (showScore()) {
+          <span class="center__score">
+            <span [class.center__won]="m.team1.winner">{{ m.team1.score }}</span>
+            <span class="center__score-sep" aria-hidden="true">–</span>
+            <span [class.center__won]="m.team2.winner">{{ m.team2.score }}</span>
+          </span>
+        } @else {
+          <span class="center__hidden">Placar oculto</span>
+        }
+        <span class="center__when">{{ when() }}</span>
+      </div>
+
+      <div class="center__team">
+        <val-avatar variant="square" [src]="teamLogo(m.team2.logo)" [label]="m.team2.name" />
+        <span class="center__team-name">{{ m.team2.name }}</span>
+      </div>
+    </div>
+
+    <div class="center__rosters">
+      <app-match-roster [team]="m.team1" />
+      <app-match-roster [team]="m.team2" />
+    </div>
+  </article>
+} @else {
+  <div class="center__missing">
+    <p>Partida não encontrada.</p>
+    <a routerLink="..">Voltar para a agenda</a>
+  </div>
+}

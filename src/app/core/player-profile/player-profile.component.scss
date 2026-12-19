@@ -61,33 +61,9 @@
     gap: 0.875rem;
   }
 
-  // As iniciais ficam atrás da imagem. Quando o `<img>` some por erro de
-  // carga, elas aparecem sem que o slot mude de tamanho.
-  &__avatar {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 3.5rem;
-    height: 3.5rem;
-    flex-shrink: 0;
-    overflow: hidden;
-    border-radius: 50%;
-    background-color: var(--val-surface-2);
-
-    img {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-  }
-
-  &__initials {
-    position: absolute;
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--val-text-muted);
+  // O avatar e seu fallback são do `val-avatar`; aqui só o tamanho.
+  &__head > val-avatar {
+    --val-avatar-size: 3.5rem;
   }
 
   &__identity {
@@ -108,12 +84,8 @@
     gap: 0.375rem;
     font-size: 0.8125rem;
     color: var(--val-text-muted);
-  }
 
-  &__team-logo {
-    width: 1rem;
-    height: 1rem;
-    object-fit: contain;
+    --val-avatar-size: 1rem;
   }
 
   &__rank {
@@ -125,9 +97,17 @@
 
   &__stats {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    // `auto-fit` em vez de 4 colunas fixas: o card de transferência abre o
+    // perfil com dois números, e quatro colunas deixariam metade vazia.
+    grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr));
     gap: 0.5rem;
     margin: 1.125rem 0 0;
+  }
+
+  &__no-stats {
+    margin: 1.125rem 0 0;
+    font-size: 0.75rem;
+    color: var(--val-text-muted);
   }
 
   &__stat {

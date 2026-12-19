@@ -1,9 +1,23 @@
+/** Jogador numa composição, com os dois números que o card destaca. */
+export interface IMatchPlayer {
+  id: string;
+  nickname: string;
+  agent: string;
+  /** Arquivo em `assets/img/agents`, sem extensão. */
+  agentAvatar: string;
+  kd: number;
+  acs: number;
+}
+
 export interface ITeam {
+  id: string;
   name: string;
   /** Arquivo em `assets/img/teams`, sem extensão. */
   logo: string;
   score: number;
   winner: boolean;
+  /** Composição. Vazia enquanto a partida não começou e o line-up não saiu. */
+  roster: readonly IMatchPlayer[];
 }
 
 export interface IEvent {
@@ -18,10 +32,27 @@ export interface IEvent {
  */
 export type MatchStatus = 'live' | 'finished' | 'upcoming';
 
+/** Regiões competitivas. Lista fechada — vira filtro e, um dia, segmento. */
+export const REGION_FILTERS = ['all', 'americas', 'emea', 'pacific', 'cn'] as const;
+
+export type RegionFilter = (typeof REGION_FILTERS)[number];
+
+export type MatchRegion = Exclude<RegionFilter, 'all'>;
+
+export const REGION_LABELS: Record<RegionFilter, string> = {
+  all: 'Todos',
+  americas: 'Americas',
+  emea: 'EMEA',
+  pacific: 'Pacific',
+  cn: 'CN',
+};
+
 export interface IMatch {
+  id: string;
   /** ISO local, sem offset: o horário é o do fuso do evento. */
   date: string;
   status: MatchStatus;
+  region: MatchRegion;
   event: IEvent;
   team1: ITeam;
   team2: ITeam;
@@ -51,4 +82,34 @@ export function filterMatches(matches: IMatch[], filter: string): IMatch[] {
   if (!isMatchFilter(filter) || filter === 'all') return matches;
 
   return matches.filter((match) => match.status === BY_FILTER[filter]);
+}
+
+function isRegionFilter(value: string): value is RegionFilter {
+  return (REGION_FILTERS as readonly string[]).includes(value);
+}
+
+/** Mesma política de `filterMatches`: região desconhecida mostra tudo. */
+export function filterByRegion(matches: readonly IMatch[], region: string): IMatch[] {
+  if (!isRegionFilter(region) || region === 'all') return [...matches];
+
+  return matches.filter((match) => match.region === region);
+}
+
+/**
+ * Busca por time **ou** jogador, que é o que a barra de filtros promete.
+ *
+ * Comparação por `includes` em minúsculas, e não por `RegExp`: a query vem do
+ * campo de busca, e metacaractere digitado ali (`(`, `*`, `[`) viraria um
+ * padrão inválido — ou, pior, um catastrófico.
+ */
+export function searchMatches(matches: readonly IMatch[], query: string): IMatch[] {
+  const needle = query.trim().toLowerCase();
+
+  if (needle.length === 0) return [...matches];
+
+  const hit = (team: ITeam): boolean =>
+    team.name.toLowerCase().includes(needle) ||
+    team.roster.some((player) => player.nickname.toLowerCase().includes(needle));
+
+  return matches.filter((match) => hit(match.team1) || hit(match.team2));
 }

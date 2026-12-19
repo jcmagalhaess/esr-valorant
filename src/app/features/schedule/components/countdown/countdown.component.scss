@@ -1,9 +1,9 @@
-p {
-    height: 100%;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.875rem;
-    font-weight: 500;
+.countdown {
+  // A largura só fica estável com dígitos tabulares; sem isso o contador
+  // encolhe e cresce a cada segundo e o card inteiro treme.
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--val-accent-strong);
 }

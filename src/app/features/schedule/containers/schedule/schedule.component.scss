@@ -5,8 +5,10 @@
 //
 // O menu lateral também saiu: ele virava uma terceira coluna ao lado da
 // sidebar do shell. O card de partida ao vivo foi absorvido pelo Play Now e os
-// filtros de região/evento, pelas Leagues.
+// filtros de região viraram os chips da grade de partidas.
 .schedule {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
   min-width: 0;
 }

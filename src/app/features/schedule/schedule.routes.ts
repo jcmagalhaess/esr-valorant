@@ -3,6 +3,18 @@ import { ScheduleComponent } from './containers/schedule/schedule.component';
 
 export const routes: Routes = [
   {
+    // Antes de `''`: a rota vazia tem `:filter` entre os filhos, e `match`
+    // casaria com ele deixando o `:id` sem rota. Ordem aqui é comportamento,
+    // não estilo.
+    //
+    // O Match Center fica fora de `ScheduleComponent` de propósito — é uma
+    // tela cheia, e não mais um bloco abaixo do carrossel de transferências.
+    path: 'match/:id',
+    loadComponent: () =>
+      import('./containers/match-center/match-center.component')
+        .then((m) => m.MatchCenterComponent),
+  },
+  {
     path: '',
     component: ScheduleComponent,
     children: [

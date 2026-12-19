@@ -1,77 +1,88 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { ClockService } from '../../../../core/state/clock.service';
 import { CountdownComponent } from './countdown.component';
 
 describe('CountdownComponent', () => {
   let fixture: ComponentFixture<CountdownComponent>;
+  let clock: ClockService;
 
-  // Folga para o alvo não cair exatamente no limite: entre montar o alvo aqui
-  // e o componente ler o relógio passam alguns milissegundos, e um alvo de
-  // "3 h cravadas" vira 2 h 59 min 59 s no arredondamento para baixo.
-  const FOLGA = 5_000;
+  // Âncora fixa: teste que lê o relógio da máquina passa de manhã e falha à
+  // noite. Quem anda o tempo aqui é o `ClockService`, não `Date.now()`.
+  const NOW = new Date('2026-01-01T12:00:00Z');
 
-  const build = (emMilissegundos: number) => {
+  const build = (targetMs: number) => {
+    clock.set(NOW);
+
     fixture = TestBed.createComponent(CountdownComponent);
     fixture.componentRef.setInput(
       'targetDate',
-      new Date(Date.now() + emMilissegundos).toISOString()
+      new Date(NOW.getTime() + targetMs).toISOString()
     );
     fixture.detectChanges();
+
     return fixture.componentInstance;
   };
 
+  const text = () => (fixture.nativeElement as HTMLElement).textContent?.trim();
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CountdownComponent]
-    })
-    .compileComponents();
+      imports: [CountdownComponent],
+    }).compileComponents();
+
+    clock = TestBed.inject(ClockService);
   });
 
-  it('should create', () => {
-    expect(build(60_000 + FOLGA)).toBeTruthy();
+  it('formata em HH:MM:SS', () => {
+    build(2 * 3600_000 + 15 * 60_000 + 9_000);
+
+    expect(text()).toBe('02:15:09');
   });
 
-  it('mostra dias e horas quando falta mais de um dia', () => {
-    const component = build(2 * 24 * 60 * 60_000 + 3 * 60 * 60_000 + FOLGA);
+  it('acumula as horas em vez de virar dias, para o formato não mudar', () => {
+    // 50h lê 50:00:00, e não 2d 02:00:00: a largura da coluna fica igual
+    // conforme a partida se aproxima.
+    build(50 * 3600_000);
 
-    expect(component.mode()).toBe('days-hours');
-    expect(component.days()).toBe(2);
-    expect(component.hours()).toBe(3);
-    expect(fixture.nativeElement.textContent).toContain('2 d, 3 h');
+    expect(text()).toBe('50:00:00');
   });
 
-  it('troca para horas e minutos dentro de um dia', () => {
-    const component = build(5 * 60 * 60_000 + 30 * 60_000 + FOLGA);
+  it('anda a cada segundo a partir do relógio, sem timer próprio', () => {
+    build(60_000);
+    expect(text()).toBe('00:01:00');
 
-    expect(component.mode()).toBe('hours-minutes');
-    expect(component.hours()).toBe(5);
-    expect(component.minutes()).toBe(30);
-  });
+    clock.set(new Date(NOW.getTime() + 1_000));
+    fixture.detectChanges();
 
-  it('troca só para minutos na última hora', () => {
-    const component = build(20 * 60_000 + FOLGA);
-
-    expect(component.mode()).toBe('minutes');
-    expect(component.minutes()).toBe(20);
+    expect(text()).toBe('00:00:59');
   });
 
   it('para em zero quando a data já passou, em vez de contar negativo', () => {
-    const component = build(-60 * 60_000);
+    const component = build(-3600_000);
 
-    expect(component.mode()).toBe('done');
-    expect(component.days()).toBe(0);
-    expect(component.minutes()).toBe(0);
+    expect(component.done()).toBeTrue();
+    expect(text()).toBe('00:00:00');
   });
 
-  it('agenda o intervalo em um minuto, e não em zero', () => {
-    // O original avaliava o delay uma vez na montagem e nunca baixava a flag
-    // de "primeira contagem", deixando o setInterval em 0ms — laço quente.
+  it('não renderiza NaN quando a data é inválida', () => {
+    // Com data vinda de API isso deixa de ser hipótese: `new Date('x')` é
+    // NaN, e a versão anterior pintava `NaN` na tela.
+    fixture = TestBed.createComponent(CountdownComponent);
+    fixture.componentRef.setInput('targetDate', 'nao-e-uma-data');
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.invalid()).toBeTrue();
+    expect(text()).toBe('--:--:--');
+    expect(text()).not.toContain('NaN');
+  });
+
+  it('não cria setInterval próprio', () => {
+    // Cinco cards com cinco intervalos tiquetaqueiam em instantes diferentes,
+    // e a mesma partida mostra segundos distintos em dois lugares.
     const spy = spyOn(window, 'setInterval').and.callThrough();
 
-    build(60 * 60_000 + FOLGA);
+    build(3600_000);
 
-    expect(spy).toHaveBeenCalled();
-    const [, delay] = spy.calls.mostRecent().args as [unknown, number];
-    expect(delay).toBe(60_000);
+    expect(spy).not.toHaveBeenCalled();
   });
 });

@@ -126,6 +126,41 @@ Host e remote dependem da **mesma versão exata** (`--save-exact`), compartilhad
 singleton no `remoteEntry.json`. Como `federation.config.mjs` usa `fromPackageJson({...})`,
 basta o pacote estar em `dependencies` para ser compartilhado.
 
+### Consumindo o contrato
+
+O Host alcança o pacote por **npm workspace** (`packages/host-contract/`). Este repositório é
+outro repositório: workspace não atravessa. O pacote precisa estar **publicado** para chegar
+aqui — e hoje não está, o que é o que mantém este remote recusado pelo Host.
+
+**O escopo precisa mudar.** O registro npm do GitHub Packages recusa publicação cujo escopo
+não seja o da conta dona do repositório. Dono é `jcmagalhaess`, logo `@esr/host-contract` não
+é publicável lá; o nome final é `@jcmagalhaess/host-contract`. O `publishConfig` do pacote já
+aponta para `npm.pkg.github.com`, então isso é um bug latente **no repositório do Host** — e,
+como toda mudança de contrato, se resolve num PR de lá primeiro, nunca daqui. (A alternativa
+que preserva `@esr` é publicar no npmjs.com sob uma organização `@esr`, que não existe hoje.)
+
+Ordem, uma vez decidido o nome:
+
+```bash
+# 1. no repositório do Host, em PR próprio: renomear o pacote, commitar as
+#    mudanças pendentes do contrato e publicar
+npm run build:contract
+npm publish -w @jcmagalhaess/host-contract   # precisa de PAT com write:packages
+
+# 2. aqui — o .npmrc não é versionado com token; ${NPM_TOKEN} vem do ambiente
+#    @jcmagalhaess:registry=https://npm.pkg.github.com
+#    //npm.pkg.github.com/:_authToken=${NPM_TOKEN}
+npm install --save-exact @jcmagalhaess/host-contract@1.0.0
+
+# 3. Vercel → Settings → Environment Variables → NPM_TOKEN
+#    sem isso o `npm ci` do deploy falha ao resolver o escopo privado
+```
+
+Sem `--save-exact` o contrato entra com `^`, e um minor divergente entre os dois lados já
+basta para o Native Federation deixar de deduplicar: cada lado carrega a própria cópia, os
+`InjectionToken` deixam de ser o mesmo objeto, `inject(ESR_HOST_CONTEXT)` devolve `null` —
+**sem erro de build**.
+
 ### O que este remote deve expor
 
 | Expose | Tipo | Estado |
@@ -177,28 +212,42 @@ state, actions }`:
 Boa parte do que os agentes abaixo governam **ainda não existe**. As seções acima descrevem o
 contrato em construção, não o código de hoje.
 
-**Existe hoje:** agenda com 4 abas por rota (`all` / `live-now` / `upcoming` / `results`),
-countdown, menus de região e evento, card de live, `ranking` como esqueleto do scaffold,
-`assets.config.ts`, e os dados vindo de `schedule.fixture.ts`.
+**Existe hoje:** layout em 2 colunas (sidebar com Play Now / Weekly Ranking / Leagues, barra
+de filtros), agenda com 4 abas por rota (`all` / `live-now` / `upcoming` / `results`), card de
+partida com accordion de composições, Match Center em `match/:id`, carrossel de
+transferências, countdown, modais de jogador e de time, `AvatarComponent` com fallback,
+`ranking` como esqueleto do scaffold, `assets.config.ts`, e os dados vindo de
+`schedule.fixture.ts` e `transfers.fixture.ts`.
+
+**As duas emendas com o Host**, que concentram o que hoje é local e amanhã vem do contrato:
+
+- `ClockService` (`core/state/`) — `now()` e `timezone()`. Nenhum componente cria timer nem
+  chama `new Date()`: quando o contrato entrar, `set()`/`setTimezone()` passam a ser
+  alimentados por `state.now()` e `state.timezone()` e nenhum componente muda.
+- `ShellStateService` (`core/state/`) — busca, ligas, região, filtro de transferências, Sem
+  Spoilers e perfil aberto. Mesma ideia para `state.searchQuery()`.
+
+Formate data **sempre** por `shared/utils/format-date.ts`, que exige o fuso por parâmetro.
+`toLocaleTimeString`/`toLocaleDateString` sem `timeZone` é o bug que essas funções fecham.
 
 **Ainda não existe:**
 
 - `@esr/host-contract` em `dependencies`, o expose `./manifest` e qualquer consumo de
-  `ESR_HOST_CONTEXT`. **Hoje o Host recusaria este remote.**
+  `ESR_HOST_CONTEXT`. **Hoje o Host recusaria este remote.** O pacote existe e está em
+  `1.0.0` no repo do Host, mas é consumido lá por npm workspace — daqui falta publicá-lo
+  (GitHub Packages) ou empacotá-lo; ver "Consumindo o contrato" abaixo.
 - Camada de API: não há `provideHttpClient`, serviço, DTO, cache nem Zod. Tudo é fixture.
-- Jogadores, estatísticas estilo HLTV, transferências, torneios, Pick'em e modais.
+- Estatísticas estilo HLTV, torneios e Pick'em.
 - Tema: `src/styles.scss` está vazio. Sem tokens, sem dark mode, sem Inter/`tabular-nums`.
-- Estados de loading / empty / error de verdade (só há um `@empty` na lista de partidas).
+- Estados de loading / error de verdade (há `@empty` na lista de partidas, separando "aba
+  vazia" de "os filtros zeraram a lista").
 
 **Violações conhecidas do contrato, já no código:**
 
-- `countdown.component.ts` usa `Date.now()`; `view-matches.component.ts` usa `new Date()` +
-  `toLocaleTimeString('en-GB')` com fuso implícito. Ambos ignoram `state.now()` e
-  `state.timezone()` (regra 3).
 - `MENU_SCHEDULE` declara abas localmente, enquanto o contrato as quer em `manifest.tabs` com
   `activeTab` possuída pelo Host (regra 4).
-- Todo componente declara `ChangeDetectionStrategy.Eager` (o antigo `Default`). Código novo
-  usa `OnPush`; não migre o existente em lote sem necessidade.
+- `ranking.component.ts` ainda declara `ChangeDetectionStrategy.Eager` (o antigo `Default`),
+  resto do scaffold. Código novo usa `OnPush`.
 
 ## Convenções de código
 

@@ -7,6 +7,7 @@ import { ScheduleComponent } from './schedule.component';
 describe('ScheduleComponent', () => {
   let component: ScheduleComponent;
   let fixture: ComponentFixture<ScheduleComponent>;
+  let el: HTMLElement;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -17,6 +18,7 @@ describe('ScheduleComponent', () => {
 
     fixture = TestBed.createComponent(ScheduleComponent);
     component = fixture.componentInstance;
+    el = fixture.nativeElement;
     fixture.detectChanges();
   });
 
@@ -24,16 +26,15 @@ describe('ScheduleComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('monta a área de partidas', () => {
-    expect(fixture.nativeElement.querySelector('app-schedule-matches')).toBeTruthy();
+  it('monta as duas seções da aba: mercado e grade de partidas', () => {
+    expect(el.querySelector('app-transfers-carousel')).toBeTruthy();
+    expect(el.querySelector('app-schedule-matches')).toBeTruthy();
   });
 
   it('não traz menu lateral próprio, que seria uma terceira coluna', () => {
     // A sidebar do shell (Play Now, Weekly Ranking, Leagues) já ocupa a coluna
     // da esquerda. Devolver um menu lateral aqui empurraria a lista de partidas
     // para uma terceira coluna, que é justamente o que o layout evita.
-    const el = fixture.nativeElement;
-
     expect(el.querySelector('app-schedule-card-live-now')).toBeNull();
     expect(el.querySelector('app-schedule-menu-region')).toBeNull();
     expect(el.querySelector('app-schedule-menu-events')).toBeNull();
@@ -41,7 +42,7 @@ describe('ScheduleComponent', () => {
 
   it('renderiza as quatro abas', () => {
     const abas: HTMLAnchorElement[] = Array.from(
-      fixture.nativeElement.querySelectorAll('.menu .btn')
+      el.querySelectorAll('.matches__tab')
     );
 
     expect(abas.map((a) => a.textContent?.trim())).toEqual(
@@ -56,6 +57,6 @@ describe('ScheduleComponent', () => {
   });
 
   it('não usa .container, que colidiria com o Bootstrap global do shell', () => {
-    expect(fixture.nativeElement.querySelector('.container')).toBeNull();
+    expect(el.querySelector('.container')).toBeNull();
   });
 });

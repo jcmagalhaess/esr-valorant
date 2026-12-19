@@ -1,0 +1,40 @@
+<div class="roster">
+  <button type="button" class="roster__team" (click)="openTeam()">
+    <val-avatar variant="square" [src]="teamLogo()" [label]="team().name" />
+    <span class="roster__team-name">{{ team().name }}</span>
+  </button>
+
+  @if (team().roster.length > 0) {
+    <ul class="roster__list">
+      @for (player of team().roster; track player.id) {
+        <li>
+          <button
+            type="button"
+            class="roster__player"
+            [class.roster__player--top]="player.acs === topAcs()"
+            (click)="openPlayer(player)">
+            <val-avatar [src]="agentAvatar(player)" [label]="player.nickname" />
+
+            <span class="roster__identity">
+              <span class="roster__nickname">{{ player.nickname }}</span>
+              <span class="roster__agent">{{ player.agent }}</span>
+            </span>
+
+            <span class="roster__stats">
+              <span class="roster__stat">
+                <span class="roster__stat-value">{{ player.kd.toFixed(2) }}</span>
+                <span class="roster__stat-label">K/D</span>
+              </span>
+              <span class="roster__stat">
+                <span class="roster__stat-value">{{ player.acs }}</span>
+                <span class="roster__stat-label">ACS</span>
+              </span>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="roster__empty">Line-up ainda não anunciado.</p>
+  }
+</div>

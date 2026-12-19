@@ -1,12 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, ParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 
+import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { MATCHES } from '../../data/schedule.fixture';
 import { ViewMatchesComponent } from './view-matches.component';
 
 describe('ViewMatchesComponent', () => {
   let fixture: ComponentFixture<ViewMatchesComponent>;
+  let shell: ShellStateService;
   let params: BehaviorSubject<ParamMap>;
 
   const build = async (filter: string) => {
@@ -15,6 +17,7 @@ describe('ViewMatchesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ViewMatchesComponent],
       providers: [
+        provideRouter([]),
         {
           provide: ActivatedRoute,
           useValue: {
@@ -26,62 +29,219 @@ describe('ViewMatchesComponent', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(ViewMatchesComponent);
+    shell = TestBed.inject(ShellStateService);
     fixture.detectChanges();
+
     return fixture.componentInstance;
   };
 
+  const el = () => fixture.nativeElement as HTMLElement;
+  const cards = () => Array.from(el().querySelectorAll('app-match-card'));
+  const html = () => el().innerHTML;
+
   afterEach(() => TestBed.resetTestingModule());
 
-  it('lista todas as partidas em "all"', async () => {
-    const component = await build('all');
+  describe('filtro por estado, vindo da rota', () => {
+    it('lista todas as partidas em "all"', async () => {
+      const component = await build('all');
 
-    expect(component.matches().length).toBe(MATCHES.length);
-    expect(fixture.nativeElement.querySelectorAll('.match').length).toBe(MATCHES.length);
+      expect(component.matches().length).toBe(MATCHES.length);
+      expect(cards().length).toBe(MATCHES.length);
+    });
+
+    it('mostra só a partida ao vivo em "live-now"', async () => {
+      const component = await build('live-now');
+
+      expect(component.matches().every((m) => m.status === 'live')).toBeTrue();
+    });
+
+    it('mostra só partidas encerradas em "results"', async () => {
+      const component = await build('results');
+
+      expect(component.matches().every((m) => m.status === 'finished')).toBeTrue();
+    });
+
+    it('reage à troca de aba sem remontar', async () => {
+      const component = await build('all');
+      expect(component.matches().length).toBe(MATCHES.length);
+
+      params.next(convertToParamMap({ filter: 'live-now' }));
+      fixture.detectChanges();
+
+      expect(component.matches().every((m) => m.status === 'live')).toBeTrue();
+    });
   });
 
-  it('mostra só a partida ao vivo em "live-now"', async () => {
-    const component = await build('live-now');
+  describe('filtro por região', () => {
+    it('reduz a lista à região escolhida', async () => {
+      const component = await build('all');
 
-    expect(component.matches().every((m) => m.status === 'live')).toBeTrue();
-    expect(fixture.nativeElement.textContent).toContain('Live');
+      shell.setRegion('emea');
+      fixture.detectChanges();
+
+      expect(component.matches().length).toBeGreaterThan(0);
+      expect(component.matches().every((m) => m.region === 'emea')).toBeTrue();
+    });
+
+    it('ignora região fora da lista fechada', async () => {
+      const component = await build('all');
+
+      shell.setRegion('__proto__');
+      fixture.detectChanges();
+
+      expect(component.matches().length).toBe(MATCHES.length);
+    });
   });
 
-  it('mostra só partidas encerradas em "results"', async () => {
-    const component = await build('results');
+  describe('busca', () => {
+    it('acha por nome de time', async () => {
+      const component = await build('all');
 
-    expect(component.matches().every((m) => m.status === 'finished')).toBeTrue();
+      shell.setSearchQuery('fnatic');
+      fixture.detectChanges();
+
+      expect(component.matches().length).toBe(1);
+      expect(component.matches()[0].team1.name).toBe('FNATIC');
+    });
+
+    it('acha por nickname de jogador', async () => {
+      const component = await build('all');
+
+      shell.setSearchQuery('aspas');
+      fixture.detectChanges();
+
+      expect(component.matches().length).toBeGreaterThan(0);
+      expect(
+        component.matches().every((m) =>
+          [...m.team1.roster, ...m.team2.roster].some((p) => p.nickname === 'aspas')
+        )
+      ).toBeTrue();
+    });
+
+    it('trata metacaractere de regex como texto, sem quebrar', async () => {
+      // A query vem de um campo livre: `(` viraria um padrão inválido se a
+      // busca usasse RegExp.
+      const component = await build('all');
+
+      shell.setSearchQuery('LOUD (');
+      fixture.detectChanges();
+
+      expect(component.matches().length).toBe(0);
+      expect(component.filteredOut()).toBeTrue();
+    });
+
+    it('distingue "aba vazia" de "filtros zeraram a lista"', async () => {
+      const component = await build('all');
+
+      expect(component.filteredOut()).toBeFalse();
+
+      shell.setSearchQuery('time-que-nao-existe');
+      fixture.detectChanges();
+
+      expect(component.filteredOut()).toBeTrue();
+      expect(el().textContent).toContain('Nenhuma partida com os filtros atuais');
+    });
   });
 
-  it('marca como vencedor o time certo de cada lado', async () => {
-    await build('results');
+  describe('Sem Spoilers', () => {
+    it('mostra o placar e marca o vencedor quando está desligado', async () => {
+      await build('results');
 
-    const placares: HTMLElement[] = Array.from(
-      fixture.nativeElement.querySelectorAll('.match__scoreboard p')
-    );
-    // LEVIATÁN 2 x 0 G2: o vencedor é o primeiro. O template original lia
-    // `team1.winner` nos dois lados, marcando o perdedor junto.
-    const vencedores = placares.filter((p) => p.classList.contains('winner'));
+      const vencedores = el().querySelectorAll('.match__won');
 
-    expect(vencedores.length).toBe(1);
-    expect(vencedores[0].textContent?.trim()).toBe('2');
+      // Duas partidas encerradas no fixture, um vencedor em cada.
+      expect(vencedores.length).toBe(2);
+      expect(el().querySelectorAll('.match__score').length).toBe(2);
+    });
+
+    it('não renderiza o placar — não apenas o esconde', async () => {
+      await build('results');
+
+      shell.toggleSpoilerFree();
+      fixture.detectChanges();
+
+      // O ponto do modo: um `display: none` deixaria o número no DOM, ao
+      // alcance do inspetor, do copiar-e-colar e do leitor de tela.
+      expect(el().querySelectorAll('.match__score').length).toBe(0);
+      expect(el().querySelectorAll('.match__hidden').length).toBe(2);
+    });
+
+    it('não deixa a classe de vencedor entregar o resultado pela cor', async () => {
+      await build('results');
+
+      shell.toggleSpoilerFree();
+      fixture.detectChanges();
+
+      expect(html()).not.toContain('match__won');
+      expect(html()).not.toContain('match__lost');
+    });
+
+    it('mantém o contador das partidas futuras, que não é spoiler', async () => {
+      const component = await build('upcoming');
+
+      shell.toggleSpoilerFree();
+      fixture.detectChanges();
+
+      expect(el().querySelectorAll('app-countdown').length).toBe(component.matches().length);
+    });
+
+    it('não é desligado por "Limpar filtros"', async () => {
+      await build('results');
+
+      shell.toggleSpoilerFree();
+      shell.clearFilters();
+      fixture.detectChanges();
+
+      // Limpar filtros revelando placar seria o dano que o modo evita,
+      // disparado por um botão que promete outra coisa.
+      expect(shell.spoilerFree()).toBeTrue();
+      expect(el().querySelectorAll('.match__score').length).toBe(0);
+    });
   });
 
-  it('mostra o countdown apenas nas partidas futuras', async () => {
-    await build('upcoming');
+  describe('accordion', () => {
+    it('mostra o countdown apenas nas partidas futuras', async () => {
+      const component = await build('upcoming');
 
-    const linhas = fixture.nativeElement.querySelectorAll('.match');
-    const countdowns = fixture.nativeElement.querySelectorAll('app-countdown');
+      expect(el().querySelectorAll('app-countdown').length).toBe(component.matches().length);
+    });
 
-    expect(countdowns.length).toBe(linhas.length);
-  });
+    it('nasce fechado', async () => {
+      const component = await build('all');
 
-  it('reage à troca de aba sem remontar', async () => {
-    const component = await build('all');
-    expect(component.matches().length).toBe(MATCHES.length);
+      expect(component.expandedId()).toBeNull();
+      expect(el().querySelectorAll('app-match-roster').length).toBe(0);
+    });
 
-    params.next(convertToParamMap({ filter: 'live-now' }));
-    fixture.detectChanges();
+    it('abre as duas composições no card clicado', async () => {
+      const component = await build('all');
 
-    expect(component.matches().every((m) => m.status === 'live')).toBeTrue();
+      component.toggle(MATCHES[0].id);
+      fixture.detectChanges();
+
+      expect(el().querySelectorAll('app-match-roster').length).toBe(2);
+    });
+
+    it('mantém só um aberto por vez', async () => {
+      const component = await build('all');
+
+      component.toggle(MATCHES[0].id);
+      component.toggle(MATCHES[1].id);
+      fixture.detectChanges();
+
+      expect(component.expandedId()).toBe(MATCHES[1].id);
+      expect(el().querySelectorAll('app-match-roster').length).toBe(2);
+    });
+
+    it('fecha ao clicar de novo no mesmo card', async () => {
+      const component = await build('all');
+
+      component.toggle(MATCHES[0].id);
+      component.toggle(MATCHES[0].id);
+      fixture.detectChanges();
+
+      expect(component.expandedId()).toBeNull();
+      expect(el().querySelectorAll('app-match-roster').length).toBe(0);
+    });
   });
 });

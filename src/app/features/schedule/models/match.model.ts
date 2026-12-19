@@ -38,11 +38,17 @@ const BY_FILTER: Record<Exclude<MatchFilter, 'all'>, MatchStatus> = {
   results: 'finished',
 };
 
+function isMatchFilter(value: string): value is MatchFilter {
+  return (MATCH_FILTERS as readonly string[]).includes(value);
+}
+
 export function filterMatches(matches: IMatch[], filter: string): IMatch[] {
-  if (filter === 'all') return matches;
+  // A checagem contra a lista fechada vem antes de indexar `BY_FILTER`, e não é
+  // só estilo. `filter` vem da URL, e indexar um objeto com ela alcança o que
+  // está no prototype: `constructor`, `toString` e `__proto__` devolvem valor
+  // truthy, o que fazia a função entrar no ramo de filtragem e comparar
+  // `status` contra uma função — lista vazia em vez das "todas" prometidas aqui.
+  if (!isMatchFilter(filter) || filter === 'all') return matches;
 
-  const status = BY_FILTER[filter as Exclude<MatchFilter, 'all'>];
-
-  // Um filtro desconhecido na URL não derruba a tela: mostra tudo.
-  return status ? matches.filter((match) => match.status === status) : matches;
+  return matches.filter((match) => match.status === BY_FILTER[filter]);
 }

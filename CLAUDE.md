@@ -126,6 +126,41 @@ Host e remote dependem da **mesma versão exata** (`--save-exact`), compartilhad
 singleton no `remoteEntry.json`. Como `federation.config.mjs` usa `fromPackageJson({...})`,
 basta o pacote estar em `dependencies` para ser compartilhado.
 
+### Consumindo o contrato
+
+O Host alcança o pacote por **npm workspace** (`packages/host-contract/`). Este repositório é
+outro repositório: workspace não atravessa. O pacote precisa estar **publicado** para chegar
+aqui — e hoje não está, o que é o que mantém este remote recusado pelo Host.
+
+**O escopo precisa mudar.** O registro npm do GitHub Packages recusa publicação cujo escopo
+não seja o da conta dona do repositório. Dono é `jcmagalhaess`, logo `@esr/host-contract` não
+é publicável lá; o nome final é `@jcmagalhaess/host-contract`. O `publishConfig` do pacote já
+aponta para `npm.pkg.github.com`, então isso é um bug latente **no repositório do Host** — e,
+como toda mudança de contrato, se resolve num PR de lá primeiro, nunca daqui. (A alternativa
+que preserva `@esr` é publicar no npmjs.com sob uma organização `@esr`, que não existe hoje.)
+
+Ordem, uma vez decidido o nome:
+
+```bash
+# 1. no repositório do Host, em PR próprio: renomear o pacote, commitar as
+#    mudanças pendentes do contrato e publicar
+npm run build:contract
+npm publish -w @jcmagalhaess/host-contract   # precisa de PAT com write:packages
+
+# 2. aqui — o .npmrc não é versionado com token; ${NPM_TOKEN} vem do ambiente
+#    @jcmagalhaess:registry=https://npm.pkg.github.com
+#    //npm.pkg.github.com/:_authToken=${NPM_TOKEN}
+npm install --save-exact @jcmagalhaess/host-contract@1.0.0
+
+# 3. Vercel → Settings → Environment Variables → NPM_TOKEN
+#    sem isso o `npm ci` do deploy falha ao resolver o escopo privado
+```
+
+Sem `--save-exact` o contrato entra com `^`, e um minor divergente entre os dois lados já
+basta para o Native Federation deixar de deduplicar: cada lado carrega a própria cópia, os
+`InjectionToken` deixam de ser o mesmo objeto, `inject(ESR_HOST_CONTEXT)` devolve `null` —
+**sem erro de build**.
+
 ### O que este remote deve expor
 
 | Expose | Tipo | Estado |

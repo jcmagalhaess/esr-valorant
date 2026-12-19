@@ -14,10 +14,25 @@
   </div>
 </div>
 
-@if (openPlayer(); as player) {
-  <val-player-profile [player]="player" (close)="closeProfile()" />
-}
-
-@if (openTeam(); as team) {
-  <val-team-profile [team]="team" (close)="closeTeam()" />
+<!-- Só o topo da pilha é renderizado. Dois diálogos ao mesmo tempo deixariam o
+     `Esc` ambíguo e prenderiam o foco no de baixo; o caminho de volta é o
+     botão de voltar, não uma segunda camada. -->
+@if (openProfile(); as profile) {
+  @switch (profile.kind) {
+    @case ('player') {
+      <val-player-profile
+        [playerId]="profile.id"
+        [canGoBack]="canGoBack()"
+        (close)="closeProfiles()"
+        (back)="back()" />
+    }
+    @case ('team') {
+      <val-team-profile
+        [teamId]="profile.id"
+        [splitId]="profile.splitId"
+        [canGoBack]="canGoBack()"
+        (close)="closeProfiles()"
+        (back)="back()" />
+    }
+  }
 }

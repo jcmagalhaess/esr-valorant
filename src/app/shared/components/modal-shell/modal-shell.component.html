@@ -1,0 +1,42 @@
+<!-- Clique fora fecha. O backdrop é um irmão, e não o pai do diálogo: assim o
+     clique dentro do card não precisa de stopPropagation para não fechar. -->
+<div class="modal__backdrop" (click)="close.emit()"></div>
+
+<div
+  class="modal__dialog"
+  #dialog
+  tabindex="-1"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="label()">
+  <div class="modal__chrome">
+    @if (canGoBack()) {
+      <button type="button" class="modal__btn" aria-label="Voltar" (click)="back.emit()">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M15 5 8 12l7 7" />
+        </svg>
+      </button>
+    }
+
+    <button type="button" class="modal__btn" aria-label="Fechar" (click)="close.emit()">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          d="m6 6 12 12M18 6 6 18" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="modal__body">
+    <ng-content />
+  </div>
+</div>

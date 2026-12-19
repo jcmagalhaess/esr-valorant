@@ -1,18 +1,41 @@
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
-  ElementRef,
+  inject,
   input,
+  linkedSignal,
   output,
-  viewChild,
 } from '@angular/core';
+import { Router } from '@angular/router';
+import { REMOTE_ROOT_ROUTE } from '../layout/remote-root-route';
 import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
+import { ModalShellComponent } from '../../shared/components/modal-shell/modal-shell.component';
+import { StatBarComponent } from '../../shared/components/stat-bar/stat-bar.component';
+import { ITabItem, TabNavComponent } from '../../shared/components/tab-nav/tab-nav.component';
+import { TrophyShelfComponent } from '../../shared/components/trophy-shelf/trophy-shelf.component';
 import { agentAvatar, teamLogo } from '../../shared/configs/assets.config';
-import { IPlayerProfile } from '../../shared/models/player.model';
+import { ICareerEntry, IPlayerRecentMatch } from '../../shared/models/player.model';
+import { toStatBars } from '../../shared/models/stats.model';
+import { formatDay } from '../../shared/utils/format-date';
+import { CatalogService } from '../data/catalog.service';
+import { ClockService } from '../state/clock.service';
+import { ShellStateService } from '../state/shell-state.service';
 
-interface IStat {
+/**
+ * Abas **internas** do perfil, e não as do Host.
+ *
+ * Fora do componente porque a lista é constante: dentro da classe ela seria
+ * recriada a cada instância e quebraria a identidade que o `@for` rastreia.
+ */
+const TABS: readonly ITabItem[] = [
+  { id: 'overview', label: 'Visão Geral & Stats' },
+  { id: 'recent', label: 'Partidas Recentes' },
+  { id: 'career', label: 'Carreira & Troféus' },
+];
+
+/** Uma informação curta do cabeçalho: região, país, idade, agente. */
+interface IFact {
   label: string;
   value: string;
 }
@@ -24,57 +47,166 @@ interface IStat {
  * virar deep link, o caminho é `actions.navigate()` do contrato, com segmentos
  * seguros — nunca um `navigateByUrl` absoluto, que escaparia do mount point.
  *
- * Esta é a versão mínima. A prateleira de troféus, as 6 barras de stats e o
- * roster strip são o próximo incremento, com os dados que o `backend` ainda
- * vai trazer.
+ * Recebe o **id**, e não o perfil pronto: assim qualquer lugar que conheça um
+ * `playerId` — composição, carrossel de transferências, ranking semanal —
+ * abre o modal sem ter que montar um `IPlayerDetail`. Quem resolve é o
+ * `CatalogService`, que é a emenda com a API.
  */
 @Component({
   selector: 'val-player-profile',
   standalone: true,
-  imports: [AvatarComponent],
+  imports: [
+    ModalShellComponent,
+    AvatarComponent,
+    TrophyShelfComponent,
+    TabNavComponent,
+    StatBarComponent,
+  ],
   templateUrl: './player-profile.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './player-profile.component.scss',
-  host: {
-    '(document:keydown.escape)': 'close.emit()',
-  },
 })
 export class PlayerProfileComponent {
-  public readonly player = input.required<IPlayerProfile>();
+  private readonly _catalog = inject(CatalogService);
+  private readonly _shell = inject(ShellStateService);
+  private readonly _clock = inject(ClockService);
+  private readonly _router = inject(Router);
+
+  /**
+   * A rota **raiz do remote**, e não a tela que está no outlet.
+   *
+   * Este componente é filho do template do `LayoutComponent`, que é o
+   * componente da rota `''` — logo o `ActivatedRoute` que chega por DI é o do
+   * mount point, qualquer que seja a tela aberta atrás da camada. É o que
+   * torna `['schedule', 'match', id]` relativo ao jogo.
+   *
+   * Descartado `_route.root.firstChild`: federado, a raiz do `Router` é a do
+   * **Host**, e o primeiro filho dela é uma rota do Host, não deste remote —
+   * navegar relativo a ela sairia do Valorant sem erro nenhum.
+   */
+  private readonly _route = inject(REMOTE_ROOT_ROUTE);
+
+  public readonly playerId = input.required<string>();
+
+  public readonly canGoBack = input(false);
 
   public readonly close = output<void>();
+  public readonly back = output<void>();
 
-  private readonly _dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
+  /** `null` quando o id não casa com nada: link velho abre "não encontrado", não 404. */
+  public readonly player = computed(() => this._catalog.player(this.playerId()));
 
-  public readonly avatar = computed(() => agentAvatar(this.player().agentAvatar));
+  /**
+   * Aba aberta. Estado **local**: "Visão Geral / Recentes / Carreira" é
+   * navegação dentro de um modal, não a `activeTab` do Host — pôr isso na URL
+   * encheria o histórico de cliques que ninguém quer desfazer.
+   *
+   * `linkedSignal` e não `signal`, porque a camada reaproveita a instância:
+   * Jogador → Time → Jogador troca só o `playerId`. Com um signal comum, abrir
+   * o segundo jogador cairia na aba onde o primeiro parou.
+   */
+  public readonly tab = linkedSignal<string, string>({
+    source: this.playerId,
+    computation: () => TABS[0].id,
+  });
 
-  public readonly teamLogo = computed(() => {
-    const logo = this.player().teamLogo;
+  public readonly tabs = TABS;
 
-    return logo ? teamLogo(logo) : '';
+  public readonly label = computed(() => {
+    const player = this.player();
+
+    return player === null ? 'Jogador não encontrado' : `Perfil de ${ player.nickname }`;
+  });
+
+  public readonly avatar = computed(() => {
+    const player = this.player();
+
+    return player === null ? '' : agentAvatar(player.agentAvatar);
+  });
+
+  /** Rating 2.1 do cabeçalho — o número que define o jogador de relance. */
+  public readonly rating = computed(() => {
+    const player = this.player();
+
+    return player === null ? '' : player.stats.rating.toFixed(2);
   });
 
   /**
-   * Só os números que existem.
-   *
-   * Um card de transferência conhece jogador e agente, mas não rating nem
-   * ACS; preencher com zero mostraria um perfil que mente. Ausente é ausente.
+   * As seis barras na ordem do HLTV. A escala e a inversão do DPR moram em
+   * `toStatBars`; aqui só se escolhe de quem são os números.
    */
-  public readonly stats = computed<IStat[]>(() => {
-    const { rating, acs, kd, hs } = this.player();
-    const stats: IStat[] = [];
+  public readonly statBars = computed(() => {
+    const player = this.player();
 
-    if (rating !== undefined) stats.push({ label: 'Rating', value: rating.toFixed(2) });
-    if (acs !== undefined) stats.push({ label: 'ACS', value: `${ acs }` });
-    if (kd !== undefined) stats.push({ label: 'K/D', value: kd.toFixed(2) });
-    if (hs !== undefined) stats.push({ label: 'HS%', value: `${ hs }%` });
-
-    return stats;
+    return player === null ? [] : toStatBars(player.stats);
   });
 
-  constructor() {
-    // O foco entra no diálogo assim que ele existe. Sem isso o teclado continua
-    // na lista atrás da camada, e o `Esc` fecharia algo que nunca foi focado.
-    afterNextRender(() => this._dialog().nativeElement.focus());
+  /**
+   * Só o que existe.
+   *
+   * O perfil derivado de uma composição conhece agente e time, mas não país
+   * nem idade. Mostrar "0 anos" ou um país em branco não é dado faltando com
+   * honestidade: é um perfil que mente. Ausente é ausente.
+   */
+  public readonly facts = computed<IFact[]>(() => {
+    const player = this.player();
+
+    if (player === null) return [];
+
+    const facts: IFact[] = [];
+
+    if (player.region !== '') facts.push({ label: 'Região', value: player.region });
+    if (player.country !== '') facts.push({ label: 'País', value: player.country });
+    if (player.age > 0) facts.push({ label: 'Idade', value: `${ player.age } anos` });
+    if (player.agent !== '') facts.push({ label: 'Agente', value: player.agent });
+
+    return facts;
+  });
+
+  /**
+   * Resultado e placar de partida passada são spoiler, e a preferência é
+   * global — o modal não pode ser a porta dos fundos por onde aparece o placar
+   * que a grade escondeu. Ligada, nem o número nem a cor de vitória entram no
+   * DOM.
+   */
+  public readonly spoilerFree = this._shell.spoilerFree;
+
+  public readonly teamLogo = teamLogo;
+
+  public ratingOf(match: IPlayerRecentMatch): string {
+    return match.rating.toFixed(2);
+  }
+
+  /**
+   * Data vazia some em vez de virar `--`.
+   *
+   * Os perfis derivados da agenda não guardam a data da partida, e uma coluna
+   * inteira de travessões só ocuparia a largura que o nome do mapa precisa.
+   */
+  public day(match: IPlayerRecentMatch): string {
+    return match.date === '' ? '' : formatDay(match.date, this._clock.timezone());
+  }
+
+  /** `2023 – atual` enquanto é o time de hoje: o fixture não chuta um ano de saída. */
+  public years(entry: ICareerEntry): string {
+    return `${ entry.from } – ${ entry.to ?? 'atual' }`;
+  }
+
+  /** Jogador → Time: é o que torna os perfis navegáveis entre si. */
+  public openTeam(id: string): void {
+    this._shell.openTeamProfile(id);
+  }
+
+  /**
+   * Linha de partida recente → Match Center.
+   *
+   * Segmentos relativos à raiz do remote, nunca `/schedule/...`: o caminho
+   * absoluto funciona rodando sozinho e, dentro do Host, navega para fora do
+   * jogo. Fechar a camada faz parte da ação — um modal deixado aberto sobre a
+   * tela nova esconderia justamente o que se pediu para ver.
+   */
+  public openMatch(matchId: string): void {
+    void this._router.navigate(['schedule', 'match', matchId], { relativeTo: this._route });
+    this.close.emit();
   }
 }

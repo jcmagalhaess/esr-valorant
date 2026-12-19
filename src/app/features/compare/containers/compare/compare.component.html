@@ -1,0 +1,83 @@
+<section class="compare">
+  <header class="compare__head">
+    <h1 class="compare__title">Comparar lines</h1>
+
+    @if (needsSecond()) {
+      <label class="compare__picker">
+        <span class="compare__picker-label">Comparar com</span>
+        <!-- `<select>` nativo: são poucos itens e o controle nativo já traz
+             teclado, leitor de tela e o seletor de tela cheia do celular. -->
+        <select (change)="addSecond($any($event.target).value)">
+          <option value="">Escolha um time…</option>
+          @for (option of options; track option.id) {
+            <option [value]="option.id">{{ option.name }}</option>
+          }
+        </select>
+      </label>
+    }
+  </header>
+
+  @if (empty()) {
+    <p class="compare__empty">
+      Nenhuma line carregada. Abra o perfil de um time e use
+      <strong>Comparar lines</strong>.
+      <button type="button" class="compare__link" (click)="backToSchedule()">
+        Voltar para a agenda
+      </button>
+    </p>
+  } @else {
+    <div class="compare__grid">
+      @for (line of lines(); track line.team.id) {
+        <article class="compare__line">
+          <header class="compare__line-head">
+            <button type="button" class="compare__team" (click)="openTeam(line.team.id)">
+              <val-avatar
+                variant="square"
+                [src]="teamLogo(line.team.logo)"
+                [label]="line.team.name" />
+              <span class="compare__team-name">{{ line.team.name }}</span>
+            </button>
+            <span class="compare__split">{{ line.split.label }}</span>
+          </header>
+
+          <dl class="compare__info">
+            <div><dt>World Rank</dt><dd>#{{ line.split.worldRank }}</dd></div>
+            <div><dt>Pico</dt><dd>#{{ line.split.peakRank }}</dd></div>
+            <div><dt>Win Rate</dt><dd>{{ line.split.winRate }}%</dd></div>
+            <div><dt>Idade média</dt><dd>{{ line.split.averageAge }}</dd></div>
+          </dl>
+
+          <h2 class="compare__sub">Elenco</h2>
+          <ul class="compare__roster">
+            @for (slot of line.split.roster; track slot.playerId) {
+              <li class="compare__slot">
+                <span class="compare__nick">{{ slot.nickname }}</span>
+                <span class="compare__role">{{ slot.role }}</span>
+                <span class="compare__rating">{{ slot.rating }}</span>
+              </li>
+            }
+          </ul>
+
+          <h2 class="compare__sub">Mapas</h2>
+          <ul class="compare__maps">
+            @for (map of line.split.mapPool; track map.map) {
+              <li class="compare__map">
+                <span class="compare__map-name">{{ map.map }}</span>
+                <span
+                  class="compare__track"
+                  role="meter"
+                  [attr.aria-label]="map.map + ': ' + map.winRate + '% de vitórias'"
+                  [attr.aria-valuenow]="map.winRate"
+                  aria-valuemin="0"
+                  aria-valuemax="100">
+                  <span class="compare__fill" [style.width.%]="map.winRate"></span>
+                </span>
+                <span class="compare__map-value">{{ map.winRate }}%</span>
+              </li>
+            }
+          </ul>
+        </article>
+      }
+    </div>
+  }
+</section>

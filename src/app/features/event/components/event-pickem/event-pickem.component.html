@@ -1,0 +1,55 @@
+@if (sections().length === 0) {
+  <p class="pickem__empty">
+    Sem chaveamento publicado, não há no que palpitar ainda.
+  </p>
+} @else {
+  @for (section of sections(); track section.id) {
+    <section class="pickem__round">
+      <h3 class="pickem__round-label">{{ section.label }}</h3>
+
+      <ul class="pickem__list">
+        @for (row of section.rows; track row.id) {
+          <li class="pickem__item">
+            <div class="pickem__meta">
+              <span class="pickem__note">{{ row.note }}</span>
+              @if (row.score) {
+                <span class="pickem__score">{{ row.score }}</span>
+              }
+            </div>
+
+            <div class="pickem__options" role="group" [attr.aria-label]="row.label">
+              @for (option of row.options; track $index) {
+                <button
+                  type="button"
+                  class="pickem__option"
+                  [class.pickem__option--picked]="option.state === 'picked'"
+                  [class.pickem__option--correct]="option.state === 'correct'"
+                  [class.pickem__option--wrong]="option.state === 'wrong'"
+                  [disabled]="option.disabled"
+                  [attr.aria-pressed]="option.picked"
+                  (click)="pick(row, option)">
+                  @if (option.known) {
+                    <val-avatar variant="square" [src]="option.logo" [label]="option.name" />
+                  }
+                  <span class="pickem__name">{{ option.name }}</span>
+
+                  @switch (option.state) {
+                    @case ('correct') {
+                      <span class="pickem__mark">Acertou</span>
+                    }
+                    @case ('wrong') {
+                      <span class="pickem__mark">Errou</span>
+                    }
+                    @case ('picked') {
+                      <span class="pickem__mark">Seu palpite</span>
+                    }
+                  }
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

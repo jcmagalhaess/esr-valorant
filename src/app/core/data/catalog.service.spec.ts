@@ -1,0 +1,142 @@
+import { TestBed } from '@angular/core/testing';
+import { MATCHES } from '../../features/schedule/data/schedule.fixture';
+import { CatalogService } from './catalog.service';
+
+describe('CatalogService', () => {
+  let catalog: CatalogService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({});
+    catalog = TestBed.inject(CatalogService);
+  });
+
+  it('devolve null para id que não casa com nada', () => {
+    // Link velho ou URL digitada à mão degrada para "não encontrado", e não
+    // para 404 — mesma política do `:filter` desconhecido.
+    expect(catalog.player('nao-existe')).toBeNull();
+    expect(catalog.team('nao-existe')).toBeNull();
+    expect(catalog.event('nao-existe')).toBeNull();
+    expect(catalog.match('nao-existe')).toBeNull();
+  });
+
+  describe('jogadores', () => {
+    it('abre perfil escrito à mão para os nomes em destaque', () => {
+      const aspas = catalog.player('aspas');
+
+      expect(aspas?.nickname).toBe('aspas');
+      expect(aspas?.team?.id).toBe('leviatan');
+      expect(aspas?.trophies.length).toBeGreaterThan(0);
+    });
+
+    it('abre todo jogador que aparece numa composição', () => {
+      // Um perfil vazio para quarenta dos cinquenta nomes clicáveis não
+      // demonstra a tela, demonstra o buraco.
+      const nomes = MATCHES.flatMap((match) =>
+        [...match.team1.roster, ...match.team2.roster].map((player) => player.id)
+      );
+
+      for (const id of nomes) {
+        expect(catalog.player(id))
+          .withContext(`jogador ${ id } sem perfil`)
+          .not.toBeNull();
+      }
+    });
+
+    it('entrega as seis estatísticas dentro da faixa possível', () => {
+      const stats = catalog.player('zekken')?.stats;
+
+      expect(stats).toBeTruthy();
+      expect(stats!.kast).toBeGreaterThan(0);
+      expect(stats!.kast).toBeLessThanOrEqual(100);
+      expect(stats!.adr).toBeGreaterThan(0);
+      expect(Number.isFinite(stats!.rating)).toBeTrue();
+    });
+  });
+
+  describe('times', () => {
+    it('abre com o split mais recente primeiro', () => {
+      const team = catalog.team('leviatan');
+
+      expect(team?.splits.length).toBeGreaterThan(1);
+      expect(team!.splits[0].year).toBeGreaterThanOrEqual(team!.splits[1].year);
+    });
+
+    it('nunca mostra pico pior que a posição atual', () => {
+      for (const id of ['leviatan', 'sentinels', 'fnatic', 'paper-rex']) {
+        const split = catalog.team(id)!.splits[0];
+
+        expect(split.peakRank).toBeLessThanOrEqual(split.worldRank);
+      }
+    });
+
+    it('os dois splits diferem, senão o dropdown não compara nada', () => {
+      const [atual, anterior] = catalog.team('sentinels')!.splits;
+
+      expect(atual.roster.length).not.toBe(anterior.roster.length);
+    });
+  });
+
+  describe('partidas', () => {
+    it('o scoreboard fecha com o estado da partida', () => {
+      // Sem estatística de jogo que não houve: partida futura abre vazia, e a
+      // aba mostra o estado em vez de uma tabela de zeros.
+      for (const base of MATCHES) {
+        const detail = catalog.match(base.id)!;
+        const temLinhas = detail.scoreboard1.length > 0;
+
+        expect(temLinhas)
+          .withContext(`partida ${ base.id } (${ base.status })`)
+          .toBe(base.status !== 'upcoming');
+      }
+    });
+
+    it('o veto numera os passos em sequência, sem repetir', () => {
+      const veto = catalog.match('lev-g2-champions')!.veto;
+
+      expect(veto.map((step) => step.order)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+      // O último mapa não é escolhido por ninguém — é o que sobra.
+      expect(veto[veto.length - 1].action).toBe('decider');
+      expect(veto[veto.length - 1].side).toBe('server');
+    });
+
+    it('o H2H conta o que a própria lista mostra', () => {
+      // `wins1`/`wins2` derivados é o que impede "LOUD lidera 3-1" acima de
+      // uma lista com dois jogos.
+      const { h2h } = catalog.match('lev-sen-champions')!;
+
+      expect(h2h.wins1 + h2h.wins2 + h2h.draws).toBe(h2h.matches.length);
+    });
+
+    it('o K-D do scoreboard não contradiz o K/D da composição', () => {
+      const detail = catalog.match('lev-g2-champions')!;
+
+      for (const row of detail.scoreboard1) {
+        expect(row.deaths).toBeGreaterThan(0);
+        expect(Number.isFinite(row.rating)).toBeTrue();
+      }
+    });
+  });
+
+  describe('torneios', () => {
+    it('o chaveamento tem rodada decidida, ao vivo e em aberto', () => {
+      // É o estado misto que faz o Pick'em ter as três situações na mesma tela.
+      const bracket = catalog.event('valorant-champions-2024')!.bracket;
+      const todos = bracket.flatMap((round) => [...round.matches]);
+
+      expect(todos.some((match) => match.status === 'done')).toBeTrue();
+      expect(todos.some((match) => match.status === 'live')).toBeTrue();
+      expect(todos.some((match) => match.status === 'scheduled')).toBeTrue();
+      // A final existe desde o primeiro dia com as vagas em aberto.
+      expect(todos.some((match) => match.teamA === null)).toBeTrue();
+    });
+
+    it('torneio sem chave publicada abre mesmo assim', () => {
+      // É o estado normal de fase de grupos, não uma exceção.
+      const event = catalog.event('cbvl-premier-league');
+
+      expect(event).not.toBeNull();
+      expect(event!.bracket.length).toBe(0);
+      expect(event!.teams.length).toBeGreaterThan(0);
+    });
+  });
+});

@@ -1,0 +1,188 @@
+import { MATCHES } from '../../features/schedule/data/schedule.fixture';
+import { IMatch, ITeam } from '../../features/schedule/models/match.model';
+import {
+  IMapStat,
+  IRosterSlot,
+  ITeamDetail,
+  ITeamRecentMatch,
+  ITeamSplit,
+} from '../../shared/models/team.model';
+import { ITrophy } from '../../shared/models/trophy.model';
+import { clamp } from '../../shared/utils/guards';
+import { roleForAgent } from './players.fixture';
+
+/**
+ * Perfis de time. Dados fixos, mesma política do `players.fixture`.
+ *
+ * O elenco sai das composições da agenda, que é a única fonte real que
+ * existe hoje. Troféus são escritos à mão para os times que têm; os demais
+ * abrem sem prateleira, que é o estado vazio que a tela precisa desenhar.
+ */
+
+const trophy = (id: string, event: string, year: number, kind: ITrophy['kind'], logo: string): ITrophy =>
+  ({ id, event, year, kind, logo });
+
+const CHAMPIONS = 'valorant-champions-2024';
+
+const TROPHIES: Record<string, readonly ITrophy[]> = {
+  sentinels: [
+    trophy('sen-reykjavik-2021', 'Masters Reykjavík', 2021, 'champion', CHAMPIONS),
+    trophy('sen-madrid-2024', 'Masters Madrid', 2024, 'champion', CHAMPIONS),
+  ],
+  fnatic: [
+    trophy('fnc-lock-in-2023', 'LOCK//IN São Paulo', 2023, 'champion', CHAMPIONS),
+    trophy('fnc-tokyo-2023', 'Masters Tokyo', 2023, 'champion', CHAMPIONS),
+    trophy('fnc-champions-2023', 'Valorant Champions', 2023, 'runner-up', CHAMPIONS),
+  ],
+  'paper-rex': [
+    trophy('prx-champions-2024', 'Valorant Champions', 2024, 'runner-up', CHAMPIONS),
+    trophy('prx-pacific-2024', 'Champions Tour Pacific', 2024, 'champion', CHAMPIONS),
+  ],
+  leviatan: [
+    trophy('lev-americas-2024', 'Champions Tour Americas', 2024, 'runner-up', 'americas-ascension-2024'),
+  ],
+  'loud-gc': [
+    trophy('loudgc-gc-2024', 'Game Changers Brazil', 2024, 'champion', 'game-changers-2024-brazil'),
+  ],
+  drx: [
+    trophy('drx-pacific-2023', 'Champions Tour Pacific', 2023, 'champion', CHAMPIONS),
+  ],
+};
+
+/**
+ * Pool de mapas do ato atual.
+ *
+ * Os sete mapas são os mesmos para todo time; o que muda é o aproveitamento,
+ * derivado do `id` logo abaixo. Uma pool por time escrita à mão seria
+ * noventa linhas de número inventado com a mesma informação dentro.
+ */
+const MAPS = ['Ascent', 'Bind', 'Haven', 'Lotus', 'Split', 'Sunset', 'Icebox'] as const;
+
+/**
+ * Hash estável do `id`, para derivar números que variam por time e **não**
+ * mudam a cada reload.
+ *
+ * `Math.random()` aqui faria o win rate do mapa dançar entre dois cliques no
+ * dropdown, e um teste em cima disso seria instável por construção.
+ */
+function seed(value: string): number {
+  let hash = 0;
+
+  for (let index = 0; index < value.length; index += 1) {
+    hash = (hash * 31 + value.charCodeAt(index)) % 100_000;
+  }
+
+  return hash;
+}
+
+function mapPool(teamId: string, splitIndex: number): IMapStat[] {
+  const base = seed(teamId) + splitIndex * 17;
+
+  return MAPS.map((map, index) => {
+    const spread = (base + index * 37) % 46;
+
+    return {
+      map,
+      winRate: clamp(32 + spread, 0, 100),
+      played: 4 + ((base + index * 11) % 17),
+    };
+  }).sort((a, b) => b.winRate - a.winRate);
+}
+
+function rosterOf(side: ITeam): IRosterSlot[] {
+  return side.roster.map((player) => ({
+    playerId: player.id,
+    nickname: player.nickname,
+    agent: player.agent,
+    agentAvatar: player.agentAvatar,
+    role: roleForAgent(player.agent),
+    rating: Number(clamp(0.75 + (player.kd - 1) * 0.5, 0.5, 1.7).toFixed(2)),
+  }));
+}
+
+function recentOf(teamId: string): ITeamRecentMatch[] {
+  const played: ITeamRecentMatch[] = [];
+
+  for (const match of MATCHES) {
+    const side = match.team1.id === teamId ? match.team1 : match.team2.id === teamId ? match.team2 : null;
+
+    if (side === null || match.status === 'upcoming') continue;
+
+    const other = side === match.team1 ? match.team2 : match.team1;
+
+    played.push({
+      matchId: match.id,
+      date: match.date,
+      opponent: { id: other.id, name: other.name, logo: other.logo },
+      result: side.winner ? 'win' : 'loss',
+      score: `${ side.score }-${ other.score }`,
+      event: match.event.name,
+    });
+  }
+
+  return played.reverse();
+}
+
+/** Dois recortes por time: o atual e o anterior, que é o que o dropdown compara. */
+const SPLITS: readonly { suffix: string; label: string; year: number }[] = [
+  { suffix: 's1', label: '2026 · Stage 1', year: 2026 },
+  { suffix: 's2', label: '2025 · Stage 2', year: 2025 },
+];
+
+function splitsOf(teamId: string, side: ITeam): ITeamSplit[] {
+  const base = seed(teamId);
+  const roster = rosterOf(side);
+  const recent = recentOf(teamId);
+
+  return SPLITS.map((split, index) => {
+    const worldRank = 1 + ((base + index * 13) % 24);
+
+    return {
+      id: `${ split.year }-${ split.suffix }`,
+      label: split.label,
+      year: split.year,
+      // O recorte anterior perde o titular mais novo: é a "mudança de elenco"
+      // que o dropdown existe para mostrar, e sem ela os dois splits seriam a
+      // mesma tela com outro rótulo.
+      roster: index === 0 ? roster : roster.slice(0, 4),
+      mapPool: mapPool(teamId, index),
+      worldRank,
+      peakRank: Math.max(1, worldRank - ((base + index) % 6)),
+      winRate: clamp(42 + ((base + index * 29) % 38), 0, 100),
+      averageAge: Number((21 + ((base + index * 7) % 50) / 10).toFixed(1)),
+      recent: index === 0 ? recent : recent.slice(1),
+    };
+  });
+}
+
+/** Todo time que aparece em alguma partida, sem repetir. */
+const SIDES = new Map<string, ITeam>();
+
+for (const match of MATCHES as readonly IMatch[]) {
+  SIDES.set(match.team1.id, match.team1);
+  SIDES.set(match.team2.id, match.team2);
+}
+
+const BY_ID = new Map<string, ITeamDetail>(
+  [...SIDES.entries()].map(([id, side]) => {
+    const match = MATCHES.find((item) => item.team1.id === id || item.team2.id === id);
+
+    return [
+      id,
+      {
+        id,
+        name: side.name,
+        logo: side.logo,
+        region: match?.region ?? 'americas',
+        trophies: TROPHIES[id] ?? [],
+        splits: splitsOf(id, side),
+      },
+    ];
+  })
+);
+
+export function findTeamDetail(id: string): ITeamDetail | null {
+  return BY_ID.get(id) ?? null;
+}
+
+export const ALL_TEAM_DETAILS: readonly ITeamDetail[] = [...BY_ID.values()];

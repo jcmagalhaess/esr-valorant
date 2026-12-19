@@ -24,6 +24,20 @@ export const routes: Routes = [
           import('./features/ranking/containers/ranking/ranking.component')
             .then(m => m.RankingComponent),
       },
+      {
+        // Torneio é tela cheia, e não modal como jogador e time: o chaveamento
+        // é largo por natureza e ficaria espremido numa camada de 60rem.
+        path: 'event/:id',
+        loadComponent: () =>
+          import('./features/event/containers/event-detail/event-detail.component')
+            .then(m => m.EventDetailComponent),
+      },
+      {
+        path: 'compare',
+        loadComponent: () =>
+          import('./features/compare/containers/compare/compare.component')
+            .then(m => m.CompareComponent),
+      },
     ],
   },
 ];

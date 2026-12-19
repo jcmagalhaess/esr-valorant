@@ -52,7 +52,7 @@ describe('LayoutComponent', () => {
     });
 
     it('abre em camada, sem mexer no outlet', () => {
-      shell.openPlayerProfile(WEEKLY_RANKING[0]);
+      shell.openPlayerProfile(WEEKLY_RANKING[0].id);
       fixture.detectChanges();
 
       expect(el.querySelector('val-player-profile')).toBeTruthy();
@@ -61,13 +61,49 @@ describe('LayoutComponent', () => {
     });
 
     it('fecha e some', () => {
-      shell.openPlayerProfile(WEEKLY_RANKING[0]);
+      shell.openPlayerProfile(WEEKLY_RANKING[0].id);
       fixture.detectChanges();
 
-      shell.closePlayerProfile();
+      shell.closeProfiles();
       fixture.detectChanges();
 
       expect(el.querySelector('val-player-profile')).toBeNull();
+    });
+  });
+
+  describe('navegação entre perfis', () => {
+    it('renderiza só o topo da pilha, nunca dois diálogos', () => {
+      // Dois na tela deixariam o `Esc` ambíguo e prenderiam o foco no de baixo.
+      shell.openPlayerProfile(WEEKLY_RANKING[0].id);
+      shell.openTeamProfile('leviatan');
+      fixture.detectChanges();
+
+      expect(el.querySelector('val-team-profile')).toBeTruthy();
+      expect(el.querySelector('val-player-profile')).toBeNull();
+    });
+
+    it('voltar devolve o perfil anterior em vez de fechar tudo', () => {
+      shell.openPlayerProfile(WEEKLY_RANKING[0].id);
+      shell.openTeamProfile('leviatan');
+      fixture.detectChanges();
+
+      shell.backProfile();
+      fixture.detectChanges();
+
+      expect(el.querySelector('val-player-profile')).toBeTruthy();
+      expect(el.querySelector('val-team-profile')).toBeNull();
+    });
+
+    it('Esc fecha a camada inteira, e não um passo', () => {
+      // Quem aperta `Esc` quer sair do modal, não navegar dentro dele.
+      shell.openPlayerProfile(WEEKLY_RANKING[0].id);
+      shell.openTeamProfile('leviatan');
+
+      shell.closeProfiles();
+      fixture.detectChanges();
+
+      expect(el.querySelector('val-player-profile')).toBeNull();
+      expect(el.querySelector('val-team-profile')).toBeNull();
     });
   });
 });

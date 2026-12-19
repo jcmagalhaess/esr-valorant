@@ -1,0 +1,14 @@
+@if (entries().length > 0) {
+  <ol class="veto__list">
+    @for (entry of entries(); track entry.order) {
+      <li class="veto__step" [class.veto__step--ban]="entry.isBan">
+        <span class="veto__order">{{ entry.order }}</span>
+        <span class="veto__actor">{{ entry.actor }}</span>
+        <span class="veto__action">{{ entry.action }}</span>
+        <span class="veto__map">{{ entry.map }}</span>
+      </li>
+    }
+  </ol>
+} @else {
+  <p class="veto__empty">Veto ainda não realizado.</p>
+}

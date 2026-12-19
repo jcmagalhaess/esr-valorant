@@ -34,22 +34,19 @@ export class MatchRosterComponent {
     return agentAvatar(player.agentAvatar);
   }
 
+  /**
+   * Só o `id` sobe para o shell.
+   *
+   * A composição conhece ACS e K/D daquela partida, mas não o perfil inteiro;
+   * mandar esse recorte faria o mesmo jogador abrir completo vindo da busca e
+   * pela metade vindo daqui. Com o id, o modal busca o detalhe no catálogo e
+   * abre igual venha de onde vier.
+   */
   public openPlayer(player: IMatchPlayer): void {
-    this._shell.openPlayerProfile({
-      id: player.id,
-      nickname: player.nickname,
-      agent: player.agent,
-      agentAvatar: player.agentAvatar,
-      team: this.team().name,
-      teamLogo: this.team().logo,
-      acs: player.acs,
-      kd: player.kd,
-    });
+    this._shell.openPlayerProfile(player.id);
   }
 
   public openTeam(): void {
-    const team = this.team();
-
-    this._shell.openTeamProfile({ id: team.id, name: team.name, logo: team.logo });
+    this._shell.openTeamProfile(this.team().id);
   }
 }

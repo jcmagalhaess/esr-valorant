@@ -1,0 +1,96 @@
+import {
+  ICareerEntry,
+  IPlayerDetail,
+  IPlayerRecentMatch,
+} from '../../../shared/models/player.model';
+import { IPlayerStats } from '../../../shared/models/stats.model';
+import { asArray, asId, asNumber, asOneOf, asString, clamp, get } from '../../../shared/utils/guards';
+import { toPercent, toTeamRef, toTrophies } from './common.adapter';
+
+const RESULTS = ['win', 'loss'] as const;
+
+/**
+ * As seis estatísticas, cada uma presa à sua faixa fisicamente possível.
+ *
+ * O teto não é o da escala da barra (essa satura sozinha, em `stats.model`):
+ * é o que o jogo permite. KPR 40 não é um jogador excepcional, é dado
+ * corrompido, e deixá-lo passar contaminaria qualquer média calculada em cima.
+ */
+function toStats(value: unknown): IPlayerStats {
+  return {
+    rating: clamp(asNumber(get(value, 'rating')), 0, 3),
+    dpr: clamp(asNumber(get(value, 'dpr')), 0, 2),
+    kast: toPercent(get(value, 'kast')),
+    impact: clamp(asNumber(get(value, 'impact')), 0, 3),
+    adr: clamp(asNumber(get(value, 'adr')), 0, 400),
+    kpr: clamp(asNumber(get(value, 'kpr')), 0, 3),
+  };
+}
+
+function toCareerEntry(value: unknown): ICareerEntry | null {
+  const team = toTeamRef(get(value, 'team'));
+
+  if (team === null) return null;
+
+  const from = Math.trunc(asNumber(get(value, 'from'), 2020));
+  const rawTo = get(value, 'to');
+
+  // `to` ausente **é** o time atual, e não um dado faltando. Só vira ano
+  // quando vem número: `0` ou `null` manteriam a linha dizendo "até 0".
+  const to = typeof rawTo === 'number' && Number.isFinite(rawTo) ? Math.trunc(rawTo) : null;
+
+  return {
+    team,
+    from,
+    // Uma passagem não pode terminar antes de começar; invertido, a linha do
+    // tempo desenharia uma barra de largura negativa.
+    to: to !== null && to < from ? from : to,
+    role: asString(get(value, 'role'), '—'),
+  };
+}
+
+function toRecentMatch(value: unknown): IPlayerRecentMatch | null {
+  const matchId = asId(get(value, 'matchId'));
+  const opponent = toTeamRef(get(value, 'opponent'));
+
+  if (matchId === null || opponent === null) return null;
+
+  return {
+    matchId,
+    date: asString(get(value, 'date')),
+    opponent,
+    result: asOneOf(get(value, 'result'), RESULTS, 'loss'),
+    score: asString(get(value, 'score'), '—'),
+    map: asString(get(value, 'map'), '—'),
+    rating: clamp(asNumber(get(value, 'rating')), 0, 3),
+  };
+}
+
+export function toPlayerDetail(value: unknown): IPlayerDetail | null {
+  const id = asId(get(value, 'id'));
+  const nickname = asString(get(value, 'nickname'));
+
+  // Sem `id` o perfil não é endereçável e nenhum link para ele funciona; sem
+  // nick não há o que pôr no cabeçalho. Qualquer outro campo pode faltar.
+  if (id === null || nickname === '') return null;
+
+  const agent = asString(get(value, 'agent'), '—');
+
+  return {
+    id,
+    nickname,
+    realName: asString(get(value, 'realName')),
+    country: asString(get(value, 'country')),
+    region: asString(get(value, 'region')),
+    agent,
+    // Nome de agente fora da forma segura cai em string vazia e o avatar
+    // mostra iniciais — nunca uma URL torta num `[src]`.
+    agentAvatar: asId(get(value, 'agentAvatar')) ?? '',
+    age: clamp(Math.trunc(asNumber(get(value, 'age'))), 0, 99),
+    team: toTeamRef(get(value, 'team')),
+    stats: toStats(get(value, 'stats')),
+    trophies: toTrophies(get(value, 'trophies')),
+    recent: asArray(get(value, 'recent'), toRecentMatch),
+    career: asArray(get(value, 'career'), toCareerEntry),
+  };
+}

@@ -1,3 +1,7 @@
+import { IPlayerStats } from './stats.model';
+import { ITeamRef } from './team.model';
+import { ITrophy } from './trophy.model';
+
 /**
  * O mínimo para abrir um perfil.
  *
@@ -55,6 +59,56 @@ export interface IRankedPlayer extends IPlayerProfile {
   kd: number;
   /** Headshot %, inteiro. */
   hs: number;
+}
+
+/** Uma passagem por time, na aba Carreira. */
+export interface ICareerEntry {
+  team: ITeamRef;
+  /** Ano de entrada. Ano, e não data: é a granularidade que a linha mostra. */
+  from: number;
+  /** `null` enquanto é o time atual — a tela escreve "atual", não um ano chutado. */
+  to: number | null;
+  role: string;
+}
+
+/** Linha da aba Partidas Recentes. */
+export interface IPlayerRecentMatch {
+  /** Casa com `IMatch.id` quando a partida está na agenda: é o que liga Jogador → Match Center. */
+  matchId: string;
+  date: string;
+  opponent: ITeamRef;
+  result: 'win' | 'loss';
+  score: string;
+  map: string;
+  /** Rating do jogador **naquela** partida, não o acumulado. */
+  rating: number;
+}
+
+/**
+ * Perfil completo, o que o modal de detalhe consome.
+ *
+ * Separado de `IPlayerProfile` de propósito: aquele é o mínimo que um card de
+ * transferência conhece, e exigir dele troféus e carreira faria todo card ter
+ * que carregar o perfil inteiro só para abrir. O modal recebe o `id` e busca
+ * o detalhe; o card continua barato.
+ */
+export interface IPlayerDetail {
+  id: string;
+  nickname: string;
+  /** Nome civil, sob o nick, como no HLTV. */
+  realName: string;
+  country: string;
+  region: string;
+  /** Agente mais jogado. */
+  agent: string;
+  agentAvatar: string;
+  age: number;
+  /** `null` para free agent — e aí o cabeçalho não desenha um time clicável que não existe. */
+  team: ITeamRef | null;
+  stats: IPlayerStats;
+  trophies: readonly ITrophy[];
+  recent: readonly IPlayerRecentMatch[];
+  career: readonly ICareerEntry[];
 }
 
 /** Partida em destaque no card Play Now. */

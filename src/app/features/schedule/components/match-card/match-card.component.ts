@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { REMOTE_ROOT_ROUTE } from '../../../../core/layout/remote-root-route';
 import { ClockService } from '../../../../core/state/clock.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
@@ -70,4 +71,20 @@ export class MatchCardComponent {
    * funcionaria sozinho e navegaria para fora do jogo dentro do Host.
    */
   public readonly matchCenterLink = computed(() => ['..', 'match', this.match().id]);
+
+  /**
+   * O torneio não mora sob a agenda, então o caminho sai da **raiz do remote**.
+   *
+   * Não dá para chegar lá com `..`: a navegação relativa sobe um segmento e
+   * para no teto da rota atual, e o segundo `..` viraria literal na URL. Daí o
+   * `[relativeTo]` apontando para o token — é o mesmo mount point tanto
+   * rodando sozinho quanto federado.
+   *
+   * O `id` do evento é o nome do arquivo de logo: já tem a forma segura que um
+   * segmento de URL exige, e não há um segundo identificador para manter em
+   * sincronia com o primeiro.
+   */
+  public readonly eventLink = computed(() => ['event', this.match().event.logo]);
+
+  protected readonly remoteRoot = inject(REMOTE_ROOT_ROUTE);
 }

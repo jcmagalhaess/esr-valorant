@@ -1,44 +1,186 @@
-<div class="team__backdrop" (click)="close.emit()"></div>
+<val-modal-shell
+  [label]="label()"
+  [canGoBack]="canGoBack()"
+  (close)="close.emit()"
+  (back)="back.emit()">
+  <!-- Um contêiner só para o conteúdo projetado: o corpo da casca não tem
+       respiro próprio, de propósito, porque cada perfil decide a densidade do
+       que coloca lá dentro. -->
+  <div class="team-profile">
+    @if (team(); as team) {
+      <header class="team-profile__head">
+        <val-avatar variant="square" [src]="logo()" [label]="team.name" />
 
-<div
-  class="team__dialog"
-  #dialog
-  tabindex="-1"
-  role="dialog"
-  aria-modal="true"
-  [attr.aria-label]="'Perfil de ' + team().name">
-  <button type="button" class="team__close" aria-label="Fechar" (click)="close.emit()">
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
-      <path
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        d="m6 6 12 12M18 6 6 18" />
-    </svg>
-  </button>
+        <span class="team-profile__identity">
+          <span class="team-profile__name">{{ team.name }}</span>
+          <span class="team-profile__region">{{ region() }}</span>
+        </span>
+      </header>
 
-  <header class="team__head">
-    <val-avatar variant="square" [src]="logo()" [label]="team().name" />
-    <span class="team__name">{{ team().name }}</span>
-  </header>
+      <!-- Sem troféu a prateleira não desenha nada; o estado vazio é a
+           ausência, e não um painel escrito "sem títulos". -->
+      <val-trophy-shelf [trophies]="team.trophies" />
 
-  @if (roster().length > 0) {
-    <ul class="team__roster">
-      @for (player of roster(); track player.id) {
-        <li>
-          <button type="button" class="team__player" (click)="openPlayer(player)">
-            <val-avatar [src]="agentAvatar(player)" [label]="player.nickname" />
-            <span class="team__player-text">
-              <span class="team__nickname">{{ player.nickname }}</span>
-              <span class="team__agent">{{ player.agent }}</span>
-            </span>
-            <span class="team__acs">{{ player.acs }}</span>
+      @if (split(); as split) {
+        <div class="team-profile__controls">
+          <!-- `<select>` nativo, e não um menu próprio: são dois itens, e o
+               nativo já traz teclado, leitor de tela e o seletor em roda do
+               mobile de graça. Um dropdown custom aqui seria trinta linhas de
+               ARIA para reimplementar, pior, o que o navegador faz. -->
+          <span class="team-profile__split">
+            <label class="team-profile__split-label" [attr.for]="selectId()">Ano / Split</label>
+
+            <select
+              class="team-profile__split-select"
+              [id]="selectId()"
+              (change)="onSplitChange($event)">
+              @for (option of team.splits; track option.id) {
+                <option [value]="option.id" [selected]="option.id === split.id">
+                  {{ option.label }}
+                </option>
+              }
+            </select>
+          </span>
+
+          <button type="button" class="team-profile__compare" (click)="openCompare()">
+            Comparar lines
           </button>
-        </li>
+        </div>
+
+        <section class="team-profile__section">
+          <h3 class="team-profile__title">Elenco</h3>
+
+          @if (split.roster.length > 0) {
+            <ul class="team-profile__roster">
+              @for (slot of split.roster; track slot.playerId) {
+                <li>
+                  <button
+                    type="button"
+                    class="team-profile__slot"
+                    [attr.aria-label]="'Abrir perfil de ' + slot.nickname"
+                    (click)="openPlayer(slot)">
+                    <val-avatar [src]="agentAvatar(slot)" [label]="slot.nickname" />
+
+                    <span class="team-profile__slot-name">{{ slot.nickname }}</span>
+                    <span class="team-profile__slot-role">{{ slot.role }}</span>
+                    <span class="team-profile__slot-rating">{{ rating(slot) }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="team-profile__empty">Elenco indisponível neste recorte.</p>
+          }
+        </section>
+
+        <dl class="team-profile__info">
+          <div class="team-profile__cell">
+            <dt>World Rank</dt>
+            <dd>#{{ split.worldRank }}</dd>
+          </div>
+          <div class="team-profile__cell">
+            <dt>Peak Rank</dt>
+            <dd>#{{ split.peakRank }}</dd>
+          </div>
+          <div class="team-profile__cell">
+            <dt>Win Rate</dt>
+            <dd>{{ split.winRate }}%</dd>
+          </div>
+          <div class="team-profile__cell">
+            <dt>Idade Média</dt>
+            <dd>{{ split.averageAge }}</dd>
+          </div>
+        </dl>
+
+        <section class="team-profile__section">
+          <h3 class="team-profile__title">Pool de mapas</h3>
+
+          @if (split.mapPool.length > 0) {
+            <ul class="team-profile__maps">
+              @for (map of split.mapPool; track map.map) {
+                <li class="team-profile__map">
+                  <span class="team-profile__map-name">{{ map.map }}</span>
+
+                  <!-- `role="meter"` porque a informação está na largura, que é
+                       exatamente o que não chega por áudio. -->
+                  <span
+                    class="team-profile__map-track"
+                    role="meter"
+                    [attr.aria-label]="mapAria(map)"
+                    [attr.aria-valuenow]="map.winRate"
+                    aria-valuemin="0"
+                    aria-valuemax="100">
+                    <span class="team-profile__map-fill" [style.width.%]="map.winRate"></span>
+                  </span>
+
+                  <span class="team-profile__map-rate">{{ map.winRate }}%</span>
+                  <span class="team-profile__map-played">{{ playedLabel(map) }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="team-profile__empty">Sem mapas jogados neste recorte.</p>
+          }
+        </section>
+
+        <section class="team-profile__section">
+          <h3 class="team-profile__title">Últimas partidas</h3>
+
+          @if (split.recent.length > 0) {
+            <ul class="team-profile__recent">
+              @for (match of split.recent; track match.matchId) {
+                <!-- Dois alvos lado a lado, e não um dentro do outro: botão
+                     aninhado em botão é HTML inválido e o teclado perde o de
+                     dentro. O oponente abre o perfil dele; o resto da linha
+                     leva ao Match Center. -->
+                <li class="team-profile__row">
+                  <button
+                    type="button"
+                    class="team-profile__opponent"
+                    [attr.aria-label]="'Abrir perfil de ' + match.opponent.name"
+                    (click)="openTeam(match.opponent.id)">
+                    <val-avatar
+                      variant="square"
+                      [src]="teamLogo(match.opponent.logo)"
+                      [label]="match.opponent.name" />
+                    <span class="team-profile__opponent-name">{{ match.opponent.name }}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="team-profile__match"
+                    [attr.aria-label]="'Abrir o Match Center contra ' + match.opponent.name"
+                    (click)="openMatch(match.matchId)">
+                    @if (!spoilerFree()) {
+                      <span
+                        class="team-profile__result"
+                        [class.team-profile__result--win]="match.result === 'win'"
+                        [class.team-profile__result--loss]="match.result === 'loss'">
+                        {{ match.result === 'win' ? 'V' : 'D' }}
+                      </span>
+                      <span class="team-profile__score">{{ match.score }}</span>
+                    } @else {
+                      <!-- Nem o placar nem a cor que entrega o resultado entram
+                           no DOM: escondê-los por CSS deixaria tudo ao alcance
+                           de quem abre o inspetor ou usa leitor de tela. -->
+                      <span class="team-profile__hidden">Oculto</span>
+                    }
+
+                    <span class="team-profile__event">{{ match.event }}</span>
+                    <span class="team-profile__date">{{ day(match) }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="team-profile__empty">Nenhuma partida disputada neste recorte.</p>
+          }
+        </section>
+      } @else {
+        <p class="team-profile__empty">Este time ainda não tem recortes de elenco.</p>
       }
-    </ul>
-  } @else {
-    <p class="team__empty">Elenco indisponível para este time.</p>
-  }
-</div>
+    } @else {
+      <p class="team-profile__empty">Time não encontrado.</p>
+    }
+  </div>
+</val-modal-shell>

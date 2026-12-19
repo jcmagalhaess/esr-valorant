@@ -1,0 +1,59 @@
+:host {
+  display: block;
+}
+
+.maps {
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4375rem 0.625rem;
+    border-radius: var(--val-radius-sm);
+    font-size: 0.8125rem;
+
+    &:nth-child(odd) { background-color: var(--val-surface-2); }
+  }
+
+  &__index {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--val-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  &__name {
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__score {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-weight: 700;
+  }
+
+  &__points { color: var(--val-text-muted); }
+  &__points--won { color: var(--val-win); }
+  &__sep { color: var(--val-border-strong); }
+
+  &__empty {
+    margin: 0;
+    padding: 0.75rem 0;
+    font-size: 0.8125rem;
+    color: var(--val-text-muted);
+  }
+}

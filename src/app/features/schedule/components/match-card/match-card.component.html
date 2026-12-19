@@ -90,9 +90,22 @@
         <app-match-roster [team]="match().team2" />
       </div>
 
-      <a class="match__cta" [routerLink]="matchCenterLink()">
-        Abrir Match Center completo
-      </a>
+      <!-- Os dois links vivem aqui, e não no cabeçalho: o resumo inteiro é um
+           `<button>` de accordion, e `<a>` dentro de `<button>` é HTML
+           inválido — o navegador desfaz o aninhamento e o accordion para de
+           abrir no teclado. -->
+      <div class="match__links">
+        <a class="match__cta" [routerLink]="matchCenterLink()">
+          Abrir Match Center completo
+        </a>
+
+        <a
+          class="match__cta match__cta--ghost"
+          [routerLink]="eventLink()"
+          [relativeTo]="remoteRoot">
+          {{ match().event.name }}
+        </a>
+      </div>
     </div>
   }
 </article>

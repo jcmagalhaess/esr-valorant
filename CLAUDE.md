@@ -214,10 +214,40 @@ contrato em construção, não o código de hoje.
 
 **Existe hoje:** layout em 2 colunas (sidebar com Play Now / Weekly Ranking / Leagues, barra
 de filtros), agenda com 4 abas por rota (`all` / `live-now` / `upcoming` / `results`), card de
-partida com accordion de composições, Match Center em `match/:id`, carrossel de
-transferências, countdown, modais de jogador e de time, `AvatarComponent` com fallback,
-`ranking` como esqueleto do scaffold, `assets.config.ts`, e os dados vindo de
-`schedule.fixture.ts` e `transfers.fixture.ts`.
+partida com accordion de composições, carrossel de transferências, countdown,
+`AvatarComponent` com fallback, `ranking` como esqueleto do scaffold, `assets.config.ts`, e
+as quatro telas de detalhe navegáveis entre si:
+
+| Tela | Onde | Forma |
+| --- | --- | --- |
+| Perfil do Jogador | `core/player-profile/` | modal — prateleira de troféus, 6 barras HLTV, abas Visão Geral / Partidas / Carreira |
+| Perfil do Time | `core/team-profile/` | modal — troféus, dropdown Ano/Split, roster strip, info bar, map pool, últimas partidas, `Comparar lines` |
+| Match Center | `features/schedule/containers/match-center/` | rota `schedule/match/:id` — placar, veto numerado, scoreboard, H2H |
+| Torneio | `features/event/` | rota `event/:id` — visão geral, chaveamento, Pick'em |
+
+Jogador e Time são **modal**; Match Center, Torneio e `compare` são **rota**. O critério é
+largura: chaveamento e scoreboard não cabem numa camada, perfil cabe. Os modais vivem numa
+**pilha** (`ShellStateService`), com só o topo renderizado — dois diálogos deixariam o `Esc`
+ambíguo — e botão de voltar; `Esc` fecha a camada inteira.
+
+### Navegação relativa — leia antes de escrever um `routerLink`
+
+`..` sobe **um** segmento e para no teto da rota atual. `['..','..','x']` não sobe dois
+níveis: produz um `..` **literal** na URL, que não casa com rota nenhuma e falha sem erro.
+`routerLink=".."` a partir de `schedule/match/:id` dá `/schedule/match`, que também não é
+rota — era um link morto no Match Center.
+
+Por isso todo link entre telas resolve contra `REMOTE_ROOT_ROUTE`
+(`core/layout/remote-root-route.ts`), que o `LayoutComponent` provê com a própria rota:
+
+```ts
+[routerLink]="['event', id]" [relativeTo]="remoteRoot"
+router.navigate(['schedule', 'match', id], { relativeTo: this._remoteRoot })
+```
+
+`route.root` é **o errado**: federado, a raiz do `Router` é a do Host, e sair de lá navega
+para fora do jogo. `schedule.routes.spec.ts` resolve as URLs de verdade e guarda as duas
+armadilhas.
 
 **As duas emendas com o Host**, que concentram o que hoje é local e amanhã vem do contrato:
 
@@ -236,8 +266,13 @@ Formate data **sempre** por `shared/utils/format-date.ts`, que exige o fuso por 
   `ESR_HOST_CONTEXT`. **Hoje o Host recusaria este remote.** O pacote existe e está em
   `1.0.0` no repo do Host, mas é consumido lá por npm workspace — daqui falta publicá-lo
   (GitHub Packages) ou empacotá-lo; ver "Consumindo o contrato" abaixo.
-- Camada de API: não há `provideHttpClient`, serviço, DTO, cache nem Zod. Tudo é fixture.
-- Estatísticas estilo HLTV, torneios e Pick'em.
+- Camada de API: não há `provideHttpClient` nem cache. **Os DTOs e os adapters existem** —
+  `core/data/adapters/` valida `unknown` e nunca lança, e `CatalogService` é a emenda:
+  quando o endpoint chegar, muda o miolo dos quatro métodos dele e nenhum componente é
+  tocado. A validação é escrita à mão (`shared/utils/guards.ts`), sem Zod: um pacote novo
+  num remote federado entra em `dependencies`, é avaliado pelo `fromPackageJson` e vira mais
+  um módulo compartilhado cuja versão tem que casar com a do Host. Se a camada de API
+  crescer, a decisão se reabre — em PR próprio.
 - Tema: `src/styles.scss` está vazio. Sem tokens, sem dark mode, sem Inter/`tabular-nums`.
 - Estados de loading / error de verdade (há `@empty` na lista de partidas, separando "aba
   vazia" de "os filtros zeraram a lista").

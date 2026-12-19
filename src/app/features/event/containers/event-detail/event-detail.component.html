@@ -1,0 +1,171 @@
+@if (event(); as event) {
+  <header class="event__head">
+    <val-avatar class="event__logo" variant="square" [src]="logo()" [label]="event.name" />
+
+    <div class="event__id">
+      <h1 class="event__name">{{ event.name }}</h1>
+
+      <p class="event__meta">
+        <span>{{ event.location }}</span>
+        @if (period(); as period) {
+          <span class="event__dot" aria-hidden="true">·</span>
+          <span>{{ period }}</span>
+        }
+      </p>
+    </div>
+
+    <p class="event__prize">
+      <span class="event__prize-label">Premiação</span>
+      <strong class="event__prize-value">{{ event.prizePool }}</strong>
+    </p>
+  </header>
+
+  <val-tab-nav
+    label="Abas do torneio"
+    [tabs]="tabs"
+    [active]="activeTab()"
+    (select)="selectTab($event)" />
+
+  @switch (activeTab()) {
+    @case ('overview') {
+      <section
+        class="event__panel"
+        id="panel-overview"
+        role="tabpanel"
+        [attr.aria-labelledby]="'tab-overview'">
+        <dl class="event__facts">
+          <div class="event__fact event__fact--prize">
+            <dt>Premiação</dt>
+            <dd>{{ event.prizePool }}</dd>
+          </div>
+          <div class="event__fact">
+            <dt>Local</dt>
+            <dd>{{ event.location }}</dd>
+          </div>
+          <div class="event__fact">
+            <dt>Período</dt>
+            <dd>{{ period() || '—' }}</dd>
+          </div>
+          <div class="event__fact">
+            <dt>Times</dt>
+            <dd>{{ event.teams.length }}</dd>
+          </div>
+        </dl>
+
+        <h2 class="event__section-title">Times participantes</h2>
+
+        @if (event.teams.length === 0) {
+          <p class="event__empty">Participantes ainda não anunciados.</p>
+        } @else {
+          <ul class="event__teams">
+            @for (team of event.teams; track team.id) {
+              <li>
+                <button type="button" class="event__team" (click)="openTeam(team.id)">
+                  <val-avatar variant="square" [src]="teamLogo(team.logo)" [label]="team.name" />
+
+                  <span class="event__team-id">
+                    <span class="event__team-name">{{ team.name }}</span>
+                    @if (team.seed > 0) {
+                      <span class="event__team-seed">Seed {{ team.seed }}</span>
+                    }
+                  </span>
+
+                  <!-- `placement === null` é "ainda vivo", e não zero: escrever
+                       "0º" ao lado de quem está jogando é pior que não escrever. -->
+                  @if (team.placement !== null) {
+                    <span class="event__team-place">{{ team.placement }}º</span>
+                  } @else {
+                    <span class="event__team-place event__team-place--alive">Na disputa</span>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    @case ('bracket') {
+      <section
+        class="event__panel"
+        id="panel-bracket"
+        role="tabpanel"
+        [attr.aria-labelledby]="'tab-bracket'">
+        <!-- A chave inteira sai do DOM, e não é escondida por CSS: quem
+             avançou está na coluna seguinte, então um `display: none` deixaria
+             o spoiler inteiro ao alcance do inspetor. -->
+        @if (hideResults()) {
+          <div class="event__veil">
+            <p class="event__veil-text">
+              O chaveamento mostra quem avançou de cada rodada. Com o modo
+              <strong>Sem Spoilers</strong> ligado, ele fica oculto.
+            </p>
+            <button type="button" class="event__save" (click)="reveal()">
+              Mostrar mesmo assim
+            </button>
+          </div>
+        } @else {
+          <app-event-bracket [rounds]="event.bracket" />
+        }
+      </section>
+    }
+
+    @case ('pickem') {
+      <section
+        class="event__panel"
+        id="panel-pickem"
+        role="tabpanel"
+        [attr.aria-labelledby]="'tab-pickem'">
+        @if (score(); as score) {
+          <div class="event__pickem-bar">
+            <p class="event__pickem-score">
+              <!-- "3 de 4 decididos" conta acertos, e acerto diz quem venceu.
+                   O palpite e os confrontos abertos continuam — eles ainda não
+                   aconteceram e não são spoiler de nada. -->
+              @if (hideResults()) {
+                <strong>{{ score.picked }} palpite(s) feitos</strong>
+              } @else {
+                <strong>{{ score.correct }} de {{ score.decided }}</strong> decididos
+              }
+              <span class="event__pickem-detail">
+                @if (!hideResults()) {
+                  {{ score.picked }} palpite(s) feitos ·
+                }
+                {{ score.open }} confronto(s) ainda aberto(s)
+              </span>
+            </p>
+
+            <button type="button" class="event__save" (click)="save()">Salvar palpite</button>
+          </div>
+
+          <!-- `role="status"` em vez de um alerta: o aviso complementa o botão
+               e não deve interromper quem está no meio de outro palpite. -->
+          <p class="event__save-note" role="status">
+            @switch (saveState()) {
+              @case ('saved') {
+                Palpite salvo neste navegador.
+              }
+              @case ('failed') {
+                Não foi possível salvar — o navegador bloqueou o armazenamento local.
+              }
+            }
+          </p>
+        }
+
+        <app-event-pickem
+          [rounds]="event.bracket"
+          [picks]="picks()"
+          [showResults]="!hideResults()"
+          (choose)="choose($event)" />
+      </section>
+    }
+  }
+} @else {
+  <p class="event__missing">
+    Torneio não encontrado.
+    <a
+      class="event__missing-link"
+      [routerLink]="scheduleLink"
+      [relativeTo]="remoteRoot">Voltar para a agenda</a>
+  </p>
+}

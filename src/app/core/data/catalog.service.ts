@@ -1,0 +1,61 @@
+import { Injectable } from '@angular/core';
+import { matchDetailPayload } from '../../features/schedule/data/match-detail.fixture';
+import { MATCHES } from '../../features/schedule/data/schedule.fixture';
+import { IMatchDetail } from '../../features/schedule/models/match-detail.model';
+import { IEventDetail } from '../../shared/models/event.model';
+import { IPlayerDetail } from '../../shared/models/player.model';
+import { ITeamDetail } from '../../shared/models/team.model';
+import { toEventDetail } from './adapters/event.adapter';
+import { toMatchDetail } from './adapters/match-detail.adapter';
+import { toPlayerDetail } from './adapters/player.adapter';
+import { toTeamDetail } from './adapters/team.adapter';
+import { findEventDetail } from './events.fixture';
+import { findPlayerDetail } from './players.fixture';
+import { findTeamDetail } from './teams.fixture';
+
+/**
+ * Onde as telas de detalhe buscam dado. **A emenda com a API.**
+ *
+ * Hoje cada método lê um fixture e passa pelo adapter correspondente. Quando o
+ * endpoint existir, o que muda é só o miolo destes quatro métodos: fixture sai,
+ * `HttpClient` entra, o adapter continua sendo o mesmo e **nenhum componente
+ * muda** — todos recebem `IPlayerDetail | null`, não a resposta crua.
+ *
+ * Síncrono de propósito, e não `Observable`. Fingir assincronia agora
+ * espalharia `| null` e estados de carregamento por quatro telas sem nada
+ * carregando de verdade; quando a rede entrar, o tipo de retorno muda aqui e o
+ * compilador aponta cada chamador. É um refactor dirigido pelo TypeScript, que
+ * é melhor que um contrato assíncrono inventado antes da hora.
+ *
+ * `null` é resposta válida em todos eles: id que não casa com nada é link
+ * velho ou URL digitada à mão, e a tela degrada para "não encontrado" em vez
+ * de 404 — mesma política do `:filter` desconhecido.
+ */
+@Injectable({ providedIn: 'root' })
+export class CatalogService {
+  public player(id: string): IPlayerDetail | null {
+    return toPlayerDetail(findPlayerDetail(id));
+  }
+
+  public team(id: string): ITeamDetail | null {
+    return toTeamDetail(findTeamDetail(id));
+  }
+
+  public event(id: string): IEventDetail | null {
+    return toEventDetail(findEventDetail(id));
+  }
+
+  /**
+   * A base vem da agenda já validada; só o detalhe passa pelo adapter.
+   *
+   * Revalidar times e placar aqui abriria a porta para a grade e o Match
+   * Center discordarem sobre a mesma partida.
+   */
+  public match(id: string): IMatchDetail | null {
+    const base = MATCHES.find((match) => match.id === id);
+
+    if (base === undefined) return null;
+
+    return toMatchDetail(base, matchDetailPayload(base));
+  }
+}

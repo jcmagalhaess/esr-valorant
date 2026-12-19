@@ -1,0 +1,77 @@
+:host {
+  display: block;
+}
+
+.shelf {
+  &__list {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    // Rola na horizontal em vez de quebrar linha: a prateleira é uma faixa, e
+    // um currículo de dez títulos viraria três linhas empurrando o nome do
+    // jogador para fora da dobra.
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  &__item {
+    flex: 0 0 auto;
+    display: grid;
+    justify-items: center;
+    gap: 0.125rem;
+    width: 4.5rem;
+    padding: 0.5rem 0.25rem;
+    border: 1px solid var(--val-border);
+    border-radius: var(--val-radius-sm);
+    background-color: var(--val-surface-2);
+    // A borda dourada do campeão é o default; vice e MVP se diferenciam abaixo.
+    border-bottom: 2px solid var(--val-gold);
+
+    --val-avatar-size: 1.75rem;
+  }
+
+  &__item--runner-up {
+    border-bottom-color: var(--val-border-strong);
+  }
+
+  &__item--mvp {
+    border-bottom-color: var(--val-accent);
+  }
+
+  &__kind {
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    // `--val-gold` é fundo, não tinta: como texto sobre superfície clara ele
+    // não alcança AA. Por isso o tom separado.
+    color: var(--val-gold-ink);
+  }
+
+  &__item--runner-up .shelf__kind {
+    color: var(--val-text-muted);
+  }
+
+  &__item--mvp .shelf__kind {
+    color: var(--val-accent);
+  }
+
+  &__year {
+    font-size: 0.6875rem;
+    color: var(--val-text-muted);
+  }
+
+  // Visível só para leitor de tela. `display: none` o esconderia dele também.
+  &__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

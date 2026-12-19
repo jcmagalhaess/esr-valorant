@@ -93,4 +93,86 @@ describe('ShellStateService', () => {
     expect(service.leagues()).toEqual([]);
     expect(service.hasActiveFilters()).toBeFalse();
   });
+
+  describe('pilha de perfis', () => {
+    it('começa fechada', () => {
+      expect(service.openProfile()).toBeNull();
+      expect(service.canGoBack()).toBeFalse();
+    });
+
+    it('expõe só o topo — nunca dois diálogos ao mesmo tempo', () => {
+      service.openPlayerProfile('aspas');
+      service.openTeamProfile('leviatan');
+
+      expect(service.openProfile()).toEqual({ kind: 'team', id: 'leviatan', splitId: null });
+    });
+
+    it('guarda o caminho de volta', () => {
+      // É isto que torna os perfis navegáveis entre si: abrir o time de um
+      // jogador e voltar devolve o jogador, em vez de fechar tudo.
+      service.openPlayerProfile('aspas');
+      service.openTeamProfile('leviatan');
+
+      expect(service.canGoBack()).toBeTrue();
+
+      service.backProfile();
+
+      expect(service.openProfile()).toEqual({ kind: 'player', id: 'aspas' });
+      expect(service.canGoBack()).toBeFalse();
+    });
+
+    it('voltar no primeiro perfil fecha a camada', () => {
+      service.openPlayerProfile('aspas');
+      service.backProfile();
+
+      expect(service.openProfile()).toBeNull();
+    });
+
+    it('fechar derruba a pilha inteira, e não um passo', () => {
+      service.openPlayerProfile('aspas');
+      service.openTeamProfile('leviatan');
+      service.openPlayerProfile('tenz');
+
+      service.closeProfiles();
+
+      expect(service.openProfile()).toBeNull();
+      expect(service.canGoBack()).toBeFalse();
+    });
+
+    it('não empilha o perfil que já está aberto', () => {
+      // O botão de voltar levaria à mesma tela e pareceria quebrado.
+      service.openTeamProfile('leviatan');
+      service.openTeamProfile('leviatan');
+
+      expect(service.canGoBack()).toBeFalse();
+    });
+
+    it('não cresce sem limite num ciclo Jogador → Time → Jogador', () => {
+      // O ciclo é natural e não tem fim; sem teto a pilha seguraria referência
+      // de tudo por onde a pessoa passou.
+      for (let index = 0; index < 40; index += 1) {
+        service.openPlayerProfile(`p${ index }`);
+        service.openTeamProfile(`t${ index }`);
+      }
+
+      let passos = 0;
+
+      while (service.openProfile() !== null && passos < 100) {
+        service.backProfile();
+        passos += 1;
+      }
+
+      expect(passos).toBe(12);
+    });
+
+    it('carrega o split pedido junto com o time', () => {
+      service.openTeamProfile('leviatan', '2025-s2');
+
+      expect(service.openProfile()).toEqual({
+        kind: 'team',
+        id: 'leviatan',
+        splitId: '2025-s2',
+      });
+    });
+  });
 });

@@ -1,0 +1,54 @@
+@if (sorted().length > 0) {
+  <table class="scoreboard__table">
+    <caption class="scoreboard__caption">
+      <button type="button" class="scoreboard__team" (click)="openTeam()">
+        <val-avatar variant="square" [src]="logo()" [label]="team().name" />
+        <span class="scoreboard__team-name">{{ team().name }}</span>
+      </button>
+    </caption>
+
+    <thead>
+      <tr>
+        <th scope="col" class="scoreboard__col-player">Jogador</th>
+        <th scope="col" class="scoreboard__col-num">K-D</th>
+        <th scope="col" class="scoreboard__col-num">ADR</th>
+        <th scope="col" class="scoreboard__col-num">KAST</th>
+        <th scope="col" class="scoreboard__col-num">Rating</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      @for (row of sorted(); track row.playerId) {
+        <tr class="scoreboard__row">
+          <th scope="row" class="scoreboard__player-cell">
+            <button type="button" class="scoreboard__player" (click)="openPlayer(row)">
+              <val-avatar [src]="agentAvatar(row)" [label]="row.agent" />
+              <span class="scoreboard__identity">
+                <span class="scoreboard__nickname">{{ row.nickname }}</span>
+                <span class="scoreboard__agent">{{ row.agent }}</span>
+              </span>
+            </button>
+          </th>
+
+          <td class="scoreboard__col-num">
+            <span class="scoreboard__kd">{{ row.kills }}-{{ row.deaths }}</span>
+            <span
+              class="scoreboard__diff"
+              [class.scoreboard__diff--up]="difference(row) > 0"
+              [class.scoreboard__diff--down]="difference(row) < 0">
+              {{ differenceLabel(row) }}
+            </span>
+          </td>
+
+          <td class="scoreboard__col-num">{{ row.adr }}</td>
+          <td class="scoreboard__col-num">{{ row.kast }}%</td>
+          <td class="scoreboard__col-num scoreboard__rating">{{ row.rating.toFixed(2) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+} @else {
+  <p class="scoreboard__empty">
+    Sem estatísticas para {{ team().name }}: a partida ainda não começou.
+  </p>
+}

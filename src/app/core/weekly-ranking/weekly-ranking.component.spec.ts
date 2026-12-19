@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { WEEKLY_RANKING } from '../data/shell.fixture';
 import { ShellStateService } from '../state/shell-state.service';
 import { WeeklyRankingComponent } from './weekly-ranking.component';
 
@@ -48,11 +49,13 @@ describe('WeeklyRankingComponent', () => {
 
     expect(buttons.length).toBe(5);
 
+    // Sobe o `id`, e não o objeto: o ranking conhece um recorte do jogador, e
+    // mandar esse recorte faria o mesmo perfil abrir pela metade vindo daqui.
     buttons[0].click();
-    expect(shell.openPlayer()?.nickname).toBe('aspas');
+    expect(shell.openProfile()).toEqual({ kind: 'player', id: 'aspas' });
 
     buttons[3].click();
-    expect(shell.openPlayer()?.rank).toBe(4);
+    expect(shell.openProfile()?.id).toBe(WEEKLY_RANKING[3].id);
   });
 
   it('cai nas iniciais quando o avatar do agente não carrega', () => {

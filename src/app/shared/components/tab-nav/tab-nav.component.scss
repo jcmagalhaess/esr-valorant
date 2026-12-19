@@ -1,0 +1,48 @@
+:host {
+  display: block;
+  border-bottom: 1px solid var(--val-border);
+}
+
+.tabs {
+  &__list {
+    display: flex;
+    gap: 0.25rem;
+    // Rola na horizontal no lugar de quebrar: quatro abas em tela de celular
+    // viram duas linhas, e a segunda fileira deixa de parecer aba.
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  &__tab {
+    flex: 0 0 auto;
+    padding: 0.75rem 1rem;
+    border: none;
+    // A faixa ativa mora no próprio botão, e não num indicador deslizante: um
+    // indicador absoluto precisaria medir o botão a cada troca, e erraria
+    // enquanto a fonte ainda não carregou.
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--val-text-muted);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--val-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--val-accent);
+      outline-offset: -2px;
+    }
+  }
+
+  &__tab--active {
+    color: var(--val-accent);
+    border-bottom-color: var(--val-accent);
+  }
+}

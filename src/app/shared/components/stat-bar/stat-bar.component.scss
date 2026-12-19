@@ -1,0 +1,54 @@
+// Três colunas: rótulo, trilho e número. O rótulo e o número têm largura fixa
+// para que os seis trilhos comecem e terminem alinhados — se cada linha
+// medisse o próprio texto, as barras ficariam escalonadas e deixariam de ser
+// comparáveis de relance, que é a única razão de existirem.
+:host {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.stat {
+  &__label {
+    font-size: 0.8125rem;
+    color: var(--val-text-muted);
+  }
+
+  &__track {
+    position: relative;
+    display: block;
+    height: 0.5rem;
+    border-radius: 999px;
+    background-color: var(--val-surface-2);
+    overflow: hidden;
+  }
+
+  &__fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--val-accent), var(--val-indigo-600));
+
+    // A barra cresce ao entrar na tela. `width` anima no layout, mas é um
+    // elemento de 8px de altura numa lista de seis — o custo é desprezível e
+    // `transform: scaleX` deformaria o arredondamento da ponta.
+    transition: width 320ms ease-out;
+  }
+
+  &__value {
+    text-align: right;
+    font-size: 0.875rem;
+    font-weight: 600;
+    // Herdado do layout, mas repetido aqui porque esta coluna é a que mais
+    // depende disso: sem largura fixa de dígito, 1.11 e 1.00 desalinham.
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Quem pediu menos movimento não recebe a animação de entrada.
+@media (prefers-reduced-motion: reduce) {
+  .stat__fill {
+    transition: none;
+  }
+}

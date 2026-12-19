@@ -1,0 +1,173 @@
+:host {
+  display: block;
+}
+
+.bracket {
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 2.5rem 1rem;
+    text-align: center;
+    font-weight: 600;
+    color: var(--val-text-muted);
+  }
+
+  &__empty-hint {
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+
+  &__scroll {
+    overflow-x: auto;
+    // Sem foco visível, a barra horizontal é inalcançável por teclado — e a
+    // chave de 16 esconde metade dos confrontos para quem não usa mouse.
+    &:focus-visible {
+      outline: 2px solid var(--val-accent);
+      outline-offset: 2px;
+      border-radius: var(--val-radius-md);
+    }
+  }
+
+  &__grid {
+    display: grid;
+    // Uma coluna por rodada sem precisar contar as rodadas em JavaScript: o
+    // fluxo em coluna cria a faixa que faltar. `min-content` no mínimo impede
+    // que a grade encolha abaixo do conteúdo e empurre o scroll para a página.
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(15rem, 1fr);
+    gap: 1rem;
+    min-width: min-content;
+    padding-bottom: 0.5rem;
+  }
+
+  &__round {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    min-width: 0;
+  }
+
+  &__round-label {
+    margin: 0;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--val-text-muted);
+  }
+
+  &__cards {
+    display: flex;
+    flex-direction: column;
+    // As colunas seguintes têm metade dos confrontos; centrar verticalmente faz
+    // a semifinal nascer na altura do meio das quartas, que é como se lê chave.
+    justify-content: space-around;
+    gap: 0.625rem;
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__match {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.625rem;
+    border: 1px solid var(--val-border);
+    border-radius: var(--val-radius-md);
+    background-color: var(--val-surface);
+  }
+
+  &__match-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.625rem;
+  }
+
+  &__status {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--val-text-muted);
+
+    &--live {
+      color: var(--val-live);
+    }
+  }
+
+  &__when {
+    color: var(--val-text-muted);
+  }
+
+  &__side {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.375rem;
+    border-radius: var(--val-radius-sm);
+
+    --val-avatar-size: 1.25rem;
+
+    &--win {
+      background-color: var(--val-accent-soft);
+      font-weight: 700;
+    }
+
+    // Perdedor apagado, e não riscado: a opacidade some com o card inteiro no
+    // dark mode se for baixa demais, então o corte é moderado.
+    &--loss {
+      opacity: 0.55;
+    }
+
+    &--tbd {
+      color: var(--val-text-muted);
+      font-style: italic;
+    }
+  }
+
+  &__slot {
+    display: inline-grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 1px dashed var(--val-border-strong);
+    border-radius: var(--val-radius-sm);
+    font-size: 0.625rem;
+  }
+
+  &__name {
+    overflow: hidden;
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__score {
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  &__link {
+    margin-top: 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--val-accent-strong);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--val-accent);
+      outline-offset: 2px;
+      border-radius: var(--val-radius-sm);
+    }
+  }
+}

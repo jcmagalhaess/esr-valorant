@@ -2,7 +2,7 @@
   <article class="center">
     <header class="center__head">
       <!-- Relativo: `..` volta de `schedule/match/:id` para `schedule`. -->
-      <a class="center__back" routerLink="..">← Voltar para a agenda</a>
+      <a class="center__back" [routerLink]="scheduleLink" [relativeTo]="remoteRoot">← Voltar para a agenda</a>
 
       <span class="center__event">
         <val-avatar variant="square" [src]="eventLogo(m.event.logo)" [label]="m.event.name" />
@@ -10,41 +10,126 @@
       </span>
     </header>
 
-    <div class="center__board">
-      <div class="center__team">
-        <val-avatar variant="square" [src]="teamLogo(m.team1.logo)" [label]="m.team1.name" />
-        <span class="center__team-name">{{ m.team1.name }}</span>
-      </div>
+    <!-- Fica acima das abas: é o que diz qual partida está aberta, e some do
+         topo seria perder o contexto ao trocar para o scoreboard. Nenhum
+         resultado aqui — só quem joga, quando e em que formato. -->
+    <h1 class="center__matchup">{{ m.team1.name }} <span class="center__vs">vs</span> {{ m.team2.name }}</h1>
 
-      <div class="center__result">
-        @if (m.status === 'upcoming') {
-          <app-countdown [targetDate]="m.date" />
-        } @else if (showScore()) {
-          <span class="center__score">
-            <span [class.center__won]="m.team1.winner">{{ m.team1.score }}</span>
-            <span class="center__score-sep" aria-hidden="true">–</span>
-            <span [class.center__won]="m.team2.winner">{{ m.team2.score }}</span>
-          </span>
+    <p class="center__meta">
+      <span class="center__status" [class.center__status--live]="m.status === 'live'">
+        {{ statusLabel() }}
+      </span>
+      <span>{{ bestOfLabel() }}</span>
+      <span>{{ when() }}</span>
+    </p>
+
+    <val-tab-nav
+      class="center__tabs"
+      label="Abas da partida"
+      [tabs]="tabs"
+      [active]="tab()"
+      (select)="selectTab($event)" />
+
+    @if (tab() === 'overview') {
+      <section
+        class="center__panel"
+        id="panel-overview"
+        role="tabpanel"
+        tabindex="0"
+        aria-labelledby="tab-overview">
+        <div class="center__board">
+          <button type="button" class="center__team" (click)="openTeam(m.team1.id)">
+            <val-avatar variant="square" [src]="teamLogo(m.team1.logo)" [label]="m.team1.name" />
+            <span class="center__team-name">{{ m.team1.name }}</span>
+          </button>
+
+          <div class="center__result">
+            @if (isUpcoming()) {
+              <app-countdown [targetDate]="m.date" />
+            } @else if (showResult()) {
+              <span class="center__score">
+                <span [class.center__won]="m.team1.winner">{{ m.team1.score }}</span>
+                <span class="center__score-sep" aria-hidden="true">–</span>
+                <span [class.center__won]="m.team2.winner">{{ m.team2.score }}</span>
+              </span>
+            } @else {
+              <span class="center__hidden">Placar oculto</span>
+            }
+            <span class="center__when">{{ when() }}</span>
+          </div>
+
+          <button type="button" class="center__team" (click)="openTeam(m.team2.id)">
+            <val-avatar variant="square" [src]="teamLogo(m.team2.logo)" [label]="m.team2.name" />
+            <span class="center__team-name">{{ m.team2.name }}</span>
+          </button>
+        </div>
+
+        <div class="center__columns">
+          <section class="center__block">
+            <h2 class="center__block-title">Veto de mapas</h2>
+            <app-match-veto
+              [steps]="m.veto"
+              [team1Name]="m.team1.name"
+              [team2Name]="m.team2.name" />
+          </section>
+
+          <section class="center__block">
+            <h2 class="center__block-title">Mapas</h2>
+            <!-- Sem Spoilers: o placar por mapa entrega a série. Não renderizar
+                 é o ponto — escondê-lo por CSS o deixaria no DOM. -->
+            @if (spoilerFree()) {
+              <p class="center__note">Resultados ocultos pelo modo Sem Spoilers.</p>
+            } @else {
+              <app-match-maps
+                [maps]="m.maps"
+                [team1Name]="m.team1.name"
+                [team2Name]="m.team2.name" />
+            }
+          </section>
+        </div>
+
+        <!-- Line-up não é spoiler: quem joga pode aparecer antes do resultado. -->
+        <div class="center__rosters">
+          <app-match-roster [team]="m.team1" />
+          <app-match-roster [team]="m.team2" />
+        </div>
+      </section>
+    }
+
+    @if (tab() === 'scoreboard') {
+      <section
+        class="center__panel"
+        id="panel-scoreboard"
+        role="tabpanel"
+        tabindex="0"
+        aria-labelledby="tab-scoreboard">
+        @if (spoilerFree()) {
+          <p class="center__note">Scoreboard oculto pelo modo Sem Spoilers.</p>
         } @else {
-          <span class="center__hidden">Placar oculto</span>
+          <!-- Partida futura chega com as duas listas vazias, e cada tabela
+               mostra o próprio estado vazio em vez de uma grade de zeros. -->
+          <div class="center__columns">
+            <app-match-scoreboard [team]="m.team1" [rows]="m.scoreboard1" />
+            <app-match-scoreboard [team]="m.team2" [rows]="m.scoreboard2" />
+          </div>
         }
-        <span class="center__when">{{ when() }}</span>
-      </div>
+      </section>
+    }
 
-      <div class="center__team">
-        <val-avatar variant="square" [src]="teamLogo(m.team2.logo)" [label]="m.team2.name" />
-        <span class="center__team-name">{{ m.team2.name }}</span>
-      </div>
-    </div>
-
-    <div class="center__rosters">
-      <app-match-roster [team]="m.team1" />
-      <app-match-roster [team]="m.team2" />
-    </div>
+    @if (tab() === 'h2h') {
+      <section
+        class="center__panel"
+        id="panel-h2h"
+        role="tabpanel"
+        tabindex="0"
+        aria-labelledby="tab-h2h">
+        <app-match-h2h [h2h]="m.h2h" [showScores]="showHistory()" />
+      </section>
+    }
   </article>
 } @else {
   <div class="center__missing">
     <p>Partida não encontrada.</p>
-    <a routerLink="..">Voltar para a agenda</a>
+    <a [routerLink]="scheduleLink" [relativeTo]="remoteRoot">Voltar para a agenda</a>
   </div>
 }

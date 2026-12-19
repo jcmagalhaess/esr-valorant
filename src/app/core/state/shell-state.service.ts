@@ -8,7 +8,11 @@ import {
   TransferFilter,
 } from '../../features/schedule/models/transfer.model';
 import { isLeagueId } from '../../shared/models/league.model';
-import { IPlayerProfile, ITeamProfile } from '../../shared/models/player.model';
+import {
+  PROFILE_STACK_LIMIT,
+  ProfileRef,
+  sameProfile,
+} from '../../shared/models/profile.model';
 
 /**
  * Teto de tamanho da busca, espelhando `LIMITS.searchQueryMaxLength` do
@@ -48,16 +52,33 @@ export class ShellStateService {
   private readonly _region = signal<RegionFilter>('all');
   private readonly _transferFilter = signal<TransferFilter>('all');
   private readonly _spoilerFree = signal(false);
-  private readonly _openPlayer = signal<IPlayerProfile | null>(null);
-  private readonly _openTeam = signal<ITeamProfile | null>(null);
+
+  /**
+   * Pilha de perfis, e não "um aberto por vez".
+   *
+   * Só o topo é renderizado — a razão original continua valendo: dois diálogos
+   * empilhados na tela deixariam o `Esc` ambíguo e prenderiam o foco no de
+   * baixo. O que a pilha acrescenta é o **caminho de volta**: abrir um jogador,
+   * clicar no time dele e voltar devolve o jogador, em vez de fechar tudo e
+   * obrigar a refazer a navegação.
+   */
+  private readonly _profiles = signal<readonly ProfileRef[]>([]);
 
   public readonly searchQuery = this._searchQuery.asReadonly();
   public readonly leagues = this._leagues.asReadonly();
   public readonly region = this._region.asReadonly();
   public readonly transferFilter = this._transferFilter.asReadonly();
   public readonly spoilerFree = this._spoilerFree.asReadonly();
-  public readonly openPlayer = this._openPlayer.asReadonly();
-  public readonly openTeam = this._openTeam.asReadonly();
+
+  /** O perfil visível: o topo da pilha, ou `null` com a camada fechada. */
+  public readonly openProfile = computed<ProfileRef | null>(() => {
+    const stack = this._profiles();
+
+    return stack[stack.length - 1] ?? null;
+  });
+
+  /** Há de onde voltar — o botão de voltar do modal só existe a partir do segundo. */
+  public readonly canGoBack = computed(() => this._profiles().length > 1);
 
   public readonly hasActiveFilters = computed(
     () =>
@@ -128,23 +149,40 @@ export class ShellStateService {
     this._transferFilter.set('all');
   }
 
-  public openPlayerProfile(player: IPlayerProfile): void {
-    // Um perfil por vez: abrir jogador fecha o time, e vice-versa. Dois modais
-    // empilhados deixariam o `Esc` ambíguo e o foco preso no de baixo.
-    this._openTeam.set(null);
-    this._openPlayer.set(player);
+  public openPlayerProfile(id: string): void {
+    this._push({ kind: 'player', id });
   }
 
-  public closePlayerProfile(): void {
-    this._openPlayer.set(null);
+  public openTeamProfile(id: string, splitId: string | null = null): void {
+    this._push({ kind: 'team', id, splitId });
   }
 
-  public openTeamProfile(team: ITeamProfile): void {
-    this._openPlayer.set(null);
-    this._openTeam.set(team);
+  /** Volta um passo. No primeiro perfil, voltar é fechar. */
+  public backProfile(): void {
+    this._profiles.update((stack) => stack.slice(0, -1));
   }
 
-  public closeTeamProfile(): void {
-    this._openTeam.set(null);
+  /**
+   * Fecha a camada inteira, e não um passo.
+   *
+   * É o que `Esc` e o clique no backdrop fazem: quem aperta `Esc` quer sair do
+   * modal, não navegar dentro dele. Voltar passo a passo é o botão de voltar.
+   */
+  public closeProfiles(): void {
+    this._profiles.set([]);
+  }
+
+  private _push(ref: ProfileRef): void {
+    this._profiles.update((stack) => {
+      const top = stack[stack.length - 1];
+
+      // Clicar no time que já está aberto não empilha o mesmo perfil duas
+      // vezes — o botão de voltar levaria à mesma tela e pareceria quebrado.
+      if (top !== undefined && sameProfile(top, ref)) return stack;
+
+      const next = [...stack, ref];
+
+      return next.length > PROFILE_STACK_LIMIT ? next.slice(-PROFILE_STACK_LIMIT) : next;
+    });
   }
 }

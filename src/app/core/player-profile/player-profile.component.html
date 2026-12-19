@@ -1,55 +1,191 @@
-<!-- Clique fora fecha. O backdrop é um irmão, e não o pai do diálogo: assim o
-     clique dentro do card não precisa de stopPropagation para não fechar. -->
-<div class="profile__backdrop" (click)="close.emit()"></div>
+<val-modal-shell
+  [label]="label()"
+  [canGoBack]="canGoBack()"
+  (close)="close.emit()"
+  (back)="back.emit()">
+  <!-- Um contêiner só para o conteúdo projetado: o corpo da casca não tem
+       respiro próprio, de propósito, porque cada perfil decide a densidade do
+       que coloca lá dentro. -->
+  <div class="player-profile">
+    @if (player(); as player) {
+      <header class="player-profile__head">
+        <val-avatar [src]="avatar()" [label]="player.nickname" />
 
-<div
-  class="profile__dialog"
-  #dialog
-  tabindex="-1"
-  role="dialog"
-  aria-modal="true"
-  [attr.aria-label]="'Perfil de ' + player().nickname">
-  <button type="button" class="profile__close" aria-label="Fechar" (click)="close.emit()">
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
-      <path
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        d="m6 6 12 12M18 6 6 18" />
-    </svg>
-  </button>
+        <div class="player-profile__identity">
+          <h2 class="player-profile__name">{{ player.nickname }}</h2>
 
-  <header class="profile__head">
-    <val-avatar [src]="avatar()" [label]="player().nickname" />
+          @if (player.realName !== '') {
+            <p class="player-profile__real">{{ player.realName }}</p>
+          }
 
-    <span class="profile__identity">
-      <span class="profile__name">{{ player().nickname }}</span>
-      <span class="profile__meta">
-        @if (teamLogo(); as logo) {
-          <val-avatar variant="square" [src]="logo" [label]="player().team ?? ''" />
-        }
-        @if (player().team; as team) {
-          {{ team }} ·
-        }
-        {{ player().agent }}
-      </span>
-      @if (player().rank; as rank) {
-        <span class="profile__rank">Weekly #{{ rank }}</span>
-      }
-    </span>
-  </header>
-
-  @if (stats().length > 0) {
-    <dl class="profile__stats">
-      @for (stat of stats(); track stat.label) {
-        <div class="profile__stat">
-          <dt>{{ stat.label }}</dt>
-          <dd>{{ stat.value }}</dd>
+          @if (player.team; as team) {
+            <button
+              type="button"
+              class="player-profile__team"
+              [attr.aria-label]="'Abrir perfil de ' + team.name"
+              (click)="openTeam(team.id)">
+              <val-avatar variant="square" [src]="teamLogo(team.logo)" [label]="team.name" />
+              <span class="player-profile__team-name">{{ team.name }}</span>
+            </button>
+          } @else {
+            <!-- Sem time não se desenha um botão morto: "Free agent" é a
+                 informação, e não a falta dela. -->
+            <span class="player-profile__free">Free agent</span>
+          }
         </div>
+
+        <p class="player-profile__rating">
+          <span class="player-profile__rating-label">Rating 2.1</span>
+          <strong class="player-profile__rating-value">{{ rating() }}</strong>
+        </p>
+      </header>
+
+      @if (facts().length > 0) {
+        <dl class="player-profile__facts">
+          @for (fact of facts(); track fact.label) {
+            <div class="player-profile__fact">
+              <dt>{{ fact.label }}</dt>
+              <dd>{{ fact.value }}</dd>
+            </div>
+          }
+        </dl>
       }
-    </dl>
-  } @else {
-    <p class="profile__no-stats">Sem estatísticas para este jogador ainda.</p>
-  }
-</div>
+
+      <!-- Sem troféu a prateleira não desenha nada; o estado vazio é a
+           ausência, e não um painel escrito "sem títulos". -->
+      <val-trophy-shelf [trophies]="player.trophies" />
+
+      <val-tab-nav
+        label="Abas do perfil"
+        [tabs]="tabs"
+        [active]="tab()"
+        (select)="tab.set($event)" />
+
+      <!-- `tabindex="0"` nos painéis: o de Visão Geral só tem barras, nada
+           focável, e sem isso o teclado pularia direto das abas para o rodapé
+           sem nunca passar pelo conteúdo que elas comandam. -->
+      @switch (tab()) {
+        @case ('recent') {
+          <section
+            class="player-profile__panel"
+            id="panel-recent"
+            role="tabpanel"
+            tabindex="0"
+            [attr.aria-labelledby]="'tab-recent'">
+            @if (player.recent.length > 0) {
+              <ul class="player-profile__recent">
+                @for (match of player.recent; track match.matchId) {
+                  <!-- Dois alvos lado a lado, e não um dentro do outro: botão
+                       aninhado em botão é HTML inválido e o teclado perde o de
+                       dentro. O oponente abre o perfil dele; o resto da linha
+                       leva ao Match Center. -->
+                  <li class="player-profile__row">
+                    <button
+                      type="button"
+                      class="player-profile__opponent"
+                      [attr.aria-label]="'Abrir perfil de ' + match.opponent.name"
+                      (click)="openTeam(match.opponent.id)">
+                      <val-avatar
+                        variant="square"
+                        [src]="teamLogo(match.opponent.logo)"
+                        [label]="match.opponent.name" />
+                      <span class="player-profile__opponent-name">{{ match.opponent.name }}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="player-profile__match"
+                      [attr.aria-label]="'Abrir o Match Center contra ' + match.opponent.name"
+                      (click)="openMatch(match.matchId)">
+                      @if (!spoilerFree()) {
+                        <span
+                          class="player-profile__result"
+                          [class.player-profile__result--win]="match.result === 'win'"
+                          [class.player-profile__result--loss]="match.result === 'loss'">
+                          {{ match.result === 'win' ? 'V' : 'D' }}
+                        </span>
+                        <span class="player-profile__score">{{ match.score }}</span>
+                      } @else {
+                        <!-- Nem o placar nem a cor que entrega o resultado
+                             entram no DOM: escondê-los por CSS deixaria tudo ao
+                             alcance de quem abre o inspetor ou usa leitor de
+                             tela. -->
+                        <span class="player-profile__hidden">Oculto</span>
+                      }
+
+                      <span class="player-profile__map">{{ match.map }}</span>
+
+                      <span class="player-profile__match-rating">{{ ratingOf(match) }}</span>
+
+                      @if (day(match); as dayLabel) {
+                        <span class="player-profile__date">{{ dayLabel }}</span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="player-profile__empty">Nenhuma partida recente registrada.</p>
+            }
+          </section>
+        }
+
+        @case ('career') {
+          <section
+            class="player-profile__panel"
+            id="panel-career"
+            role="tabpanel"
+            tabindex="0"
+            [attr.aria-labelledby]="'tab-career'">
+            @if (player.career.length > 0) {
+              <ol class="player-profile__career">
+                @for (entry of player.career; track entry.team.id + entry.from) {
+                  <li
+                    class="player-profile__stint"
+                    [class.player-profile__stint--current]="entry.to === null">
+                    <button
+                      type="button"
+                      class="player-profile__stint-team"
+                      [attr.aria-label]="'Abrir perfil de ' + entry.team.name"
+                      (click)="openTeam(entry.team.id)">
+                      <val-avatar
+                        variant="square"
+                        [src]="teamLogo(entry.team.logo)"
+                        [label]="entry.team.name" />
+                      <span class="player-profile__stint-name">{{ entry.team.name }}</span>
+                    </button>
+
+                    <span class="player-profile__stint-role">{{ entry.role }}</span>
+                    <span class="player-profile__stint-years">{{ years(entry) }}</span>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="player-profile__empty">Sem histórico de carreira para este jogador.</p>
+            }
+          </section>
+        }
+
+        <!-- Visão Geral é o `@default`, e não um `@case`: aba desconhecida
+             degrada para a primeira em vez de deixar o modal sem painel —
+             mesma política do `:filter` que não casa com nada. -->
+        @default {
+          <section
+            class="player-profile__panel"
+            id="panel-overview"
+            role="tabpanel"
+            tabindex="0"
+            [attr.aria-labelledby]="'tab-overview'">
+            <div class="player-profile__stats">
+              @for (bar of statBars(); track bar.key) {
+                <val-stat-bar [bar]="bar" />
+              }
+            </div>
+          </section>
+        }
+      }
+    } @else {
+      <p class="player-profile__empty player-profile__empty--alone">Jogador não encontrado.</p>
+    }
+  </div>
+</val-modal-shell>

@@ -50,6 +50,6 @@ export class WeeklyRankingComponent {
   }
 
   public open(player: IRankedPlayer): void {
-    this._shell.openPlayerProfile(player);
+    this._shell.openPlayerProfile(player.id);
   }
 }

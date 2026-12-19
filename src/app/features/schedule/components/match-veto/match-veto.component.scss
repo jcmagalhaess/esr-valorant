@@ -1,0 +1,76 @@
+:host {
+  display: block;
+}
+
+.veto {
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    margin: 0;
+    // A numeração é desenhada por `&__order`, e não pelo marcador nativo: o
+    // marcador fica fora da caixa e desalinha com a grade das colunas.
+    padding: 0;
+    list-style: none;
+  }
+
+  &__step {
+    display: grid;
+    // Número, autor, ação e mapa em colunas fixas: as quatro linhas de ban
+    // ficam alinhadas verticalmente, e é esse alinhamento que deixa varrer a
+    // coluna de mapas de cima a baixo.
+    grid-template-columns: 1.5rem minmax(0, 1fr) 4.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4375rem 0.625rem;
+    border-radius: var(--val-radius-sm);
+    font-size: 0.8125rem;
+
+    &:nth-child(odd) { background-color: var(--val-surface-2); }
+  }
+
+  &__order {
+    color: var(--val-text-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-align: end;
+  }
+
+  &__actor {
+    overflow: hidden;
+    color: var(--val-text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__action {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--val-accent-strong);
+  }
+
+  &__map {
+    overflow: hidden;
+    font-weight: 700;
+    color: var(--val-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Ban apagado inteiro — ação e mapa. O destaque fica com o que sobrou.
+  &__step--ban {
+    .veto__action,
+    .veto__map {
+      color: var(--val-text-muted);
+      font-weight: 500;
+    }
+  }
+
+  &__empty {
+    margin: 0;
+    padding: 0.75rem 0;
+    font-size: 0.8125rem;
+    color: var(--val-text-muted);
+  }
+}

@@ -1,0 +1,58 @@
+<div class="h2h__summary">
+  <span class="h2h__side">
+    <val-avatar variant="square" [src]="logo1()" [label]="h2h().team1.name" />
+    <span class="h2h__side-name">{{ h2h().team1.name }}</span>
+  </span>
+
+  <!-- Sem Spoilers: o retrospecto é resultado. Não renderizado, e não escondido
+       por CSS — um `display: none` deixaria o número no DOM, ao alcance de quem
+       copia o texto da página ou usa leitor de tela. -->
+  @if (showScores()) {
+    <span class="h2h__record">
+      <span class="h2h__wins">{{ h2h().wins1 }}</span>
+      <span class="h2h__record-sep" aria-hidden="true">×</span>
+      <span class="h2h__wins">{{ h2h().wins2 }}</span>
+    </span>
+    @if (h2h().draws > 0) {
+      <span class="h2h__draws">{{ h2h().draws }} empate(s)</span>
+    }
+  } @else {
+    <span class="h2h__hidden">Retrospecto oculto</span>
+  }
+
+  <span class="h2h__side">
+    <val-avatar variant="square" [src]="logo2()" [label]="h2h().team2.name" />
+    <span class="h2h__side-name">{{ h2h().team2.name }}</span>
+  </span>
+</div>
+
+@if (rows().length > 0) {
+  <ul class="h2h__list">
+    @for (row of rows(); track row.matchId) {
+      <li>
+        <!-- Relativo: `..` sobe de `schedule/match/:id` para `schedule/match` e
+             o id entra no lugar. Absoluto funcionaria sozinho e, dentro do
+             Host, navegaria para fora do jogo. -->
+        <a
+          class="h2h__match"
+          [routerLink]="['schedule', 'match', row.matchId]"
+          [relativeTo]="remoteRoot">
+          <span class="h2h__day">{{ row.day }}</span>
+          <span class="h2h__event">{{ row.event }}</span>
+
+          @if (showScores()) {
+            <span class="h2h__score">
+              <span class="h2h__points" [class.h2h__points--won]="row.won1">{{ row.score1 }}</span>
+              <span class="h2h__score-sep" aria-hidden="true">–</span>
+              <span class="h2h__points" [class.h2h__points--won]="row.won2">{{ row.score2 }}</span>
+            </span>
+          } @else {
+            <span class="h2h__score h2h__score--hidden">Placar oculto</span>
+          }
+        </a>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="h2h__empty">Primeiro encontro entre os dois.</p>
+}

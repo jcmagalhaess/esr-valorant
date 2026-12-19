@@ -32,19 +32,10 @@ export class TransferCardComponent {
   );
 
   public openPlayer(): void {
-    const { player } = this.transfer();
-
-    this._shell.openPlayerProfile({
-      id: player.id,
-      nickname: player.nickname,
-      agent: player.agent,
-      agentAvatar: player.agentAvatar,
-      team: this.transfer().to?.name ?? this.transfer().from?.name,
-      teamLogo: this.transfer().to?.logo ?? this.transfer().from?.logo,
-    });
+    this._shell.openPlayerProfile(this.transfer().player.id);
   }
 
   public openTeam(team: ITransferTeam): void {
-    this._shell.openTeamProfile({ id: team.id, name: team.name, logo: team.logo });
+    this._shell.openTeamProfile(team.id);
   }
 }

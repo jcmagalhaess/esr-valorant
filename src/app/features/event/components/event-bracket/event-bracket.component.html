@@ -1,0 +1,61 @@
+@if (columns().length === 0) {
+  <p class="bracket__empty">
+    Chaveamento ainda não publicado.
+    <span class="bracket__empty-hint">
+      Torneio em fase de grupos mostra a chave só quando os classificados saem.
+    </span>
+  </p>
+} @else {
+  <!-- O scroll é deste bloco, e não da página: a chave é larga por natureza e
+       não deve arrastar o cabeçalho e as abas junto. -->
+  <div class="bracket__scroll" tabindex="0" role="group" aria-label="Chaveamento do torneio">
+    <div class="bracket__grid">
+      @for (column of columns(); track column.id) {
+        <section class="bracket__round">
+          <h3 class="bracket__round-label">{{ column.label }}</h3>
+
+          <ul class="bracket__cards">
+            @for (card of column.cards; track card.id) {
+              <li>
+                <article class="bracket__match">
+                  <header class="bracket__match-head">
+                    <span class="bracket__status" [class]="'bracket__status--' + card.tone">
+                      {{ card.status }}
+                    </span>
+                    @if (card.when) {
+                      <span class="bracket__when">{{ card.when }}</span>
+                    }
+                  </header>
+
+                  @for (side of card.sides; track $index) {
+                    <div
+                      class="bracket__side"
+                      [class.bracket__side--win]="side.outcome === 'win'"
+                      [class.bracket__side--loss]="side.outcome === 'loss'"
+                      [class.bracket__side--tbd]="!side.known">
+                      @if (side.known) {
+                        <val-avatar variant="square" [src]="side.logo" [label]="side.name" />
+                      } @else {
+                        <span class="bracket__slot" aria-hidden="true">?</span>
+                      }
+
+                      <span class="bracket__name">{{ side.name }}</span>
+                      <span class="bracket__score">{{ side.score }}</span>
+                    </div>
+                  }
+
+                  @if (card.link; as link) {
+                    <a
+                      class="bracket__link"
+                      [routerLink]="link"
+                      [relativeTo]="remoteRoot">Abrir Match Center</a>
+                  }
+                </article>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  </div>
+}

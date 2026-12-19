@@ -4,6 +4,7 @@ import { FilterBarComponent } from '../filter-bar/filter-bar.component';
 import { LeaguesComponent } from '../leagues/leagues.component';
 import { PlayNowComponent } from '../play-now/play-now.component';
 import { PlayerProfileComponent } from '../player-profile/player-profile.component';
+import { provideRemoteRootRoute } from './remote-root-route';
 import { ShellStateService } from '../state/shell-state.service';
 import { TeamProfileComponent } from '../team-profile/team-profile.component';
 import { WeeklyRankingComponent } from '../weekly-ranking/weekly-ranking.component';
@@ -31,17 +32,19 @@ import { WeeklyRankingComponent } from '../weekly-ranking/weekly-ranking.compone
   templateUrl: './layout.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './layout.component.scss',
+  // Publica a própria rota como a raiz do remote. Tudo que o outlet monta
+  // descende deste injetor, então qualquer tela alcança o token e navega
+  // relativo ao mount point em vez de contar `..`.
+  providers: [provideRemoteRootRoute()],
 })
 export class LayoutComponent {
   private readonly _shell = inject(ShellStateService);
 
-  public readonly openPlayer = this._shell.openPlayer;
-  public readonly openTeam = this._shell.openTeam;
+  /** O topo da pilha — só ele é renderizado. */
+  public readonly openProfile = this._shell.openProfile;
+  public readonly canGoBack = this._shell.canGoBack;
 
-  /** Qualquer um dos dois perfis conta como "há um modal aberto". */
-  private readonly _anyOpen = computed(
-    () => this.openPlayer() !== null || this.openTeam() !== null
-  );
+  private readonly _anyOpen = computed(() => this.openProfile() !== null);
 
   /** Quem abriu o modal, para devolver o foco quando ele fechar. */
   private _trigger: HTMLElement | null = null;
@@ -63,11 +66,11 @@ export class LayoutComponent {
     });
   }
 
-  public closeProfile(): void {
-    this._shell.closePlayerProfile();
+  public closeProfiles(): void {
+    this._shell.closeProfiles();
   }
 
-  public closeTeam(): void {
-    this._shell.closeTeamProfile();
+  public back(): void {
+    this._shell.backProfile();
   }
 }

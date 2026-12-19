@@ -37,11 +37,11 @@
         font-weight: 600;
       }
       .winner {
-        color: green;
+        color: var(--val-win);
       }
 
       .loser {
-        color: red;
+        color: var(--val-loss);
       }
     }
 
@@ -99,24 +99,28 @@
     }
   }
 
+  // Eram `#fff` e `#e8f1ff` fixos, que no tema escuro deixavam a lista branca
+  // dentro de um shell escuro.
   .odd {
-    background-color: #fff;
+    background-color: var(--val-surface);
   }
 
   .even {
-    background-color: #e8f1ff;
+    background-color: var(--val-surface-2);
   }
 
   // Era `style="color: ..."` inline no template original.
   .status {
-    &--live { color: #aa0000; }
-    &--finished { color: #454545; }
-    &--upcoming { color: #009005; }
+    &--live { color: var(--val-live); }
+    &--finished { color: var(--val-text-muted); }
+    &--upcoming { color: var(--val-win); }
   }
 
   &__empty {
     padding: 2em;
     text-align: center;
-    color: var(--bs-gray-500);
+    // Era `--bs-gray-500`, do Bootstrap do Host: indefinido rodando sozinho, e
+    // uma dependência invisível no tema de outro repositório quando federado.
+    color: var(--val-text-muted);
   }
 }

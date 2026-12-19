@@ -1,0 +1,130 @@
+// Os tokens vivem aqui, no host do layout, e não em `styles.scss`.
+//
+// Esse arquivo global só é carregado quando o remote roda sozinho; federado, o
+// documento é o Host e todo `var()` resolveria para nada. O commit 394b0fa já
+// pagou esse preço uma vez — as cores da agenda sumiam dentro do shell.
+// Declarados aqui, cascateiam para todos os filhos nos dois modos.
+:host {
+  // Paleta de acento: os mesmos valores de `blue-600` e `indigo-600` pedidos
+  // para o gradiente do Play Now, com as variações que o resto da tela usa.
+  --val-blue-600: #2563eb;
+  --val-blue-700: #1d4ed8;
+  --val-indigo-600: #4f46e5;
+  --val-gold: #fbbf24;
+
+  --val-radius-sm: 0.5rem;
+  --val-radius-md: 0.75rem;
+  --val-radius-lg: 1rem;
+
+  // Semânticos — tema claro.
+  --val-bg: #f4f6fb;
+  --val-surface: #ffffff;
+  --val-surface-2: #f1f5fd;
+  --val-text: #0f172a;
+  --val-text-muted: #64748b;
+  --val-border: #e2e8f0;
+  --val-border-strong: #cbd5e1;
+  --val-accent: var(--val-blue-600);
+  --val-accent-strong: var(--val-blue-700);
+  --val-accent-soft: #dbeafe;
+  --val-accent-contrast: #ffffff;
+
+  --val-live: #dc2626;
+  --val-win: #15803d;
+  --val-loss: #b91c1c;
+
+  // Ponte para os tokens antigos da agenda, que viviam no `:host` de
+  // `ScheduleComponent`. Mantidos como alias para que os componentes já
+  // existentes continuem funcionando — e, de quebra, passem a seguir o tema em
+  // vez de ficarem presos no claro.
+  --white: var(--val-surface);
+  --black: var(--val-text);
+  --gray: var(--val-text-muted);
+  --d-gray: var(--val-text);
+  --red: var(--val-live);
+  --blue: var(--val-accent);
+  --lt-blue: var(--val-surface-2);
+  --bg: var(--val-bg);
+
+  display: block;
+  background-color: var(--val-bg);
+  color: var(--val-text);
+
+  // `Inter` vem do Host; a cadeia de fallback cobre o modo standalone. Sem
+  // @import de CDN: um segundo download da mesma fonte é peso e um pedido a
+  // terceiro que a CSP do Host teria de liberar.
+  font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  // `font-variant-numeric` é herdada, então declará-la uma vez na raiz do
+  // remote alinha todo dígito da árvore — placar, rating, ACS, rank e
+  // countdown — sem repetir a regra em cada componente.
+  font-variant-numeric: tabular-nums;
+}
+
+// Dark mode dirigido de fora: o Host marca o documento e o remote reage.
+// Dois detectores de tema na mesma página divergem assim que a pessoa alterna
+// no Host, então aqui não se lê `prefers-color-scheme` — rodando sozinho, quem
+// semeia o atributo é o `AppComponent`, que não existe no bundle federado.
+:host-context(.dark),
+:host-context([data-theme='dark']) {
+  --val-bg: #0b1220;
+  --val-surface: #111a2e;
+  --val-surface-2: #172039;
+  --val-text: #e6edf7;
+  --val-text-muted: #94a3b8;
+  --val-border: #1f2b45;
+  --val-border-strong: #334155;
+  --val-accent: #60a5fa;
+  --val-accent-strong: #93c5fd;
+  --val-accent-soft: #15306080;
+  --val-accent-contrast: #0b1220;
+
+  // Vermelho e verde escuros não alcançam AA sobre fundo escuro; as versões
+  // claras das mesmas famílias alcançam.
+  --val-live: #f87171;
+  --val-win: #4ade80;
+  --val-loss: #f87171;
+}
+
+.shell {
+  display: grid;
+  // 290px fixos e `minmax(0, 1fr)` no resto: sem o `minmax`, uma tabela larga
+  // na área principal empurraria a grade e estouraria a página na horizontal.
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 1.25rem;
+  align-items: start;
+
+  &__sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    position: sticky;
+    top: 1.25rem;
+  }
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  &__outlet {
+    border: 1px solid var(--val-border);
+    border-radius: var(--val-radius-lg);
+    background-color: var(--val-surface);
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 1024px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1rem;
+
+    &__sidebar {
+      position: static;
+    }
+  }
+}

@@ -1,0 +1,19 @@
+<section class="leagues" aria-labelledby="leagues-title">
+  <h2 class="leagues__title" id="leagues-title">Leagues</h2>
+
+  <ul class="leagues__list">
+    @for (league of leagues; track league.id) {
+      <li>
+        <button
+          type="button"
+          class="leagues__item"
+          [class.leagues__item--active]="isActive(league.id)"
+          [attr.aria-pressed]="isActive(league.id)"
+          (click)="toggle(league.id)">
+          <span class="leagues__dot" aria-hidden="true"></span>
+          {{ league.label }}
+        </button>
+      </li>
+    }
+  </ul>
+</section>

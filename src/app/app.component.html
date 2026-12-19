@@ -1,1 +1,7 @@
+<!-- Só aparece rodando sozinho: federado, o Host é quem troca o tema, e este
+     componente não existe no bundle que ele carrega. -->
+<button type="button" class="dev-theme" (click)="toggleTheme()">
+  {{ theme() === 'dark' ? 'Light' : 'Dark' }} mode
+</button>
+
 <router-outlet />

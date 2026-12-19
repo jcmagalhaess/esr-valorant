@@ -1,0 +1,58 @@
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { FilterBarComponent } from '../filter-bar/filter-bar.component';
+import { LeaguesComponent } from '../leagues/leagues.component';
+import { PlayNowComponent } from '../play-now/play-now.component';
+import { PlayerProfileComponent } from '../player-profile/player-profile.component';
+import { ShellStateService } from '../state/shell-state.service';
+import { WeeklyRankingComponent } from '../weekly-ranking/weekly-ranking.component';
+
+/**
+ * Casca deste remote: sidebar à esquerda e área principal à direita.
+ *
+ * Duas colunas e nenhuma intermediária — a agenda tinha um menu lateral
+ * próprio, que virava uma terceira coluna assim que esta sidebar existisse.
+ * Esse menu saiu de `ScheduleComponent`; o card de partida ao vivo foi
+ * absorvido pelo Play Now e os filtros de região/evento, pelas Leagues.
+ */
+@Component({
+  selector: 'val-layout',
+  standalone: true,
+  imports: [
+    RouterOutlet,
+    PlayNowComponent,
+    WeeklyRankingComponent,
+    LeaguesComponent,
+    FilterBarComponent,
+    PlayerProfileComponent,
+  ],
+  templateUrl: './layout.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './layout.component.scss',
+})
+export class LayoutComponent {
+  private readonly _shell = inject(ShellStateService);
+
+  public readonly openPlayer = this._shell.openPlayer;
+
+  /** Quem abriu o modal, para devolver o foco quando ele fechar. */
+  private _trigger: HTMLElement | null = null;
+
+  constructor() {
+    effect(() => {
+      if (this.openPlayer()) {
+        this._trigger = document.activeElement as HTMLElement | null;
+        return;
+      }
+
+      // Foco de volta no gatilho. Sem isso o teclado volta para o início do
+      // documento — que, federado, é o topo do Host, e não esta lista.
+      this._trigger?.focus();
+      this._trigger = null;
+    });
+  }
+
+  public closeProfile(): void {
+    this._shell.closePlayerProfile();
+  }
+}

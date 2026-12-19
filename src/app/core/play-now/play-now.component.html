@@ -1,0 +1,41 @@
+<section class="play-now" aria-labelledby="play-now-title">
+  <header class="play-now__head">
+    <h2 class="play-now__title" id="play-now-title">Play Now</h2>
+    <span class="play-now__live">
+      <span class="play-now__pulse" aria-hidden="true"></span>
+      LIVE
+    </span>
+  </header>
+
+  <p class="play-now__league">{{ match.league }}</p>
+
+  <div class="play-now__board">
+    <figure class="play-now__team">
+      @if (teamLogo(match.home.logo); as logo) {
+        <img [src]="logo" [alt]="match.home.name + ' logo'" class="play-now__logo" />
+      }
+      <figcaption class="play-now__team-name">{{ match.home.name }}</figcaption>
+    </figure>
+
+    <p class="play-now__score">
+      <span>{{ match.home.score }}</span>
+      <span class="play-now__score-sep" aria-hidden="true">–</span>
+      <span>{{ match.away.score }}</span>
+    </p>
+
+    <figure class="play-now__team">
+      @if (teamLogo(match.away.logo); as logo) {
+        <img [src]="logo" [alt]="match.away.name + ' logo'" class="play-now__logo" />
+      }
+      <figcaption class="play-now__team-name">{{ match.away.name }}</figcaption>
+    </figure>
+  </div>
+
+  <p class="play-now__map">
+    Map <span>{{ match.mapNumber }}</span> · {{ match.map }}
+  </p>
+
+  <a class="play-now__cta" [routerLink]="matchCenterLink">
+    Open Match Center
+  </a>
+</section>

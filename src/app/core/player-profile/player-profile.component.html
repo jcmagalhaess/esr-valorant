@@ -1,0 +1,59 @@
+<!-- Clique fora fecha. O backdrop é um irmão, e não o pai do diálogo: assim o
+     clique dentro do card não precisa de stopPropagation para não fechar. -->
+<div class="profile__backdrop" (click)="close.emit()"></div>
+
+<div
+  class="profile__dialog"
+  #dialog
+  tabindex="-1"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="'Perfil de ' + player().nickname">
+  <button type="button" class="profile__close" aria-label="Fechar" (click)="close.emit()">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+      <path
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        d="m6 6 12 12M18 6 6 18" />
+    </svg>
+  </button>
+
+  <header class="profile__head">
+    <span class="profile__avatar">
+      <img [src]="avatar()" [alt]="player().agent" (error)="onAvatarError($event)" />
+      <span class="profile__initials" aria-hidden="true">{{ initials() }}</span>
+    </span>
+
+    <span class="profile__identity">
+      <span class="profile__name">{{ player().nickname }}</span>
+      <span class="profile__meta">
+        @if (teamLogo(player().teamLogo); as logo) {
+          <img [src]="logo" [alt]="''" class="profile__team-logo" />
+        }
+        {{ player().team }} · {{ player().agent }}
+      </span>
+      <span class="profile__rank">Weekly #{{ player().rank }}</span>
+    </span>
+  </header>
+
+  <dl class="profile__stats">
+    <div class="profile__stat">
+      <dt>Rating</dt>
+      <dd>{{ player().rating.toFixed(2) }}</dd>
+    </div>
+    <div class="profile__stat">
+      <dt>ACS</dt>
+      <dd>{{ player().acs }}</dd>
+    </div>
+    <div class="profile__stat">
+      <dt>K/D</dt>
+      <dd>{{ player().kd.toFixed(2) }}</dd>
+    </div>
+    <div class="profile__stat">
+      <dt>HS%</dt>
+      <dd>{{ player().hs }}%</dd>
+    </div>
+  </dl>
+</div>

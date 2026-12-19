@@ -1,1 +1,21 @@
-/* You can add global styles to this file, and also import other style files */
+// Este arquivo **só** é carregado quando o remote roda sozinho. Federado, o
+// documento é o Host e nada daqui existe — foi o que fez as cores da agenda
+// sumirem dentro do shell antes do commit 394b0fa.
+//
+// Por isso aqui entra apenas o que pertence ao *documento* standalone: reset
+// de margem e a cor de fundo da página. Token de componente nenhum — esses
+// vivem no `:host` de `LayoutComponent`, que funciona nos dois modos.
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background-color: #f4f6fb;
+}
+
+html[data-theme='dark'] body {
+  background-color: #0b1220;
+}

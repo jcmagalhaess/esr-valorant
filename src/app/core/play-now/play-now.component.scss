@@ -1,0 +1,142 @@
+// O gradiente é o único lugar do shell onde a cor é fim, e não token
+// semântico: `blue-600 → indigo-600`, como pedido no layout.
+.play-now {
+  display: block;
+  padding: 1rem;
+  border-radius: var(--val-radius-lg);
+  background-image: linear-gradient(135deg, var(--val-blue-600), var(--val-indigo-600));
+
+  // O card tem fundo próprio nos dois temas, então o texto não herda
+  // `--val-text`: ele é sempre claro, e o contraste é contra o gradiente.
+  color: #ffffff;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  &__live {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background-color: rgb(255 255 255 / 18%);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  &__pulse {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background-color: #fca5a5;
+    animation: val-pulse 1.6s ease-in-out infinite;
+  }
+
+  &__league {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: rgb(255 255 255 / 78%);
+  }
+
+  &__board {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  &__team {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+    min-width: 0;
+  }
+
+  // Dimensão reservada: sem isso o card salta de altura enquanto o logo carrega.
+  &__logo {
+    width: 2.75rem;
+    height: 2.75rem;
+    object-fit: contain;
+  }
+
+  &__team-name {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__score {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  &__score-sep {
+    color: rgb(255 255 255 / 55%);
+  }
+
+  &__map {
+    margin: 0.75rem 0 0;
+    font-size: 0.75rem;
+    color: rgb(255 255 255 / 78%);
+    text-align: center;
+  }
+
+  &__cta {
+    display: block;
+    margin-top: 0.875rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--val-radius-sm);
+    background-color: #ffffff;
+    color: var(--val-blue-700);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    transition: background-color 120ms ease;
+
+    &:hover {
+      background-color: rgb(255 255 255 / 90%);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 3px;
+    }
+  }
+}
+
+@keyframes val-pulse {
+  0%,
+  100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-now__pulse {
+    animation: none;
+  }
+}

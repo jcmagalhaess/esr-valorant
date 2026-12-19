@@ -1,0 +1,19 @@
+<div class="shell">
+  <aside class="shell__sidebar">
+    <val-play-now />
+    <val-weekly-ranking />
+    <val-leagues />
+  </aside>
+
+  <div class="shell__main">
+    <val-filter-bar />
+
+    <div class="shell__outlet">
+      <router-outlet />
+    </div>
+  </div>
+</div>
+
+@if (openPlayer(); as player) {
+  <val-player-profile [player]="player" (close)="closeProfile()" />
+}

@@ -1,0 +1,33 @@
+<div class="filter-bar">
+  <label class="filter-bar__search">
+    <span class="filter-bar__search-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="16" height="16" focusable="false">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 4 4" />
+      </svg>
+    </span>
+    <span class="u-sr-only">Search player or team</span>
+    <input
+      type="search"
+      class="filter-bar__input"
+      placeholder="Search player or team — aspas, LOUD, FNC"
+      autocomplete="off"
+      spellcheck="false"
+      [value]="searchQuery()"
+      (input)="onSearch($event)" />
+  </label>
+
+  <span class="filter-bar__badge">Valorant</span>
+
+  <button
+    type="button"
+    class="filter-bar__clear"
+    [disabled]="!hasActiveFilters()"
+    (click)="clear()">
+    Limpar filtros
+  </button>
+</div>

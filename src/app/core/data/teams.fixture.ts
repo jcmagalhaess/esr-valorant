@@ -1,5 +1,6 @@
 import { MATCHES } from '../../features/schedule/data/schedule.fixture';
 import { IMatch, ITeam } from '../../features/schedule/models/match.model';
+import { roleForAgent } from '../../shared/models/player.model';
 import {
   IMapStat,
   IRosterSlot,
@@ -9,7 +10,7 @@ import {
 } from '../../shared/models/team.model';
 import { ITrophy } from '../../shared/models/trophy.model';
 import { clamp } from '../../shared/utils/guards';
-import { roleForAgent } from './players.fixture';
+import { findPlayerSeason, ratingFrom } from './players.registry';
 
 /**
  * Perfis de time. Dados fixos, mesma política do `players.fixture`.
@@ -89,15 +90,46 @@ function mapPool(teamId: string, splitIndex: number): IMapStat[] {
   }).sort((a, b) => b.winRate - a.winRate);
 }
 
-function rosterOf(side: ITeam): IRosterSlot[] {
-  return side.roster.map((player) => ({
-    playerId: player.id,
-    nickname: player.nickname,
-    agent: player.agent,
-    agentAvatar: player.agentAvatar,
-    role: roleForAgent(player.agent),
-    rating: Number(clamp(0.75 + (player.kd - 1) * 0.5, 0.5, 1.7).toFixed(2)),
-  }));
+/**
+ * Quanto o recorte anterior rende a menos que o atual.
+ *
+ * O elenco é o mesmo, um ano antes: meta diferente, mapas diferentes, menos
+ * entrosamento. 6% é o suficiente para as barras da comparação terem o que
+ * mostrar sem fabricar um abismo que ninguém acreditaria.
+ */
+const PREVIOUS_SPLIT_FACTOR = 0.94;
+
+/**
+ * Elenco de um recorte, com os números da **lista única** de jogadores.
+ *
+ * O split atual usa a linha de temporada exata, então a tira de elenco, o
+ * ranking e o modal do jogador mostram o mesmo rating. O anterior aplica o
+ * fator acima — é um ano antes, e exibir o mesmo número nos dois faria o
+ * dropdown de Ano/Split trocar o rótulo sem trocar nada.
+ *
+ * Os cinco titulares ficam nos dois recortes. A versão anterior removia um
+ * deles para "mostrar a mudança de elenco", mas o fixture não tem histórico de
+ * line: a saída era inventada, e a comparação abria 5 contra 4.
+ */
+function rosterOf(side: ITeam, splitIndex: number): IRosterSlot[] {
+  const factor = splitIndex === 0 ? 1 : PREVIOUS_SPLIT_FACTOR;
+
+  return side.roster.map((player) => {
+    const season = findPlayerSeason(player.id);
+    const acs = Math.round((season?.acs ?? player.acs) * factor);
+    const kd = Number(((season?.kd ?? player.kd) * factor).toFixed(2));
+
+    return {
+      playerId: player.id,
+      nickname: season?.nickname ?? player.nickname,
+      agent: season?.agent ?? player.agent,
+      agentAvatar: season?.agentAvatar ?? player.agentAvatar,
+      role: roleForAgent(season?.agent ?? player.agent),
+      rating: ratingFrom(acs, kd),
+      acs,
+      kd,
+    };
+  });
 }
 
 function recentOf(teamId: string): ITeamRecentMatch[] {
@@ -123,15 +155,20 @@ function recentOf(teamId: string): ITeamRecentMatch[] {
   return played.reverse();
 }
 
-/** Dois recortes por time: o atual e o anterior, que é o que o dropdown compara. */
+/**
+ * Dois recortes por time: o atual e o anterior, que é o que o dropdown compara.
+ *
+ * O rótulo nomeia o torneio, e não um "Stage" genérico — é como a imprensa
+ * escreve e é o que torna "LOUD GC · 2026 Split 2" uma line reconhecível na
+ * tela de comparação.
+ */
 const SPLITS: readonly { suffix: string; label: string; year: number }[] = [
-  { suffix: 's1', label: '2026 · Stage 1', year: 2026 },
-  { suffix: 's2', label: '2025 · Stage 2', year: 2025 },
+  { suffix: 'split-2', label: '2026 · Split 2', year: 2026 },
+  { suffix: 'champions', label: '2025 · Champions', year: 2025 },
 ];
 
 function splitsOf(teamId: string, side: ITeam): ITeamSplit[] {
   const base = seed(teamId);
-  const roster = rosterOf(side);
   const recent = recentOf(teamId);
 
   return SPLITS.map((split, index) => {
@@ -141,10 +178,7 @@ function splitsOf(teamId: string, side: ITeam): ITeamSplit[] {
       id: `${ split.year }-${ split.suffix }`,
       label: split.label,
       year: split.year,
-      // O recorte anterior perde o titular mais novo: é a "mudança de elenco"
-      // que o dropdown existe para mostrar, e sem ela os dois splits seriam a
-      // mesma tela com outro rótulo.
-      roster: index === 0 ? roster : roster.slice(0, 4),
+      roster: rosterOf(side, index),
       mapPool: mapPool(teamId, index),
       worldRank,
       peakRank: Math.max(1, worldRank - ((base + index) % 6)),

@@ -72,7 +72,25 @@ describe('CatalogService', () => {
     it('os dois splits diferem, senão o dropdown não compara nada', () => {
       const [atual, anterior] = catalog.team('sentinels')!.splits;
 
-      expect(atual.roster.length).not.toBe(anterior.roster.length);
+      // Os cinco titulares ficam nos dois recortes — o fixture não tem
+      // histórico de line, e remover um deles inventaria uma saída que não
+      // aconteceu, além de abrir a comparação em 5 contra 4. O que muda é o
+      // rendimento: é um ano antes.
+      expect(atual.roster.length).toBe(5);
+      expect(anterior.roster.length).toBe(5);
+
+      expect(atual.roster[0].acs).toBeGreaterThan(anterior.roster[0].acs);
+      expect(atual.winRate).not.toBe(anterior.winRate);
+    });
+
+    it('o elenco traz os números da lista única de jogadores', () => {
+      // A tira de elenco, o ranking e o modal do jogador leem a mesma origem:
+      // o recorte atual mostra exatamente a linha de temporada.
+      const atual = catalog.team('leviatan')!.splits[0];
+      const slot = atual.roster.find((player) => player.playerId === 'aspas')!;
+      const perfil = catalog.player('aspas')!;
+
+      expect(slot.rating).toBe(perfil.stats.rating);
     });
   });
 

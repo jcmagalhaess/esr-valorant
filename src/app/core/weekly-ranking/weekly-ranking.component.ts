@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { agentAvatar, teamLogo } from '../../shared/configs/assets.config';
 import { IRankedPlayer } from '../../shared/models/player.model';
-import { WEEKLY_RANKING } from '../data/shell.fixture';
+import { CatalogService } from '../data/catalog.service';
 import { ShellStateService } from '../state/shell-state.service';
 
 /**
@@ -9,6 +9,11 @@ import { ShellStateService } from '../state/shell-state.service';
  *
  * Prefixo `val-` porque o Host tem um `app-weekly-ranking` com o mesmo nome e
  * dados genéricos. Este é o de Valorant — agente, rating e ACS.
+ *
+ * A lista vem do `CatalogService`, e não de um fixture importado aqui: é a
+ * mesma origem que o modal do jogador consulta ao ser aberto por um clique
+ * nesta lista, e foi a falta disso que deixou o pódio e o perfil mostrarem
+ * ratings diferentes para a mesma pessoa.
  */
 @Component({
   selector: 'val-weekly-ranking',
@@ -20,6 +25,7 @@ import { ShellStateService } from '../state/shell-state.service';
 })
 export class WeeklyRankingComponent {
   private readonly _shell = inject(ShellStateService);
+  private readonly _catalog = inject(CatalogService);
 
   /**
    * Ids cujo avatar falhou. Trocar o `<img>` por iniciais é melhor que deixar
@@ -28,7 +34,7 @@ export class WeeklyRankingComponent {
    */
   private readonly _brokenAvatars = signal<ReadonlySet<string>>(new Set());
 
-  private readonly _players: readonly IRankedPlayer[] = WEEKLY_RANKING;
+  private readonly _players: readonly IRankedPlayer[] = this._catalog.ranking();
 
   public readonly leader = computed<IRankedPlayer | undefined>(() => this._players[0]);
 

@@ -27,6 +27,10 @@ function toRosterSlot(value: unknown): IRosterSlot | null {
     agentAvatar: asId(get(value, 'agentAvatar')) ?? '',
     role: asString(get(value, 'role'), '—'),
     rating: clamp(asNumber(get(value, 'rating')), 0, 3),
+    // Mesmos tetos do ranking: acima disso não é um elenco excepcional, é dado
+    // corrompido — e a média da line sairia junto.
+    acs: clamp(Math.round(asNumber(get(value, 'acs'))), 0, 600),
+    kd: clamp(asNumber(get(value, 'kd')), 0, 10),
   };
 }
 

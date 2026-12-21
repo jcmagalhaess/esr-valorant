@@ -20,14 +20,33 @@ import {
 } from '../../models/transfer.model';
 import { TransferCardComponent } from '../transfer-card/transfer-card.component';
 
+/** Abaixo disto é tremor de mão num clique, e não arrasto. */
+const DRAG_THRESHOLD = 6;
+
+/** Arrasto em andamento: de onde partiu o dedo e onde o trilho estava. */
+interface IDrag {
+  pointerId: number;
+  startX: number;
+  startLeft: number;
+  /** O quanto já andou, para separar clique de arrasto ao soltar. */
+  distance: number;
+}
+
 /**
  * Carrossel de Mercado & Transferências.
  *
- * O trilho é um contêiner com rolagem nativa e `scroll-snap`, e não um
- * `translateX` calculado em JS. Três motivos: continua funcionando com swipe e
- * com a roda do mouse sem código extra, o teclado rola o contêiner de graça, e
- * quantos cards cabem por página vira decisão do CSS — o TS só mede, então
- * mudar o breakpoint não exige mexer aqui.
+ * O trilho é um contêiner com rolagem, e não um `translateX` calculado em JS:
+ * é o `scrollLeft` que o arrasto move e que o `scrollTo` das setas anima, o
+ * teclado rola o contêiner de graça, e quantos cards cabem por página vira
+ * decisão do CSS — o TS só mede, então mudar o breakpoint não exige mexer
+ * aqui.
+ *
+ * O que **não** é do navegador é onde a página pousa. Barra de rolagem e
+ * `scroll-snap` saíram: a barra competia com os dots e mudava de altura entre
+ * sistemas, e o snap brigava com o arrasto — ele reposiciona o trilho a cada
+ * quadro em que o `scrollLeft` muda, então o dedo puxava para um lado e o
+ * navegador devolvia para o outro. Quem pousa é `_scrollTo`, nas setas, nos
+ * dots e ao soltar o arrasto, sempre em múltiplo de uma página.
  */
 @Component({
   selector: 'app-transfers-carousel',
@@ -57,6 +76,18 @@ export class TransfersCarouselComponent {
   public readonly page = signal(0);
   public readonly pages = signal(1);
 
+  /** Só para o cursor e para desligar a seleção de texto enquanto arrasta. */
+  public readonly dragging = signal(false);
+
+  private _drag: IDrag | null = null;
+
+  /**
+   * Soltar o arrasto em cima de um card dispararia o `click` do botão e
+   * abriria um perfil que ninguém pediu. Esta marca vive entre o `pointerup` e
+   * o `click` que vem logo atrás dele.
+   */
+  private _suppressClick = false;
+
   public readonly canPrev = computed(() => this.page() > 0);
   public readonly canNext = computed(() => this.page() < this.pages() - 1);
 
@@ -72,6 +103,18 @@ export class TransfersCarouselComponent {
       const onScroll = () => this._readPage();
       el.addEventListener('scroll', onScroll, { passive: true });
 
+      // Fase de captura, e não `(click)` no template: o clique precisa morrer
+      // **antes** de chegar ao botão do card, e no borbulhamento ele já teria
+      // aberto o perfil.
+      const onClick = (event: MouseEvent) => {
+        if (!this._suppressClick) return;
+
+        this._suppressClick = false;
+        event.preventDefault();
+        event.stopPropagation();
+      };
+      el.addEventListener('click', onClick, true);
+
       // O trilho muda de largura sem a janela mudar — a sidebar colapsa em
       // 1024px e a área principal cresce. `resize` na window perderia isso.
       const observer = new ResizeObserver(() => this._measure());
@@ -79,6 +122,7 @@ export class TransfersCarouselComponent {
 
       this._destroyRef.onDestroy(() => {
         el.removeEventListener('scroll', onScroll);
+        el.removeEventListener('click', onClick, true);
         observer.disconnect();
       });
     });
@@ -110,6 +154,73 @@ export class TransfersCarouselComponent {
 
   public goTo(index: number): void {
     this._scrollTo(index);
+  }
+
+  /**
+   * Começa o arrasto, sem capturar o ponteiro ainda.
+   *
+   * Capturar aqui roubaria o `click` de todo botão de card — a captura só
+   * entra no `pointermove`, depois que o movimento passa do limiar e já está
+   * claro que é arrasto e não clique.
+   */
+  public onPointerDown(event: PointerEvent): void {
+    const el = this._track()?.nativeElement;
+
+    // Botão principal ou toque. Botão do meio e direito abrem menu e rolagem
+    // automática do sistema, que não são desta tela.
+    if (!el || !event.isPrimary || event.button !== 0) return;
+
+    this._suppressClick = false;
+    this._drag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startLeft: el.scrollLeft,
+      distance: 0,
+    };
+    this.dragging.set(true);
+  }
+
+  public onPointerMove(event: PointerEvent): void {
+    const el = this._track()?.nativeElement;
+    const drag = this._drag;
+
+    if (!el || drag === null || event.pointerId !== drag.pointerId) return;
+
+    const delta = event.clientX - drag.startX;
+
+    drag.distance = Math.max(drag.distance, Math.abs(delta));
+
+    if (drag.distance > DRAG_THRESHOLD && !el.hasPointerCapture(event.pointerId)) {
+      // A partir daqui o ponteiro é do trilho: soltar fora dele, ou fora da
+      // janela, ainda termina o arrasto aqui dentro.
+      el.setPointerCapture(event.pointerId);
+    }
+
+    el.scrollLeft = drag.startLeft - delta;
+  }
+
+  /**
+   * Solta e pousa na página mais próxima.
+   *
+   * Sem este pouso o trilho pararia onde a mão parou, com meio card à mostra —
+   * é o papel que o `scroll-snap` tinha antes de brigar com o arrasto.
+   */
+  public onPointerUp(event: PointerEvent): void {
+    const el = this._track()?.nativeElement;
+    const drag = this._drag;
+
+    if (drag === null || event.pointerId !== drag.pointerId) return;
+
+    if (el?.hasPointerCapture(event.pointerId)) el.releasePointerCapture(event.pointerId);
+
+    this._drag = null;
+    this.dragging.set(false);
+
+    // Não andou: foi um clique num card, e o clique é de quem o recebeu.
+    if (drag.distance <= DRAG_THRESHOLD || !el || el.clientWidth === 0) return;
+
+    this._suppressClick = true;
+    this._scrollTo(Math.round(el.scrollLeft / el.clientWidth));
   }
 
   private _scrollTo(index: number): void {

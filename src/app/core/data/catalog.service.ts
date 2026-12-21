@@ -3,15 +3,19 @@ import { matchDetailPayload } from '../../features/schedule/data/match-detail.fi
 import { MATCHES } from '../../features/schedule/data/schedule.fixture';
 import { IMatchDetail } from '../../features/schedule/models/match-detail.model';
 import { IEventDetail } from '../../shared/models/event.model';
-import { IPlayerDetail } from '../../shared/models/player.model';
+import { IPlayerDetail, IRankedPlayer } from '../../shared/models/player.model';
 import { ITeamDetail } from '../../shared/models/team.model';
 import { toEventDetail } from './adapters/event.adapter';
 import { toMatchDetail } from './adapters/match-detail.adapter';
-import { toPlayerDetail } from './adapters/player.adapter';
+import { toPlayerDetail, toRanking } from './adapters/player.adapter';
 import { toTeamDetail } from './adapters/team.adapter';
 import { findEventDetail } from './events.fixture';
 import { findPlayerDetail } from './players.fixture';
+import { rankingPayload } from './players.registry';
 import { findTeamDetail } from './teams.fixture';
+
+/** O ranking semanal mostra um pódio e uma lista compacta: cinco bastam. */
+const RANKING_SIZE = 5;
 
 /**
  * Onde as telas de detalhe buscam dado. **A emenda com a API.**
@@ -35,6 +39,19 @@ import { findTeamDetail } from './teams.fixture';
 export class CatalogService {
   public player(id: string): IPlayerDetail | null {
     return toPlayerDetail(findPlayerDetail(id));
+  }
+
+  /**
+   * O Weekly Ranking, pela mesma porta que o perfil.
+   *
+   * Antes a sidebar importava um fixture direto, sem passar por adapter — era
+   * a única tela fora desta fronteira, e foi exatamente onde os números
+   * passaram a divergir do modal do mesmo jogador. O ranking é um recorte da
+   * lista única de `players.registry.ts`, então abrir o perfil de quem está no
+   * pódio mostra o mesmo rating que o pódio mostrou.
+   */
+  public ranking(limit: number = RANKING_SIZE): IRankedPlayer[] {
+    return toRanking(rankingPayload(limit));
   }
 
   public team(id: string): ITeamDetail | null {

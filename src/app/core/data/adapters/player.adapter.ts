@@ -2,12 +2,17 @@ import {
   ICareerEntry,
   IPlayerDetail,
   IPlayerRecentMatch,
+  IRankedPlayer,
 } from '../../../shared/models/player.model';
 import { IPlayerStats } from '../../../shared/models/stats.model';
 import { asArray, asId, asNumber, asOneOf, asString, clamp, get } from '../../../shared/utils/guards';
-import { toPercent, toTeamRef, toTrophies } from './common.adapter';
+import { toPercent, toRank, toTeamRef, toTrophies } from './common.adapter';
 
 const RESULTS = ['win', 'loss'] as const;
+
+/** ACS e K/D não têm escala de barra, mas têm limite físico: acima disso é dado corrompido. */
+const MAX_ACS = 600;
+const MAX_KD = 10;
 
 /**
  * As seis estatísticas, cada uma presa à sua faixa fisicamente possível.
@@ -64,6 +69,39 @@ function toRecentMatch(value: unknown): IPlayerRecentMatch | null {
     map: asString(get(value, 'map'), '—'),
     rating: clamp(asNumber(get(value, 'rating')), 0, 3),
   };
+}
+
+/**
+ * Uma linha do Weekly Ranking.
+ *
+ * Passa pela mesma fronteira que o perfil, e não direto do fixture para o
+ * componente: era essa exceção que deixava o ranking mostrar números que
+ * ninguém validava — e divergir do modal do mesmo jogador.
+ */
+export function toRankedPlayer(value: unknown): IRankedPlayer | null {
+  const id = asId(get(value, 'id'));
+  const nickname = asString(get(value, 'nickname'));
+
+  // Sem `id` a linha não abre perfil nenhum; sem nick não há o que listar.
+  if (id === null || nickname === '') return null;
+
+  return {
+    id,
+    rank: toRank(get(value, 'rank')),
+    nickname,
+    team: asString(get(value, 'team'), '—'),
+    teamLogo: asId(get(value, 'teamLogo')) ?? '',
+    agent: asString(get(value, 'agent'), '—'),
+    agentAvatar: asId(get(value, 'agentAvatar')) ?? '',
+    rating: clamp(asNumber(get(value, 'rating')), 0, 3),
+    acs: clamp(Math.round(asNumber(get(value, 'acs'))), 0, MAX_ACS),
+    kd: clamp(asNumber(get(value, 'kd')), 0, MAX_KD),
+    hs: toPercent(get(value, 'hs')),
+  };
+}
+
+export function toRanking(value: unknown): IRankedPlayer[] {
+  return asArray(value, toRankedPlayer);
 }
 
 export function toPlayerDetail(value: unknown): IPlayerDetail | null {

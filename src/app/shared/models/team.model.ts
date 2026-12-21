@@ -9,7 +9,43 @@ export interface ITeamRef {
   logo: string;
 }
 
-/** Jogador na roster strip, já com o número que a tira destaca. */
+/**
+ * Siglas, porque "EDward Gaming" não cabe na lista compacta do ranking nem no
+ * rodapé de um card de transferência.
+ *
+ * Tabela explícita e não iniciais automáticas: `G2 Esports` viraria `GE` e
+ * `LOUD GC` viraria `LG`, que não é como ninguém escreve esses times.
+ */
+const TEAM_SHORT: Record<string, string> = {
+  leviatan: 'LEV',
+  sentinels: 'SEN',
+  'g2-esports': 'G2',
+  'loud-gc': 'LOUD',
+  'mibr-gc': 'MIBR',
+  fnatic: 'FNC',
+  'team-heretics': 'TH',
+  'paper-rex': 'PRX',
+  drx: 'DRX',
+  'edward-gaming': 'EDG',
+  'bilibili-gaming': 'BLG',
+  'team-liquid-brazil': 'TL',
+  'tbs-gc': 'TBS',
+};
+
+/** Time fora da tabela cai nas iniciais das palavras, que erra bonito em vez de estourar. */
+export function teamShort(team: Pick<ITeamRef, 'id' | 'name'>): string {
+  return (
+    TEAM_SHORT[team.id] ??
+    team.name
+      .split(' ')
+      .map((word) => word.charAt(0))
+      .join('')
+      .slice(0, 4)
+      .toUpperCase()
+  );
+}
+
+/** Jogador na roster strip, já com os números que a tira e a comparação usam. */
 export interface IRosterSlot {
   playerId: string;
   nickname: string;
@@ -19,6 +55,16 @@ export interface IRosterSlot {
   /** Função no time: Duelista, Controlador, Sentinela, Iniciador, IGL. */
   role: string;
   rating: number;
+  /**
+   * ACS e K/D **daquele recorte**.
+   *
+   * Moram no slot, e não só no registro de jogadores, porque a comparação de
+   * lines pergunta pela média do elenco num split — ir buscar a linha de
+   * temporada de cada um devolveria o jogador de hoje em todas as colunas, e
+   * as duas lines dariam exatamente o mesmo número.
+   */
+  acs: number;
+  kd: number;
 }
 
 export interface IMapStat {
@@ -49,9 +95,9 @@ export interface ITeamRecentMatch {
  * troca **todos** os números, e não só o roster.
  */
 export interface ITeamSplit {
-  /** Seguro para URL e para `track`: `2026-s1`. */
+  /** Seguro para URL e para `track`: `2026-split-2`. */
   id: string;
-  /** Rótulo do dropdown: `2026 · Stage 1`. */
+  /** Rótulo do dropdown: `2026 · Split 2`. */
   label: string;
   year: number;
   roster: readonly IRosterSlot[];
@@ -74,6 +120,39 @@ export interface ITeamDetail {
   trophies: readonly ITrophy[];
   /** Mais recente primeiro — é o split que abre por padrão. */
   splits: readonly ITeamSplit[];
+}
+
+/** O que a comparação de lines coloca lado a lado. */
+export interface ILineAverages {
+  /** Do split, não do elenco: aproveitamento é do time. */
+  winRate: number;
+  rating: number;
+  acs: number;
+  kd: number;
+}
+
+/**
+ * Média do elenco de um recorte.
+ *
+ * Função pura, fora do componente: é a conta que a tela de comparação mostra
+ * em barra, e testá-la não deveria exigir montar um `TestBed`. Elenco vazio
+ * devolve zeros em vez de `NaN` — `width: NaN%` some da tela sem erro no
+ * console, que é o tipo de bug caro de achar.
+ */
+export function lineAverages(split: ITeamSplit): ILineAverages {
+  const size = split.roster.length;
+
+  if (size === 0) return { winRate: split.winRate, rating: 0, acs: 0, kd: 0 };
+
+  const sum = (pick: (slot: IRosterSlot) => number): number =>
+    split.roster.reduce((total, slot) => total + pick(slot), 0);
+
+  return {
+    winRate: split.winRate,
+    rating: Number((sum((slot) => slot.rating) / size).toFixed(2)),
+    acs: Math.round(sum((slot) => slot.acs) / size),
+    kd: Number((sum((slot) => slot.kd) / size).toFixed(2)),
+  };
 }
 
 export function findSplit(team: ITeamDetail, splitId: string): ITeamSplit | null {

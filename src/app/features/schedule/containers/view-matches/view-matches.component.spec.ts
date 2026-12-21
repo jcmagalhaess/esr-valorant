@@ -213,6 +213,34 @@ describe('ViewMatchesComponent', () => {
       expect(el().querySelectorAll('app-match-roster').length).toBe(0);
     });
 
+    it('expande inline no clique, com retratos, K/D, ACS e o link do Match Center', async () => {
+      // Pelo DOM, e não pelo `toggle()` do componente: é o caminho que o
+      // leitor usa, e é ele que precisa provar que a partida abre **dentro**
+      // da lista em vez de navegar para outra tela.
+      await build('all');
+
+      const summary = el().querySelector<HTMLButtonElement>('.match__summary')!;
+
+      summary.click();
+      fixture.detectChanges();
+
+      const card = el().querySelector('app-match-card')!;
+
+      expect(summary.getAttribute('aria-expanded')).toBe('true');
+      expect(card.querySelector('.match__panel')).toBeTruthy();
+      expect(card.querySelectorAll('app-match-roster').length).toBe(2);
+
+      // Cinco retratos de agente por lado, e os dois números em destaque.
+      expect(card.querySelectorAll('.roster__player val-avatar').length).toBe(10);
+      expect(card.querySelectorAll('.roster__stat').length).toBe(20);
+
+      // Um destaque de ACS por time, não um por partida.
+      expect(card.querySelectorAll('.roster__player--top').length).toBe(2);
+
+      expect(card.querySelector('.match__cta')?.textContent)
+        .toContain('Abrir Match Center completo');
+    });
+
     it('abre as duas composições no card clicado', async () => {
       const component = await build('all');
 

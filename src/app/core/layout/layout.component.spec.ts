@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { WEEKLY_RANKING } from '../data/shell.fixture';
 import { ShellStateService } from '../state/shell-state.service';
 import { LayoutComponent } from './layout.component';
 
@@ -52,7 +51,7 @@ describe('LayoutComponent', () => {
     });
 
     it('abre em camada, sem mexer no outlet', () => {
-      shell.openPlayerProfile(WEEKLY_RANKING[0].id);
+      shell.openPlayerProfile('aspas');
       fixture.detectChanges();
 
       expect(el.querySelector('val-player-profile')).toBeTruthy();
@@ -61,7 +60,7 @@ describe('LayoutComponent', () => {
     });
 
     it('fecha e some', () => {
-      shell.openPlayerProfile(WEEKLY_RANKING[0].id);
+      shell.openPlayerProfile('aspas');
       fixture.detectChanges();
 
       shell.closeProfiles();
@@ -74,7 +73,7 @@ describe('LayoutComponent', () => {
   describe('navegação entre perfis', () => {
     it('renderiza só o topo da pilha, nunca dois diálogos', () => {
       // Dois na tela deixariam o `Esc` ambíguo e prenderiam o foco no de baixo.
-      shell.openPlayerProfile(WEEKLY_RANKING[0].id);
+      shell.openPlayerProfile('aspas');
       shell.openTeamProfile('leviatan');
       fixture.detectChanges();
 
@@ -83,7 +82,7 @@ describe('LayoutComponent', () => {
     });
 
     it('voltar devolve o perfil anterior em vez de fechar tudo', () => {
-      shell.openPlayerProfile(WEEKLY_RANKING[0].id);
+      shell.openPlayerProfile('aspas');
       shell.openTeamProfile('leviatan');
       fixture.detectChanges();
 
@@ -96,7 +95,7 @@ describe('LayoutComponent', () => {
 
     it('Esc fecha a camada inteira, e não um passo', () => {
       // Quem aperta `Esc` quer sair do modal, não navegar dentro dele.
-      shell.openPlayerProfile(WEEKLY_RANKING[0].id);
+      shell.openPlayerProfile('aspas');
       shell.openTeamProfile('leviatan');
 
       shell.closeProfiles();

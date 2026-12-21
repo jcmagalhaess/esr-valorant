@@ -1,4 +1,4 @@
-import { clamp } from '../../../shared/utils/guards';
+import { adrFrom, kastFrom, ratingFrom } from '../../../core/data/players.registry';
 import {
   IHeadToHeadMatch,
   IMapResult,
@@ -38,6 +38,11 @@ function seed(value: string): number {
  *
  * `deaths` sai de `kills / kd`, que é a definição de K/D — então a coluna
  * K-D nunca contradiz o K/D exibido no card da agenda para o mesmo jogador.
+ *
+ * ADR, KAST e rating vêm de `players.registry`, a mesma aritmética que monta a
+ * linha de temporada do perfil. Fórmula própria aqui foi o que fazia o mesmo
+ * jogo render rating 1.38 na aba "Partidas Recentes" e outro número no
+ * scoreboard logo ao lado.
  */
 function toRow(player: IMatchPlayer): IScoreboardRow {
   const kills = Math.round((player.acs / 13.5) * (ROUNDS / 22));
@@ -52,9 +57,9 @@ function toRow(player: IMatchPlayer): IScoreboardRow {
     kills,
     deaths,
     assists: Math.round(kills * 0.35) + (seed(player.id) % 4),
-    adr: Math.round(player.acs * 0.56),
-    kast: clamp(Math.round(62 + (kd - 1) * 22), 50, 92),
-    rating: Number(clamp(0.6 + (player.acs - 150) / 420 + (kd - 1) * 0.28, 0.4, 2).toFixed(2)),
+    adr: adrFrom(player.acs),
+    kast: kastFrom(kd),
+    rating: ratingFrom(player.acs, kd),
   };
 }
 

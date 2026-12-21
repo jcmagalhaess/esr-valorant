@@ -1,11 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ClockService } from '../../../../core/state/clock.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
-import { agentAvatar, teamLogo } from '../../../../shared/configs/assets.config';
+import { agentAvatar } from '../../../../shared/configs/assets.config';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
+import { roleForAgent } from '../../../../shared/models/player.model';
+import { teamShort } from '../../../../shared/models/team.model';
 import { formatDay } from '../../../../shared/utils/format-date';
 import { ITransfer, ITransferTeam, TRANSFER_STATUS_LABELS } from '../../models/transfer.model';
 
+/**
+ * Card de uma movimentação de mercado.
+ *
+ * Três faixas: estado e data, jogador, e o movimento `LEV → MIBR` no rodapé.
+ *
+ * Os times aparecem pela **sigla**, e não pelo nome inteiro com logo: três
+ * cards por página não dão largura para "Team Liquid Brazil" em duas colunas,
+ * e era daí que vinha o `LE… → MI…` — a versão anterior cortava o nome
+ * justamente no que identificava o time. A sigla cabe sempre, e o nome
+ * completo continua no `title` e no `aria-label` do botão.
+ */
 @Component({
   selector: 'app-transfer-card',
   standalone: true,
@@ -24,7 +37,10 @@ export class TransferCardComponent {
 
   public readonly avatar = computed(() => agentAvatar(this.transfer().player.agentAvatar));
 
-  public readonly teamLogo = teamLogo;
+  /** Função deduzida do agente, como no resto do remote. */
+  public readonly role = computed(() => roleForAgent(this.transfer().player.agent));
+
+  public readonly short = teamShort;
 
   /** Data curta, no fuso do relógio — nunca no do navegador. */
   public readonly date = computed(() =>

@@ -47,6 +47,7 @@ colateral de outra tarefa.
 | `src/app/app.config.ts` | Providers do modo standalone. Lugar do dublê de Host em dev |
 | `src/app/features/schedule/` | Agenda: container, abas, countdown, fixture, `match.model.ts` |
 | `src/app/features/ranking/` | Ranking do jogo (hoje só o esqueleto do scaffold) |
+| `src/app/core/data/players.registry.ts` | **A lista única de jogadores** e a aritmética de rating/ADR/KAST. Ranking, perfil, elenco e scoreboard leem daqui |
 | `src/app/shared/configs/assets.config.ts` | `teamLogo` / `eventLogo` resolvidos por `import.meta.url` |
 | `src/app/shared/configs/menu.config.ts` | `MENU_SCHEDULE` — abas, hoje locais; sob o contrato viram `manifest.tabs` |
 | `federation.config.mjs` | Exposes, pacotes compartilhados, `denseExternals`, `skip` |
@@ -230,6 +231,22 @@ largura: chaveamento e scoreboard não cabem numa camada, perfil cabe. Os modais
 **pilha** (`ShellStateService`), com só o topo renderizado — dois diálogos deixariam o `Esc`
 ambíguo — e botão de voltar; `Esc` fecha a camada inteira.
 
+`compare` (rota `compare`) abre **sempre com duas lines**: sem parâmetro, os dois recortes do
+time padrão; vindo de `Comparar lines`, a Line A é o time/split do perfil e a Line B é o outro
+recorte do mesmo time. Cada coluna tem seus dois seletores (Time e Ano / Split) e a URL
+**semeia** o estado em vez de governá-lo — cada troca de dropdown empurrando uma entrada no
+histórico do Host encheria o "voltar" de passos que ninguém quer desfazer.
+
+### Um jogador, uma lista
+
+`core/data/players.registry.ts` é a fonte única: Weekly Ranking, perfil, tira de elenco do
+time e scoreboard do Match Center derivam todos dela, e as fórmulas (`ratingFrom`, `adrFrom`,
+`kastFrom`, …) vivem lá. Antes cada tela tinha a sua — `aspas` aparecia com rating 1.31 no
+ranking e 1.21 no modal. **Não declare estatística de jogador em outro arquivo**:
+`players.fixture.ts` guarda só biografia (nome civil, país, idade, troféus, passagens
+anteriores), que é o que não dá para derivar. O ranking passa por `CatalogService.ranking()`,
+pela mesma fronteira de adapters que o resto.
+
 ### Navegação relativa — leia antes de escrever um `routerLink`
 
 `..` sobe **um** segmento e para no teto da rota atual. `['..','..','x']` não sobe dois
@@ -291,6 +308,13 @@ Formate data **sempre** por `shared/utils/format-date.ts`, que exige o fuso por 
 - Código novo: `ChangeDetectionStrategy.OnPush`.
 - Interfaces de domínio com prefixo `I` (`IMatch`, `ITeam`), seguindo o que já existe.
 - Comentário explica **porquê**, não o quê — veja `assets.config.ts` e `match.model.ts`.
+- **Não há reset global.** `styles.scss` só é carregado rodando sozinho, então nada de
+  `* { box-sizing: border-box }` chega ao bundle federado — e um `:host` não cascateia
+  `box-sizing` para o template de outro componente. Componente que soma `padding` com
+  `height`/`width` em porcentagem declara `box-sizing: border-box` no próprio SCSS. Foi o que
+  fazia o card de transferência nascer 30px mais alto que a linha do carrossel e ter o rodapé
+  cortado. Pelo mesmo motivo, o `:host` de um componente que vira item de grade ou de flex
+  precisa de `display: block` — o padrão é `inline`, e inline não entrega altura para medir.
 - Textos de UI em inglês; comentários, specs e docs em português.
 - Entrada desconhecida na URL **degrada**, não quebra: `filterMatches` cai em "todas" em vez
   de 404. Mantenha esse padrão.

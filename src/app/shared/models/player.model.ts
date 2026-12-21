@@ -111,6 +111,33 @@ export interface IPlayerDetail {
   career: readonly ICareerEntry[];
 }
 
+/**
+ * Funções, por agente.
+ *
+ * O agente mais jogado é o que as origens têm; a função sai dele — é a mesma
+ * dedução que um leitor faz ao ver "Jett" ao lado de um nome. Agente fora do
+ * mapa cai em "Flex", que é honesto: não sabemos.
+ */
+const ROLE_BY_AGENT: Record<string, string> = {
+  Jett: 'Duelista',
+  Raze: 'Duelista',
+  Neon: 'Duelista',
+  Omen: 'Controlador',
+  Viper: 'Controlador',
+  Astra: 'Controlador',
+  Killjoy: 'Sentinela',
+  Cypher: 'Sentinela',
+  Sage: 'Sentinela',
+  Sova: 'Iniciador',
+  Skye: 'Iniciador',
+  Breach: 'Iniciador',
+  Fade: 'Iniciador',
+};
+
+export function roleForAgent(agent: string): string {
+  return ROLE_BY_AGENT[agent] ?? 'Flex';
+}
+
 /** Partida em destaque no card Play Now. */
 export interface ILiveMatch {
   id: string;

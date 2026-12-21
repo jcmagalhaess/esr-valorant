@@ -1,83 +1,178 @@
 <section class="compare">
   <header class="compare__head">
-    <h1 class="compare__title">Comparar lines</h1>
+    <div>
+      <h1 class="compare__title">Comparar lines</h1>
+      <p class="compare__lead">
+        Dois recortes de elenco lado a lado. Troque o time ou o Ano / Split em
+        qualquer uma das colunas.
+      </p>
+    </div>
 
-    @if (needsSecond()) {
-      <label class="compare__picker">
-        <span class="compare__picker-label">Comparar com</span>
-        <!-- `<select>` nativo: são poucos itens e o controle nativo já traz
-             teclado, leitor de tela e o seletor de tela cheia do celular. -->
-        <select (change)="addSecond($any($event.target).value)">
-          <option value="">Escolha um time…</option>
-          @for (option of options; track option.id) {
-            <option [value]="option.id">{{ option.name }}</option>
-          }
-        </select>
-      </label>
-    }
+    <button type="button" class="compare__link" (click)="backToSchedule()">
+      Voltar para a agenda
+    </button>
   </header>
 
   @if (empty()) {
-    <p class="compare__empty">
-      Nenhuma line carregada. Abra o perfil de um time e use
-      <strong>Comparar lines</strong>.
-      <button type="button" class="compare__link" (click)="backToSchedule()">
-        Voltar para a agenda
-      </button>
-    </p>
+    <p class="compare__empty">Nenhum time disponível para comparar agora.</p>
   } @else {
+    <!-- As duas colunas são o mesmo bloco, e o `side` de cada uma é o que diz
+         a qual delas o seletor pertence. -->
     <div class="compare__grid">
-      @for (line of lines(); track line.team.id) {
+      @for (column of columns(); track column.side) {
         <article class="compare__line">
-          <header class="compare__line-head">
-            <button type="button" class="compare__team" (click)="openTeam(line.team.id)">
-              <val-avatar
-                variant="square"
-                [src]="teamLogo(line.team.logo)"
-                [label]="line.team.name" />
-              <span class="compare__team-name">{{ line.team.name }}</span>
-            </button>
-            <span class="compare__split">{{ line.split.label }}</span>
-          </header>
+          <p class="compare__badge">{{ column.name }}</p>
 
-          <dl class="compare__info">
-            <div><dt>World Rank</dt><dd>#{{ line.split.worldRank }}</dd></div>
-            <div><dt>Pico</dt><dd>#{{ line.split.peakRank }}</dd></div>
-            <div><dt>Win Rate</dt><dd>{{ line.split.winRate }}%</dd></div>
-            <div><dt>Idade média</dt><dd>{{ line.split.averageAge }}</dd></div>
-          </dl>
+          <div class="compare__pickers">
+            <label class="compare__picker">
+              <span class="compare__picker-label">Time</span>
+              <!-- `<select>` nativo: são poucos itens e o controle nativo já
+                   traz teclado, leitor de tela e o seletor de tela cheia do
+                   celular de graça. -->
+              <select
+                class="compare__select"
+                [attr.aria-label]="column.name + ': time'"
+                (change)="setTeam(column.side, $any($event.target).value)">
+                @for (option of options; track option.id) {
+                  <option [value]="option.id" [selected]="option.id === column.line?.team?.id">
+                    {{ option.name }}
+                  </option>
+                }
+              </select>
+            </label>
 
-          <h2 class="compare__sub">Elenco</h2>
-          <ul class="compare__roster">
-            @for (slot of line.split.roster; track slot.playerId) {
-              <li class="compare__slot">
-                <span class="compare__nick">{{ slot.nickname }}</span>
-                <span class="compare__role">{{ slot.role }}</span>
-                <span class="compare__rating">{{ slot.rating }}</span>
-              </li>
+            <label class="compare__picker">
+              <span class="compare__picker-label">Ano / Split</span>
+              <select
+                class="compare__select"
+                [attr.aria-label]="column.name + ': ano e split'"
+                (change)="setSplit(column.side, $any($event.target).value)">
+                @for (option of column.line?.team?.splits ?? []; track option.id) {
+                  <option [value]="option.id" [selected]="option.id === column.line?.split?.id">
+                    {{ option.label }}
+                  </option>
+                }
+              </select>
+            </label>
+          </div>
+
+          @if (column.line; as line) {
+            <header class="compare__line-head">
+              <button type="button" class="compare__team" (click)="openTeam(line.team.id)">
+                <val-avatar
+                  variant="square"
+                  [src]="teamLogo(line.team.logo)"
+                  [label]="line.team.name" />
+                <span class="compare__team-name">{{ line.team.name }}</span>
+              </button>
+              <span class="compare__split">{{ line.split.label }}</span>
+            </header>
+
+            <dl class="compare__info">
+              <div><dt>World Rank</dt><dd>#{{ line.split.worldRank }}</dd></div>
+              <div><dt>Pico</dt><dd>#{{ line.split.peakRank }}</dd></div>
+              <div><dt>Win Rate</dt><dd>{{ line.split.winRate }}%</dd></div>
+              <div><dt>Idade média</dt><dd>{{ line.split.averageAge }}</dd></div>
+            </dl>
+
+            <h2 class="compare__sub">Elenco</h2>
+
+            @if (line.split.roster.length > 0) {
+              <ul class="compare__roster">
+                <li class="compare__slot compare__slot--head" aria-hidden="true">
+                  <span></span>
+                  <span>Jogador</span>
+                  <span class="compare__slot-number">RAT</span>
+                  <span class="compare__slot-number">ACS</span>
+                </li>
+
+                @for (slot of line.split.roster; track slot.playerId) {
+                  <li class="compare__slot">
+                    <val-avatar [src]="agentAvatar(slot)" [label]="slot.nickname" />
+
+                    <span class="compare__identity">
+                      <span class="compare__nick">{{ slot.nickname }}</span>
+                      <span class="compare__role">{{ slot.role }} · {{ slot.agent }}</span>
+                    </span>
+
+                    <span class="compare__slot-number">{{ rating(slot) }}</span>
+                    <span class="compare__slot-number">{{ slot.acs }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="compare__empty">Elenco indisponível neste recorte.</p>
             }
-          </ul>
 
-          <h2 class="compare__sub">Mapas</h2>
-          <ul class="compare__maps">
-            @for (map of line.split.mapPool; track map.map) {
-              <li class="compare__map">
-                <span class="compare__map-name">{{ map.map }}</span>
-                <span
-                  class="compare__track"
-                  role="meter"
-                  [attr.aria-label]="map.map + ': ' + map.winRate + '% de vitórias'"
-                  [attr.aria-valuenow]="map.winRate"
-                  aria-valuemin="0"
-                  aria-valuemax="100">
-                  <span class="compare__fill" [style.width.%]="map.winRate"></span>
-                </span>
-                <span class="compare__map-value">{{ map.winRate }}%</span>
-              </li>
-            }
-          </ul>
+            <h2 class="compare__sub">Mapas</h2>
+            <ul class="compare__maps">
+              @for (map of line.split.mapPool; track map.map) {
+                <li class="compare__map">
+                  <span class="compare__map-name">{{ map.map }}</span>
+                  <span
+                    class="compare__track"
+                    role="meter"
+                    [attr.aria-label]="map.map + ': ' + map.winRate + '% de vitórias'"
+                    [attr.aria-valuenow]="map.winRate"
+                    aria-valuemin="0"
+                    aria-valuemax="100">
+                    <span class="compare__fill" [style.width.%]="map.winRate"></span>
+                  </span>
+                  <span class="compare__map-value">{{ map.winRate }}%</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="compare__empty">Escolha um time para esta coluna.</p>
+          }
         </article>
       }
     </div>
+
+    @if (bars().length > 0) {
+      <section class="compare__versus" aria-labelledby="compare-versus-title">
+        <h2 class="compare__sub" id="compare-versus-title">Comparativo</h2>
+
+        @for (bar of bars(); track bar.key) {
+          <div class="compare__metric">
+            <span
+              class="compare__metric-value"
+              [class.compare__metric-value--better]="bar.better === 'a'">
+              {{ bar.valueA }}
+            </span>
+
+            <!-- As duas barras crescem a partir do rótulo central: a mais
+                 longa é a melhor sem que ninguém precise ler o número. -->
+            <span
+              class="compare__metric-track compare__metric-track--a"
+              role="meter"
+              [attr.aria-label]="'Line A, ' + bar.label + ': ' + bar.valueA"
+              [attr.aria-valuenow]="bar.fillA"
+              aria-valuemin="0"
+              aria-valuemax="100">
+              <span class="compare__metric-fill" [style.width.%]="bar.fillA"></span>
+            </span>
+
+            <span class="compare__metric-label">{{ bar.label }}</span>
+
+            <span
+              class="compare__metric-track compare__metric-track--b"
+              role="meter"
+              [attr.aria-label]="'Line B, ' + bar.label + ': ' + bar.valueB"
+              [attr.aria-valuenow]="bar.fillB"
+              aria-valuemin="0"
+              aria-valuemax="100">
+              <span class="compare__metric-fill" [style.width.%]="bar.fillB"></span>
+            </span>
+
+            <span
+              class="compare__metric-value"
+              [class.compare__metric-value--better]="bar.better === 'b'">
+              {{ bar.valueB }}
+            </span>
+          </div>
+        }
+      </section>
+    }
   }
 </section>

@@ -13,6 +13,23 @@ describe('TransfersCarouselComponent', () => {
   const chips = () => Array.from(el.querySelectorAll<HTMLButtonElement>('.market__chip'));
   const cards = () => Array.from(el.querySelectorAll('app-transfer-card'));
   const arrows = () => Array.from(el.querySelectorAll<HTMLButtonElement>('.market__arrow'));
+  const track = () => el.querySelector<HTMLElement>('.market__track')!;
+
+  /**
+   * A captura de ponteiro é estubada porque o `pointerId` destes eventos não
+   * existe de verdade: `setPointerCapture` com um ponteiro inativo lança
+   * `NotFoundError` no Chrome, e o teste morreria no meio do arrasto.
+   */
+  const stubCapture = (element: HTMLElement) => {
+    let captured = false;
+
+    spyOn(element, 'setPointerCapture').and.callFake(() => { captured = true; });
+    spyOn(element, 'releasePointerCapture').and.callFake(() => { captured = false; });
+    spyOn(element, 'hasPointerCapture').and.callFake(() => captured);
+  };
+
+  const pointer = (type: string, clientX: number) =>
+    new PointerEvent(type, { pointerId: 1, clientX, isPrimary: true, button: 0, bubbles: true });
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -84,6 +101,82 @@ describe('TransfersCarouselComponent', () => {
 
     expect(spy).toHaveBeenCalled();
     expect(component.page()).toBe(1);
+  });
+
+  describe('arrasto', () => {
+    it('move o trilho com o ponteiro e pousa numa página inteira ao soltar', () => {
+      const el = track();
+
+      stubCapture(el);
+      const scrollTo = spyOn(el, 'scrollTo');
+
+      component.pages.set(3);
+
+      el.dispatchEvent(pointer('pointerdown', 400));
+      expect(component.dragging()).toBeTrue();
+
+      el.dispatchEvent(pointer('pointermove', 250));
+
+      // O arrasto mexe no `scrollLeft` de verdade: puxar para a esquerda
+      // avança o trilho, como pegar na tira de cards e empurrar.
+      expect(el.scrollLeft).toBeGreaterThan(0);
+
+      el.dispatchEvent(pointer('pointerup', 250));
+
+      expect(component.dragging()).toBeFalse();
+      // Parar onde a mão parou deixaria meio card à mostra; o pouso é em
+      // múltiplo de `clientWidth`, como nas setas.
+      expect(scrollTo).toHaveBeenCalled();
+      expect(scrollTo.calls.mostRecent().args[0]).toEqual(
+        jasmine.objectContaining({ left: component.page() * el.clientWidth })
+      );
+    });
+
+    it('engole o clique que vem depois do arrasto', () => {
+      // Soltar em cima de um card abriria o perfil de quem passou por baixo
+      // do dedo — o arrasto não é um clique.
+      const el = track();
+      const alvo = el.querySelector<HTMLButtonElement>('.transfer__player')!;
+
+      stubCapture(el);
+      spyOn(el, 'scrollTo');
+
+      el.dispatchEvent(pointer('pointerdown', 400));
+      el.dispatchEvent(pointer('pointermove', 250));
+      el.dispatchEvent(pointer('pointerup', 250));
+
+      alvo.click();
+
+      expect(shell.openProfile()).toBeNull();
+    });
+
+    it('deixa passar o clique quando o ponteiro não andou', () => {
+      const el = track();
+      const alvo = el.querySelector<HTMLButtonElement>('.transfer__player')!;
+
+      stubCapture(el);
+
+      el.dispatchEvent(pointer('pointerdown', 400));
+      el.dispatchEvent(pointer('pointerup', 400));
+
+      alvo.click();
+
+      expect(shell.openProfile()?.kind).toBe('player');
+    });
+
+    it('termina o arrasto quando o sistema toma o ponteiro', () => {
+      // `pointercancel` acontece com gesto do navegador ou chamada entrando;
+      // sem tratá-lo o trilho ficaria preso em "arrastando" para sempre.
+      const el = track();
+
+      stubCapture(el);
+      spyOn(el, 'scrollTo');
+
+      el.dispatchEvent(pointer('pointerdown', 400));
+      el.dispatchEvent(pointer('pointercancel', 400));
+
+      expect(component.dragging()).toBeFalse();
+    });
   });
 
   it('volta para a primeira página ao trocar de filtro', () => {

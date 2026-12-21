@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { WEEKLY_RANKING } from '../data/shell.fixture';
+import { CatalogService } from '../data/catalog.service';
 import { ShellStateService } from '../state/shell-state.service';
 import { WeeklyRankingComponent } from './weekly-ranking.component';
 
 describe('WeeklyRankingComponent', () => {
   let fixture: ComponentFixture<WeeklyRankingComponent>;
   let shell: ShellStateService;
+  let catalog: CatalogService;
   let el: HTMLElement;
 
   beforeEach(async () => {
@@ -15,6 +16,7 @@ describe('WeeklyRankingComponent', () => {
 
     fixture = TestBed.createComponent(WeeklyRankingComponent);
     shell = TestBed.inject(ShellStateService);
+    catalog = TestBed.inject(CatalogService);
     el = fixture.nativeElement;
     fixture.detectChanges();
   });
@@ -26,10 +28,35 @@ describe('WeeklyRankingComponent', () => {
 
   it('mostra rating e ACS do #1', () => {
     const hero = el.querySelector('.ranking__hero')?.textContent ?? '';
+    const [top] = catalog.ranking();
 
-    expect(hero).toContain('aspas');
-    expect(hero).toContain('1.31');
-    expect(hero).toContain('267');
+    expect(hero).toContain(top.nickname);
+    expect(hero).toContain(top.rating.toFixed(2));
+    expect(hero).toContain(`${ top.acs }`);
+  });
+
+  it('mostra o mesmo rating que o perfil do jogador abre', () => {
+    // A regressão que este teste guarda: ranking e perfil liam listas
+    // diferentes, e `aspas` aparecia com 1.31 aqui e 1.21 no modal. Clicar na
+    // linha e ver outro número é a tela se contradizendo na frente do leitor.
+    for (const player of catalog.ranking()) {
+      const detail = catalog.player(player.id);
+
+      expect(detail).withContext(`${ player.nickname } não abre perfil`).not.toBeNull();
+      expect(detail!.stats.rating).withContext(player.nickname).toBe(player.rating);
+      expect(detail!.nickname).toBe(player.nickname);
+      expect(detail!.agent).toBe(player.agent);
+    }
+  });
+
+  it('ordena do melhor rating para o pior, sem buraco no rank', () => {
+    const ranking = catalog.ranking();
+
+    expect(ranking.map((player) => player.rank)).toEqual([1, 2, 3, 4, 5]);
+
+    for (let index = 1; index < ranking.length; index += 1) {
+      expect(ranking[index - 1].rating).toBeGreaterThanOrEqual(ranking[index].rating);
+    }
   });
 
   it('formata rating sempre com duas casas, para a coluna não dançar', () => {
@@ -51,11 +78,13 @@ describe('WeeklyRankingComponent', () => {
 
     // Sobe o `id`, e não o objeto: o ranking conhece um recorte do jogador, e
     // mandar esse recorte faria o mesmo perfil abrir pela metade vindo daqui.
+    const ranking = catalog.ranking();
+
     buttons[0].click();
-    expect(shell.openProfile()).toEqual({ kind: 'player', id: 'aspas' });
+    expect(shell.openProfile()).toEqual({ kind: 'player', id: ranking[0].id });
 
     buttons[3].click();
-    expect(shell.openProfile()?.id).toBe(WEEKLY_RANKING[3].id);
+    expect(shell.openProfile()?.id).toBe(ranking[3].id);
   });
 
   it('cai nas iniciais quando o avatar do agente não carrega', () => {
@@ -68,7 +97,10 @@ describe('WeeklyRankingComponent', () => {
     img!.dispatchEvent(new Event('error'));
     fixture.detectChanges();
 
+    const initials = catalog.ranking()[0].nickname.slice(0, 2).toUpperCase();
+
     expect(el.querySelector('.ranking__hero img')).toBeNull();
-    expect(el.querySelector('.ranking__hero .ranking__initials')?.textContent?.trim()).toBe('AS');
+    expect(el.querySelector('.ranking__hero .ranking__initials')?.textContent?.trim())
+      .toBe(initials);
   });
 });

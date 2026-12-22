@@ -23,8 +23,28 @@ const LOCALE = 'en-GB';
  */
 const INVALID = '--';
 
+/** `2026-08-25`, sem hora. */
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Data sem hora é meia-noite **local**, e não UTC.
+ *
+ * Pela especificação, `new Date('2026-08-25')` é meia-noite em UTC, enquanto
+ * `new Date('2026-08-25T00:00')` é meia-noite local. A diferença não é teórica:
+ * com o relógio em `America/Fortaleza`, formatar `'2026-08-01'` sem esta
+ * normalização escreve **31 Jul** no card — um dia antes do que a origem disse.
+ *
+ * A regra mora aqui, e não em quem chama, porque esta é a porta única de
+ * formatação do remote: `eventStatus` tinha a mesma normalização do lado da
+ * **comparação**, e tê-la só de um lado fazia o período escrito no card
+ * discordar do badge de estado logo ao lado dele.
+ */
+export function normalizeIso(iso: string): string {
+  return DATE_ONLY.test(iso) ? `${ iso }T00:00` : iso;
+}
+
 function format(iso: string, timeZone: string, options: Intl.DateTimeFormatOptions): string {
-  const date = new Date(iso);
+  const date = new Date(normalizeIso(iso));
 
   if (Number.isNaN(date.getTime())) return INVALID;
 

@@ -14,6 +14,7 @@ import {
   EventStatusFilter,
   eventStatus,
   IEventSummary,
+  isKnownDate,
 } from '../../../../shared/models/event.model';
 import { formatDay } from '../../../../shared/utils/format-date';
 
@@ -169,10 +170,16 @@ export class EventsComponent {
    *
    * Torneio sem calendário publicado existe, e `formatDay('')` devolveria `--`:
    * escrever `-- – --` ocuparia a linha inteira para não dizer nada.
+   *
+   * O teste é `isKnownDate`, e não `=== ''`: data ilegível vinda da origem
+   * (`'em breve'`, `'2026-13-45'`) também devolve `--`, e checar só o vazio
+   * produzia exatamente o `-- – --` que este método existe para evitar — num
+   * card cujo badge, por `eventStatus`, já tinha concluído que não há
+   * calendário. Uma pergunta só, nos dois lugares.
    */
   private _period(event: IEventSummary, timezone: string): string {
-    const start = event.startDate === '' ? '' : formatDay(event.startDate, timezone);
-    const end = event.endDate === '' ? '' : formatDay(event.endDate, timezone);
+    const start = isKnownDate(event.startDate) ? formatDay(event.startDate, timezone) : '';
+    const end = isKnownDate(event.endDate) ? formatDay(event.endDate, timezone) : '';
 
     if (start === '' && end === '') return 'Data a confirmar';
     if (start === '') return end;

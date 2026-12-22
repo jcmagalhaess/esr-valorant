@@ -10,7 +10,7 @@
     [attr.aria-controls]="panelId()"
     (click)="toggle.emit()">
     <span class="match__head">
-      <span class="match__status" [class]="'match__status--' + match().status">
+      <span class="match__status" [class]="statusClass()">
         @if (isUpcoming()) {
           <span class="match__clock" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="11" height="11" focusable="false">
@@ -164,7 +164,12 @@
             {{ match().event.name }}
           </a>
 
-          <a class="match__cta" [routerLink]="matchCenterLink()">
+          <!-- `[relativeTo]` obrigatório: o card é montado pela agenda **e**
+               pela Live Play, em alturas diferentes da árvore de rotas. -->
+          <a
+            class="match__cta"
+            [routerLink]="matchCenterLink()"
+            [relativeTo]="remoteRoot">
             Abrir Match Center completo (Head-to-Head &amp; Veto)
           </a>
         </span>

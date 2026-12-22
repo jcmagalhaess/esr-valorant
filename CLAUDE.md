@@ -249,10 +249,15 @@ pessoa veio.
 
 **O estado de um torneio é derivado, nunca armazenado** (`eventStatus`, em `event.model.ts`):
 gravado na origem ele venceria sozinho — um torneio marcado "em breve" continuaria em breve
-durante a final. Duas armadilhas moram lá, com teste: `endDate` é um **dia**, então o dia
-inteiro conta; e `new Date('2026-08-25')` é meia-noite em **UTC** enquanto
-`new Date('2026-08-25T00:00')` é local, que é a forma que o resto do remote produz — misturar
-as duas fazia o card dizer "Finalizado" às 21h do dia anterior.
+durante a final. `endDate` é um **dia**, então o dia inteiro conta, com teste.
+
+**Data sem hora é meia-noite local, e a regra mora em `normalizeIso`**
+(`shared/utils/format-date.ts`). `new Date('2026-08-25')` é meia-noite em **UTC**;
+`new Date('2026-08-25T00:00')` é local, que é a forma que o resto do remote produz e que uma
+agenda de esport publica. A normalização nasceu só no lado da **comparação** (`eventStatus`)
+e faltava no da **exibição**: o card escrevia `31 Jul` para um torneio que começa em 01 Aug,
+ao lado de um badge que já lia a mesma string como 01 Aug. Uma regra, um lugar —
+`event.model.ts` importa de `format-date.ts`, e não tem cópia.
 
 As quatro telas de detalhe:
 
@@ -363,6 +368,22 @@ ranking e 1.21 no modal. **Não declare estatística de jogador em outro arquivo
 anteriores), que é o que não dá para derivar. O ranking passa por `CatalogService.ranking()`,
 pela mesma fronteira de adapters que o resto.
 
+### `obj[valorDaOrigem]` alcança o prototype — cinco vezes até agora
+
+`TABELA[valor] ?? padrão` **não** degrada quando `valor` é `constructor`, `toString` ou
+`__proto__`: a propriedade herdada volta como função, que é truthy, e escapa do `??`. Já
+mordeu `filterMatches`, `agentAvatar`, `teamShort`, `roleForAgent` e o rótulo de estado do
+`match-card` — esse último escrevia `function Object() { [native code] }` na pílula.
+
+A política é `Object.hasOwn` antes de indexar, ou `asOneOf` contra lista fechada. Vale para
+**todo** valor que vem do dado, e `constructor` passa por `asId` (é tudo minúscula), então o
+guard de forma não cobre isto.
+
+`IMatch` merece atenção extra: é o único tipo do remote que **não** passa por adapter — o
+`CatalogService.match()` usa a partida da agenda como base de propósito, para a grade e o
+Match Center não discordarem — e `MATCHES` vira resposta de API quando a agenda tiver
+endpoint.
+
 ### Navegação relativa — leia antes de escrever um `routerLink`
 
 `..` sobe **um** segmento e para no teto da rota atual. `['..','..','x']` não sobe dois
@@ -379,8 +400,19 @@ router.navigate(['schedule', 'match', id], { relativeTo: this._remoteRoot })
 ```
 
 `route.root` é **o errado**: federado, a raiz do `Router` é a do Host, e sair de lá navega
-para fora do jogo. `schedule.routes.spec.ts` resolve as URLs de verdade e guarda as duas
+para fora do jogo. `schedule.routes.spec.ts` resolve as URLs de verdade e guarda as
 armadilhas.
+
+**Componente montado em duas alturas da árvore não pode contar segmentos.** O
+`app-match-card` serve à agenda (`schedule/:filter`) e ao Live Play (`live`): o CTA dele era
+`['..','match',id]`, que fechava em `/schedule/match/:id` na primeira e em `/match/:id` — que
+não é rota — na segunda. Federado isso não é um link morto e pronto: a `NavigationError` sobe
+para o `ErrorHandler` do **Host** e dispara a rota de fallback dele.
+
+E o teste que cobria isso montava o card com `provideRouter([])` e afirmava
+`toContain('/match/')` — que casa com o endereço quebrado tão bem quanto com o certo. **Teste
+de rota sem tabela de rotas não testa rota**: resolva a URL contra `provideRouter(appRoutes)`,
+como o resto deste spec faz.
 
 **As duas emendas com o Host**, que concentram o que hoje é local e amanhã vem do contrato:
 

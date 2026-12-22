@@ -1,3 +1,4 @@
+import { normalizeIso } from '../utils/format-date';
 import { ITeamRef } from './team.model';
 
 export type BracketStatus = 'done' | 'live' | 'scheduled';
@@ -182,29 +183,34 @@ export const EVENT_STATUS_FILTER_LABELS: Record<EventStatusFilter, string> = {
 
 const DAY_MS = 24 * 60 * 60_000;
 
-/** `2026-08-25`, sem hora. */
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-
 /**
  * `''` e data que o `Date` não entende valem o mesmo: calendário desconhecido.
  *
- * O `T00:00` acrescentado à data sem hora **não é cosmético**. Pela
- * especificação, `new Date('2026-08-25')` é meia-noite em **UTC**, enquanto
- * `new Date('2026-08-25T00:00')` é meia-noite **local** — e é a segunda forma
- * que o resto do remote produz (`from()`, nos fixtures) e que uma agenda de
- * esport publica, porque o horário é o do fuso do evento.
- *
- * Misturadas, um torneio que termina em `2026-08-25` passaria a "Finalizado"
- * às 21h do dia 24 para quem lê de Fortaleza: três horas de final no ar com o
- * card dizendo que acabou. É o mesmo buraco que `format-date.ts` fecha do lado
- * da exibição, só que no lado da comparação.
+ * A normalização de data sem hora vem de `normalizeIso`, a mesma que
+ * `format-date.ts` aplica ao exibir — ver o porquê lá. Ter a regra nos dois
+ * lugares era o que fazia o período escrito no card discordar do badge de
+ * estado ao lado dele: um lia `2026-08-25` como meia-noite local, o outro como
+ * meia-noite UTC.
  */
 function instantOf(iso: string): number | null {
   if (iso === '') return null;
 
-  const time = new Date(DATE_ONLY.test(iso) ? `${ iso }T00:00` : iso).getTime();
+  const time = new Date(normalizeIso(iso)).getTime();
 
   return Number.isNaN(time) ? null : time;
+}
+
+/**
+ * Há calendário publicado nesta data?
+ *
+ * Existe para que o período escrito no card e o estado dele respondam à **mesma
+ * pergunta**. `eventStatus` já trata data ilegível como calendário ausente; sem
+ * este predicado, quem formata a data olhava só para `''` e uma data corrompida
+ * virava `-- – --` ocupando a linha inteira do card — ao lado de um badge que
+ * tinha acabado de decidir que não havia calendário nenhum.
+ */
+export function isKnownDate(iso: string): boolean {
+  return instantOf(iso) !== null;
 }
 
 /**

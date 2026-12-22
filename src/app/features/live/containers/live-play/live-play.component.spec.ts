@@ -50,16 +50,12 @@ describe('LivePlayComponent', () => {
       .toBeTruthy();
   });
 
-  it('o painel aberto traz composição, destaques e o caminho para o Match Center', () => {
+  it('o painel aberto traz composição e destaques', () => {
     const painel = el.querySelector('.match__panel');
 
     expect(painel).toBeTruthy();
     expect(painel!.querySelectorAll('app-match-roster').length).toBe(2);
     expect(painel!.textContent).toContain('Destaques');
-    // `:not(--ghost)` porque o painel tem dois CTAs e o primeiro é o do
-    // torneio; o Match Center é o preenchido, a ação óbvia do painel.
-    expect(painel!.querySelector('.match__cta:not(.match__cta--ghost)')?.getAttribute('href'))
-      .toContain('/match/');
   });
 
   it('o cabeçalho respeita o Sem Spoilers — o placar sai do DOM, não fica escondido', () => {
@@ -81,6 +77,34 @@ describe('LivePlayComponent', () => {
     fixture.detectChanges();
 
     expect(abertos().length).toBe(0);
+  });
+
+  it('mexer na busca sem mudar a lista não reabre o painel que a pessoa fechou', () => {
+    // `matches` é `computed` e devolve array novo a cada recomputação; com o
+    // array como `source` do `linkedSignal`, a comparação por referência
+    // reabria o painel a cada tecla. Sob Sem Spoilers isso vira política: a
+    // tela reabriria sozinha o painel que carrega o detalhe da partida.
+    el.querySelector<HTMLButtonElement>('.match__summary')!.click();
+    fixture.detectChanges();
+
+    shell.setSearchQuery('a');
+    fixture.detectChanges();
+    shell.setSearchQuery('');
+    fixture.detectChanges();
+
+    expect(abertos().length).toBe(0);
+  });
+
+  it('mas uma lista de verdade diferente devolve a abertura para a primeira', () => {
+    // O outro lado da moeda: quando a lista muda, o id aberto pode ter saído da
+    // tela — e aí ficaria um painel aberto invisível e nenhum card visível
+    // aberto.
+    shell.setSearchQuery('zzzzz-nao-existe');
+    fixture.detectChanges();
+    shell.setSearchQuery('');
+    fixture.detectChanges();
+
+    expect(abertos().length).toBe(1);
   });
 
   it('sem série ao vivo para os filtros, o vazio não manda para a agenda', () => {

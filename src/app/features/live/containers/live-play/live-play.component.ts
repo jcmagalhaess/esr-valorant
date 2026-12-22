@@ -8,6 +8,7 @@ import { MatchCardComponent } from '../../../schedule/components/match-card/matc
 import { MATCHES } from '../../../schedule/data/schedule.fixture';
 import { IMatch, visibleMatches } from '../../../schedule/models/match.model';
 
+
 /**
  * A aba Live Play: só as séries em andamento, a primeira já aberta.
  *
@@ -63,19 +64,31 @@ export class LivePlayComponent {
   );
 
   /**
+   * A **identidade** da lista, e não a lista.
+   *
+   * `matches` é um `computed` e devolve um array novo a cada recomputação; o
+   * `linkedSignal` compara a `source` por referência. Com o array como fonte,
+   * qualquer mexida na busca — inclusive uma que não altera o resultado,
+   * digitar e apagar — reabria sozinho o painel que a pessoa tinha fechado.
+   * Sob Sem Spoilers isso deixa de ser incômodo e vira política: a tela reabre,
+   * sem ação de ninguém, o painel que carrega o detalhe da partida.
+   *
+   * Os ids concatenados mudam quando a lista muda de verdade, e só então.
+   */
+  private readonly _identity = computed(() => this.matches().map((match) => match.id).join('|'));
+
+  /**
    * A primeira partida ao vivo já vem expandida.
    *
-   * `linkedSignal` e não `signal` + `effect`: a lista muda quando a busca ou a
-   * região mudam, e um signal comum manteria aberto o id de uma partida que
-   * acabou de sair da tela — um painel aberto invisível, e nenhum dos cards
-   * visíveis aberto. Aqui, toda vez que a lista muda, a abertura volta para a
-   * primeira da lista nova.
+   * `linkedSignal` e não `signal` + `effect`: quando a lista muda de verdade, o
+   * id aberto pode ter saído da tela — um painel aberto invisível, e nenhum dos
+   * cards visíveis aberto. Aqui a abertura volta para a primeira da lista nova.
    *
    * O retorno é `string | null` porque lista vazia não tem primeiro.
    */
-  protected readonly expandedId = linkedSignal<readonly IMatch[], string | null>({
-    source: this.matches,
-    computation: (matches) => matches[0]?.id ?? null,
+  protected readonly expandedId = linkedSignal<string, string | null>({
+    source: this._identity,
+    computation: (identity) => identity.split('|')[0] || null,
   });
 
   protected toggle(id: string): void {

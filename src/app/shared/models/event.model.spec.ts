@@ -3,6 +3,7 @@ import {
   IBracketMatch,
   IEventDetail,
   IStandingRow,
+  isKnownDate,
   isPickable,
   isValidPick,
   pickedChampion,
@@ -270,5 +271,34 @@ describe('event.model — estado do torneio', () => {
   it('datas invertidas na origem não anunciam um torneio futuro como ao vivo', () => {
     expect(eventStatus({ startDate: '2027-01-01', endDate: '2020-01-01' }, at('2026-08-10T12:00')))
       .toBe('finished');
+  });
+});
+
+describe('event.model — isKnownDate', () => {
+  const at = (iso: string): Date => new Date(iso);
+
+  it('reconhece as duas formas que o remote produz', () => {
+    expect(isKnownDate('2026-08-25')).toBeTrue();
+    expect(isKnownDate('2026-08-25T19:00')).toBeTrue();
+    expect(isKnownDate(new Date('2026-08-25T19:00').toISOString())).toBeTrue();
+  });
+
+  it('data ausente ou ilegível é calendário desconhecido', () => {
+    // O card escreve o período a partir disto. Checar só `=== ''` deixava uma
+    // data corrompida virar `-- – --` ocupando a linha inteira — ao lado de um
+    // badge que, por `eventStatus`, já tinha concluído que não há calendário.
+    for (const hostil of ['', 'em breve', '2026-13-45', 'Invalid Date', '<script>']) {
+      expect(isKnownDate(hostil)).withContext(`data ${ hostil }`).toBeFalse();
+    }
+  });
+
+  it('responde a mesma coisa que `eventStatus` sobre o mesmo calendário', () => {
+    // Uma pergunta só, nos dois lugares: é o que impede o período e o estado
+    // do mesmo card de discordarem sobre o torneio ter calendário.
+    for (const hostil of ['', 'em breve', '2026-13-45']) {
+      expect(eventStatus({ startDate: hostil, endDate: hostil }, at('2026-08-10T12:00')))
+        .withContext(`data ${ hostil }`)
+        .toBe('live');
+    }
   });
 });

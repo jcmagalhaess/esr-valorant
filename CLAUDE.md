@@ -50,7 +50,6 @@ colateral de outra tarefa.
 | `src/app/features/events/` | Eventos: grade de torneios com filtro por estado |
 | `src/app/features/statistics/` | Statistics: tabela de jogadores, ordenável por coluna |
 | `src/app/features/ranking/` | Ranking: Global Ranking de times, com variação e elenco clicável |
-| `src/app/core/primary-nav/` | **As abas do jogo** (`MENU_MAIN`). Sob o contrato viram `manifest.tabs` |
 | `src/app/core/region-filter/`, `src/app/core/spoiler-toggle/` | Os chips de região e o botão Sem Spoilers, num lugar só — quatro telas os usam |
 | `src/app/core/data/players.registry.ts` | **A lista única de jogadores** e a aritmética de rating/ADR/KAST. Ranking, perfil, elenco, scoreboard e Statistics leem daqui |
 | `src/app/shared/configs/assets.config.ts` | `teamLogo` / `eventLogo` resolvidos por `import.meta.url`; `agentAvatar` é o **fallback local** do serviço de assets |
@@ -225,16 +224,16 @@ Boa parte do que os agentes abaixo governam **ainda não existe**. As seções a
 contrato em construção, não o código de hoje.
 
 **Existe hoje:** layout em 2 colunas (sidebar com Play Now / Weekly Ranking / Tournaments /
-Leagues, **barra de abas do jogo** e barra de filtros), agenda com 4 abas por rota
+Leagues, e barra de filtros), agenda com 4 abas por rota
 (`all` / `live-now` / `upcoming` / `results`) numa **grade de dois cards por linha**, cada
 partida expandindo para a linha inteira com seletor de mapa, composição **por mapa** em
 retratos de agente e Destaques (K/D & ACS), carrossel de transferências, countdown,
-`AvatarComponent` com fallback, `assets.config.ts`, as **cinco telas da navegação
-principal** e as quatro telas de detalhe navegáveis entre si.
+`AvatarComponent` com fallback, `assets.config.ts`, as **cinco seções do jogo** e as quatro
+telas de detalhe navegáveis entre si.
 
-As cinco abas, em `MENU_MAIN`:
+As cinco seções, declaradas em `MENU_MAIN`:
 
-| Aba | Rota | O que é |
+| Seção | Rota | O que é |
 | --- | --- | --- |
 | Schedule | `schedule` | a agenda, com as 4 sub-abas por estado |
 | Live Play | `live` | só `status === 'live'`, a primeira já expandida; **reusa `app-match-card`** |
@@ -242,9 +241,20 @@ As cinco abas, em `MENU_MAIN`:
 | Statistics | `stats` | uma linha por jogador, ordenável por Rating 2.1 / ACS / K/D / ADR / KAST |
 | Ranking | `ranking` | Global Ranking de times: posição, variação, região, elenco e métricas |
 
-`event` é o mesmo segmento da lista e do detalhe (`event/:id`), de propósito: é o que mantém
-a aba Eventos marcada enquanto se navega dentro de um torneio, porque `routerLinkActive` sem
-`exact` casa o prefixo. Com `events` para a lista, abrir um torneio apagaria a aba de onde a
+**Quem troca de seção é o Host, e não este remote.** Houve um `val-primary-nav` desenhando
+essa lista como fileira de abas; ele saiu. As seções são publicadas pela barra superior do
+Host, e duas navegações idênticas na mesma tela deixavam ambíguo quem manda em `activeTab` —
+que, pelo contrato, é o Host (regra 4). `MENU_MAIN` fica porque é **ela** que vira
+`manifest.tabs` no dia do PR do contrato.
+
+Consequência prática: **rodando sozinho não há como alcançar `live`, `stats` e `ranking` por
+clique** — sem topbar do Host, só por URL. A sidebar liga para `event/:id` (um torneio), e
+não para `event` (a lista). Isso é esperado, e é a mesma razão de a tela aparecer sem rail
+nem sidebar em `npm start`.
+
+`event` é o mesmo segmento da lista e do detalhe (`event/:id`), de propósito: `event/:id`
+precisa ser filha do mesmo segmento para o Host marcar a seção enquanto se navega dentro de
+um torneio. Com `events` para a lista, abrir um torneio tiraria a marca da seção de onde a
 pessoa veio.
 
 **O estado de um torneio é derivado, nunca armazenado** (`eventStatus`, em `event.model.ts`):
@@ -445,10 +455,16 @@ Formate data **sempre** por `shared/utils/format-date.ts`, que exige o fuso por 
 
 **Violações conhecidas do contrato, já no código:**
 
-- `MENU_MAIN` e `MENU_SCHEDULE` declaram abas localmente, enquanto o contrato as quer em
-  `manifest.tabs` com `activeTab` possuída pelo Host (regra 4). `MENU_MAIN` é a lista que
-  vira `manifest.tabs` no dia do PR do contrato: `route` já tem a forma segura que
-  `isSafeRouteSegment` exige, e `label` cabe em `titleMaxLength`.
+- `MENU_MAIN` e `MENU_SCHEDULE` declaram as seções localmente, enquanto o contrato as quer em
+  `manifest.tabs` (regra 4). A parte de `activeTab` **já está resolvida**: quem navega entre
+  seções é o Host, desde que o `val-primary-nav` saiu. O que falta é publicar a lista —
+  `MENU_MAIN` já tem a forma exigida: `route` passa por `isSafeRouteSegment` e `label` cabe em
+  `titleMaxLength`.
+- **O `route` de `MENU_MAIN` é o caminho local, e não o `id` da seção no Host** (`live` vs.
+  `live-play`, `event` vs. `events`, `stats` vs. `statistics`). Enquanto divergirem, quem casa
+  os dois é o `remote-sections.config.ts` **do Host** — sem ele, metade das seções não acha
+  rota filha e o Host cai no `coming-soon` com este remote no ar. Alinhar `app.routes.ts` aos
+  ids do Host aposenta esse mapa, e é mudança que atravessa os dois repositórios.
 - **Texto de UI em dois idiomas.** As abas e os rótulos novos misturam inglês
   (`Schedule`, `Statistics`, `Ranking`) e português (`Eventos`, `Em andamento`, `Em breve`,
   `Finalizado`), seguindo o que o pedido nomeou e o que `match-card` já fazia

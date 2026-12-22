@@ -5,7 +5,6 @@ import { FilterBarComponent } from '../filter-bar/filter-bar.component';
 import { LeaguesComponent } from '../leagues/leagues.component';
 import { PlayNowComponent } from '../play-now/play-now.component';
 import { PlayerProfileComponent } from '../player-profile/player-profile.component';
-import { PrimaryNavComponent } from '../primary-nav/primary-nav.component';
 import { provideRemoteRootRoute } from './remote-root-route';
 import { ShellStateService } from '../state/shell-state.service';
 import { TeamProfileComponent } from '../team-profile/team-profile.component';
@@ -25,7 +24,6 @@ import { WeeklyRankingComponent } from '../weekly-ranking/weekly-ranking.compone
   standalone: true,
   imports: [
     RouterOutlet,
-    PrimaryNavComponent,
     PlayNowComponent,
     WeeklyRankingComponent,
     TournamentsComponent,

@@ -9,11 +9,10 @@
   </aside>
 
   <div class="shell__main">
-    <!-- Antes da barra de filtros: a aba escolhe **o que** a área principal
-         mostra, e o filtro recorta o que já está lá. Invertido, a busca
-         pareceria governar a navegação. -->
-    <val-primary-nav />
-
+    <!-- Sem fileira de abas própria: as seções são do Host, e ele já publica
+         as mesmas na barra superior. Duas navegações idênticas na mesma tela
+         deixam ambíguo quem manda em `activeTab` — que, pelo contrato, é o
+         Host. Aqui fica só o filtro, que recorta o que o outlet já mostra. -->
     <val-filter-bar />
 
     <div class="shell__outlet">

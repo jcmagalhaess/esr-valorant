@@ -48,7 +48,7 @@ colateral de outra tarefa.
 | `src/app/features/schedule/` | Agenda: container, abas, countdown, fixture, `match.model.ts` |
 | `src/app/features/ranking/` | Ranking do jogo (hoje só o esqueleto do scaffold) |
 | `src/app/core/data/players.registry.ts` | **A lista única de jogadores** e a aritmética de rating/ADR/KAST. Ranking, perfil, elenco e scoreboard leem daqui |
-| `src/app/shared/configs/assets.config.ts` | `teamLogo` / `eventLogo` resolvidos por `import.meta.url` |
+| `src/app/shared/configs/assets.config.ts` | `teamLogo` / `eventLogo` resolvidos por `import.meta.url`; `agentAvatar` aponta para a CDN oficial |
 | `src/app/shared/configs/menu.config.ts` | `MENU_SCHEDULE` — abas, hoje locais; sob o contrato viram `manifest.tabs` |
 | `federation.config.mjs` | Exposes, pacotes compartilhados, `denseExternals`, `skip` |
 | `vercel.json` | Build, output e o header `Access-Control-Allow-Origin` |
@@ -106,7 +106,7 @@ Fluxo: o Host dá `initFederation(manifest)` antes do bootstrap, resolve a rota 
 chama `loadRemoteModule('esr-valorant', './Valorant')`, recebe `{ routes }` e monta num
 outlet dentro do layout. Daí em diante este remote navega **relativo** ao mount point.
 
-Três coisas que só falham acopladas, e que por isso precisam ser testadas acopladas:
+Quatro coisas que só falham acopladas, e que por isso precisam ser testadas acopladas:
 
 1. **Rota absoluta.** `routerLink="/schedule/all"` funciona standalone e navega **para fora**
    do jogo dentro do Host. Toda rota interna é relativa — há spec guardando isso em
@@ -114,7 +114,12 @@ Três coisas que só falham acopladas, e que por isso precisam ser testadas acop
 2. **Asset relativo.** `assets/img/x.png` resolve contra a origem do **documento**, que
    federado é o Host — e volta 404. Por isso `assets.config.ts` deriva a base de
    `import.meta.url`. Leia o comentário lá antes de mexer.
-3. **CSS global.** O Host carrega Bootstrap globalmente. Classes como `.container` colidem;
+3. **CSP do Host.** Os retratos de agente vêm da CDN oficial
+   (`media.valorant-api.com`), e não de `public/`: são da Riot, mudam a cada agente novo e
+   pesam ~400KB cada. **O Host precisa liberar esse domínio em `img-src`** — standalone não
+   há CSP e tudo aparece, federado o navegador recusa em silêncio e a tela cai no fallback
+   de iniciais. Logo de time e de torneio continuam locais.
+4. **CSS global.** O Host carrega Bootstrap globalmente. Classes como `.container` colidem;
    use nomes prefixados pela feature.
 
 ## Contrato Host ↔ Remote

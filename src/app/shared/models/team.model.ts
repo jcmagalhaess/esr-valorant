@@ -50,7 +50,7 @@ export interface IRosterSlot {
   playerId: string;
   nickname: string;
   agent: string;
-  /** Arquivo em `assets/img/agents`, sem extensão. */
+  /** Chave do agente para `agentAvatar()` — o nome em minúsculas. */
   agentAvatar: string;
   /** Função no time: Duelista, Controlador, Sentinela, Iniciador, IGL. */
   role: string;

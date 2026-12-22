@@ -88,8 +88,9 @@ describe('WeeklyRankingComponent', () => {
   });
 
   it('cai nas iniciais quando o avatar do agente não carrega', () => {
-    // `assets/img/agents` ainda não existe, então este é o caminho normal
-    // hoje — e o slot precisa manter o tamanho para a lista não saltar.
+    // O retrato vem da CDN oficial: CSP do Host, rede fora do ar ou agente
+    // novo fora da tabela caem todos aqui — e o slot precisa manter o tamanho
+    // para a lista não saltar.
     const img = el.querySelector<HTMLImageElement>('.ranking__hero img');
 
     expect(img).toBeTruthy();

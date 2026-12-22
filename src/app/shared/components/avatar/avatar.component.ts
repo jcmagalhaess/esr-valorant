@@ -3,10 +3,11 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 /**
  * Imagem com fallback de iniciais.
  *
- * O fallback não é defensivo: `assets/img/agents` não existe ainda, e vários
- * logos de time também não — hoje ele é o caminho **normal**. Mesmo quando as
- * imagens chegarem, continua valendo: o slot mantém o tamanho, então a lista
- * não salta quando uma falha, e o nome segue legível.
+ * O fallback não é defensivo: metade dos logos de time não tem arquivo, e os
+ * retratos de agente vêm de uma CDN de fora — que a CSP do Host pode recusar,
+ * e que pode estar fora do ar. Mesmo com tudo carregando continua valendo: o
+ * slot mantém o tamanho, então a lista não salta quando uma falha, e o nome
+ * segue legível.
  *
  * O tamanho vem de fora, por `--val-avatar-size`, para o mesmo componente
  * servir ao retrato de 2rem da composição e ao logo de 3rem do card.
@@ -17,7 +18,15 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
   imports: [],
   template: `
     @if (!_failed() && src()) {
-      <img [src]="src()" [alt]="label()" (error)="onError()" />
+      <!-- \`lazy\`: os retratos de agente vêm da CDN e pesam ~400KB cada. Sem
+           isto, abrir a agenda baixaria os dez de cada partida da lista antes
+           de alguém expandir qualquer uma delas. -->
+      <img
+        [src]="src()"
+        [alt]="label()"
+        loading="lazy"
+        decoding="async"
+        (error)="onError()" />
     } @else {
       <span class="avatar__initials" aria-hidden="true">{{ initials() }}</span>
     }

@@ -47,8 +47,8 @@ const roster = (...entries: RosterEntry[]): IMatchPlayer[] =>
     id: nickname.toLowerCase(),
     nickname,
     agent,
-    // O nome do agente em minúsculas é o arquivo. Um agente com caractere fora
-    // de `[a-z0-9-]` é recusado por `agentAvatar` e cai nas iniciais, que é o
+    // O nome em minúsculas é a chave do retrato. Agente fora da tabela de
+    // `agentAvatar` devolve string vazia e cai nas iniciais, que é o
     // comportamento desejado — e não uma URL torta num `[src]`.
     agentAvatar: agent.toLowerCase(),
     kd,

@@ -270,10 +270,20 @@ Quatro regras que valem para qualquer mexida aqui:
    próxima tentativa por 24h.
 
 A API é pública e **sem chave** — nenhum segredo entra no bundle, que é leitura pública.
-`zod` entrou por isso e só por isso, e está fora do `singleton` estrito no
-`federation.config.mjs`: nenhum schema atravessa a fronteira, e `strictVersion` com uma
-versão diferente no Host derrubaria a tela. Custo medido: **459 KB** de chunk compartilhado
-em produção, contra ~0 das guardas à mão.
+
+Sobre o `zod`, três decisões que andam juntas e não devem ser desfeitas separadamente:
+
+1. **`zod/mini`**, e não `zod`. Mesma semântica de parse, forma funcional
+   (`z.nullable(x)` no lugar de `x.nullable()`) — é ela que deixa o bundler descartar o que
+   o schema não usa.
+2. **Fora do compartilhamento** (`skip`), com o subpath `zod/mini` listado por extenso:
+   `zod` sozinho não o cobre. Nenhum schema atravessa a fronteira, então não há identidade
+   a deduplicar; compartilhado com `strictVersion`, uma versão diferente no Host derrubaria
+   o remote em runtime.
+3. O item (2) é o que faz o (1) valer: **módulo compartilhado é empacotado inteiro, sem
+   tree-shaking**. Compartilhado, `zod/mini` saía com 432 KB — quase o mesmo do `zod`
+   completo (459 KB). Fora do compartilhamento, o build de produção caiu de **1986 KB para
+   1594 KB** no total.
 
 ### Composição é **por mapa**, e sai de um lugar só
 

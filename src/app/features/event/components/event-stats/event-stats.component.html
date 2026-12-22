@@ -8,15 +8,37 @@
 } @else {
   <div class="stats__scroll" tabindex="0" role="group" aria-label="Líderes do torneio">
     <table class="stats__table">
+      <caption class="u-sr-only">
+        Líderes do torneio. Clique no título de uma coluna para ordenar por ela.
+      </caption>
+
       <thead>
         <tr>
           <th scope="col" class="stats__pos">#</th>
-          <th scope="col">Jogador</th>
-          <th scope="col">Time</th>
-          <th scope="col" class="stats__num">Rating</th>
-          <th scope="col" class="stats__num">ACS</th>
-          <th scope="col" class="stats__num">K/D</th>
-          <th scope="col" class="stats__num">Séries</th>
+
+          <!-- O botão é o que torna o cabeçalho acionável pelo teclado: um
+               `<th>` com `(click)` não recebe foco e não responde a Enter.
+               O estado vai em `aria-sort`, porque a setinha ao lado do rótulo
+               não existe para quem ouve a tabela. -->
+          @for (column of columns; track column.key) {
+            <th
+              scope="col"
+              [class.stats__num]="column.numeric"
+              [attr.aria-sort]="ariaSort(column)">
+              <button
+                type="button"
+                class="stats__sort"
+                [class.stats__sort--active]="isSorted(column)"
+                (click)="sortBy(column)">
+                {{ column.label }}
+                <span class="stats__arrow" aria-hidden="true">
+                  @if (isSorted(column)) {
+                    {{ ariaSort(column) === 'ascending' ? '▲' : '▼' }}
+                  }
+                </span>
+              </button>
+            </th>
+          }
         </tr>
       </thead>
 

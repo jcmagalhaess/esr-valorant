@@ -237,6 +237,33 @@ describe('EventDetailComponent', () => {
   });
 
   describe('estatísticas', () => {
+    const header = (label: string) =>
+      Array.from(el().querySelectorAll<HTMLButtonElement>('.stats__sort'))
+        .find((button) => button.textContent?.trim().startsWith(label))!;
+
+    // A célula do jogador é `<th scope="row">`, então ela não entra na conta
+    // dos `<td>`: pos, time, rating, ACS, K/D e séries.
+    const CELLS = { pos: 0, team: 1, rating: 2, acs: 3, kd: 4, series: 5 };
+
+    const column = (cell: keyof typeof CELLS) =>
+      Array.from(el().querySelectorAll('.stats__row'))
+        .map((row) => row.querySelectorAll('td')[CELLS[cell]].textContent?.trim() ?? '');
+
+    /** Números de verdade: sem isto um índice errado compara `NaN` com `NaN` e passa. */
+    const numbers = (cell: keyof typeof CELLS) => {
+      const values = column(cell).map(Number);
+
+      expect(values.length).toBeGreaterThan(1);
+      expect(values.every(Number.isFinite)).withContext(`coluna ${ cell }`).toBeTrue();
+
+      return values;
+    };
+
+    const sortBy = (label: string) => {
+      header(label).click();
+      fixture.detectChanges();
+    };
+
     it('lista os líderes do torneio e abre o perfil do jogador', async () => {
       await build();
       openTab('Stats');
@@ -248,6 +275,69 @@ describe('EventDetailComponent', () => {
       el().querySelector<HTMLButtonElement>('.stats__player')!.click();
 
       expect(shell.openProfile()?.kind).toBe('player');
+    });
+
+    it('abre ordenada por rating, do melhor para o pior', async () => {
+      await build();
+      openTab('Stats');
+
+      const ratings = numbers('rating');
+
+      expect([...ratings].sort((a, b) => b - a)).toEqual(ratings);
+    });
+
+    it('ordena por ACS ao clicar na coluna, e inverte no segundo clique', async () => {
+      await build();
+      openTab('Stats');
+
+      sortBy('ACS');
+      const desc = numbers('acs');
+
+      expect([...desc].sort((a, b) => b - a)).toEqual(desc);
+
+      sortBy('ACS');
+      const asc = numbers('acs');
+
+      expect([...asc].sort((a, b) => a - b)).toEqual(asc);
+    });
+
+    it('começa coluna de texto em ordem alfabética', async () => {
+      // Número abre decrescente — ninguém abre um ranking para ver o pior —,
+      // texto abre crescente.
+      await build();
+      openTab('Stats');
+
+      sortBy('Jogador');
+
+      const nicks = Array.from(el().querySelectorAll('.stats__nickname'))
+        .map((cell) => cell.textContent?.trim() ?? '');
+
+      expect([...nicks].sort((a, b) => a.localeCompare(b))).toEqual(nicks);
+    });
+
+    it('renumera a coluna de posição conforme a ordem', async () => {
+      await build();
+      openTab('Stats');
+
+      sortBy('Séries');
+
+      expect(column('pos')).toEqual(column('pos').map((_, index) => `${ index + 1 }`));
+    });
+
+    it('anuncia a ordenação por aria-sort, e não só pela seta', async () => {
+      await build();
+      openTab('Stats');
+
+      const headers = () => Array.from(el().querySelectorAll('thead th'))
+        .map((cell) => cell.getAttribute('aria-sort'));
+
+      // Só a coluna ordenada tem estado; as outras ficam em `none` e o `#`,
+      // que não ordena, não tem o atributo.
+      expect(headers()).toEqual([null, 'none', 'none', 'descending', 'none', 'none', 'none']);
+
+      sortBy('K/D');
+
+      expect(headers()).toEqual([null, 'none', 'none', 'none', 'none', 'descending', 'none']);
     });
   });
 

@@ -61,11 +61,10 @@
       color: var(--val-text-muted);
     }
 
-    // A coluna numérica alinha à direita **com o botão junto**: sem isto o
-    // rótulo clicável ficaria à esquerda e os números à direita, na mesma
-    // coluna.
+    // O rótulo clicável acompanha o alinhamento da coluna: sem isto ele ficaria
+    // à esquerda e os números no centro, na mesma coluna.
     thead th.stats__num .stats__sort {
-      justify-content: flex-end;
+      justify-content: center;
       width: 100%;
     }
   }
@@ -185,9 +184,13 @@
     color: var(--val-text-muted);
   }
 
+  // Colunas de número centralizadas, cabeçalho junto. Elas têm largura fixa e
+  // `tabular-nums`, então rating, K/D e séries — que têm sempre o mesmo número
+  // de dígitos — continuam alinhados entre si; só o ACS, que vai de dois a três
+  // dígitos, fica meio dígito deslocado entre linhas.
   &__num {
     width: 4.5rem;
-    text-align: end;
+    text-align: center;
   }
 
   &__rating {

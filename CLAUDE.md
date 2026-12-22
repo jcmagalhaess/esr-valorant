@@ -351,6 +351,29 @@ Match Center por um link de cobertura (`position: absolute; inset: 0`) com os bo
 por cima. `<button>` dentro de `<a>` é HTML inválido — o navegador desfaz o aninhamento e um
 dos dois cliques para de funcionar.
 
+### Região é do **clube**; nacionalidade é da pessoa
+
+Os dois campos existem e não são intercambiáveis. `MatchRegion` (`americas`, `emea`,
+`pacific`, `cn`) descreve o **circuito em que o clube compete** — é o que os chips do shell
+recortam, e é legítimo filtrar por ele. `country` (`core/data/nationalities.ts`) descreve
+**de onde a pessoa é**.
+
+Confundi-los dava um dado que muda sozinho e muda errado: um brasileiro que assina com a
+FNATIC passa a competir em EMEA sem deixar de ser brasileiro, e uma coluna de "Região" na
+linha dele estava descrevendo o contrato de trabalho como se fosse a pessoa. Por isso:
+
+- **Nenhuma tela escreve região como fato do jogador.** A tabela de Statistics mostra `País`,
+  e o perfil também — "Região" saiu da lista de fatos, porque o clube já está no cabeçalho,
+  clicável.
+- `IRankedPlayer.region` continua existindo **só para o filtro**, e o comentário no tipo diz
+  isso. O `asOneOf(..., 'americas')` do adapter erra o balde de filtro no pior caso; ele não
+  escreve nada falso na tela, porque o campo não é exibido.
+- `nationalities.ts` é módulo próprio, e não parte de `players.fixture.ts`, por causa do grafo
+  de imports: `players.fixture` já importa `players.registry`, então a registry não pode
+  importar de volta. Como as duas precisam do país — a registry para a tabela, o fixture para
+  o perfil —, ele precisa de um terceiro lugar. Mesmo motivo de a região sair da partida, e
+  não do catálogo de times.
+
 ### Um jogador, uma lista
 
 `core/data/players.registry.ts` é a fonte única: Weekly Ranking, **tabela de Statistics**,

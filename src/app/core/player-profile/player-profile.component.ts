@@ -151,7 +151,10 @@ export class PlayerProfileComponent {
 
     const facts: IFact[] = [];
 
-    if (player.region !== '') facts.push({ label: 'Região', value: player.region });
+    // Sem "Região" aqui: região é do **clube**, e o clube já está no cabeçalho
+    // do perfil, clicável. Escrevê-la como fato da pessoa dizia que um
+    // brasileiro na FNATIC é "EMEA" — e mudava sozinho na primeira
+    // transferência, sem nada sobre ele ter mudado.
     if (player.country !== '') facts.push({ label: 'País', value: player.country });
     if (player.age > 0) facts.push({ label: 'Idade', value: `${ player.age } anos` });
     if (player.agent !== '') facts.push({ label: 'Agente', value: player.agent });

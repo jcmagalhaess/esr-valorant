@@ -13,7 +13,6 @@ import {
   nextSortState,
   sortFactor,
 } from '../../../../shared/utils/table-sort';
-import { REGION_LABELS } from '../../../schedule/models/match.model';
 
 /** Uma linha já resolvida: nada é formatado no template. */
 interface IStatRow {
@@ -25,7 +24,8 @@ interface IStatRow {
   teamName: string;
   teamShort: string;
   teamLogo: string;
-  regionLabel: string;
+  /** Nacionalidade, ou travessão quando a origem não sabe. */
+  country: string;
   rating: string;
   acs: string;
   kd: string;
@@ -33,12 +33,17 @@ interface IStatRow {
   kast: string;
 }
 
-type StatKey = 'nickname' | 'team' | 'region' | 'rating' | 'acs' | 'kd' | 'adr' | 'kast';
+type StatKey = 'nickname' | 'team' | 'country' | 'rating' | 'acs' | 'kd' | 'adr' | 'kast';
 
 const COLUMNS: readonly ISortColumn<StatKey>[] = [
   { key: 'nickname', label: 'Jogador', numeric: false },
   { key: 'team', label: 'Time', numeric: false },
-  { key: 'region', label: 'Região', numeric: false },
+  // **País, e não região.** Região é do clube: um brasileiro que assina com a
+  // FNATIC passaria a ser "EMEA" nesta coluna sem deixar de ser brasileiro, e
+  // o valor mudaria sozinho na primeira janela de transferências. O circuito
+  // continua sendo o filtro — ele é atributo do clube, e é assim que os chips
+  // do shell o tratam.
+  { key: 'country', label: 'País', numeric: false },
   // "Rating 2.1" por extenso: é a versão da fórmula, e escrever só "Rating"
   // deixaria a coluna ambígua ao lado de um HLTV 2.0 em qualquer outra aba.
   { key: 'rating', label: 'Rating 2.1', numeric: true },
@@ -151,7 +156,9 @@ export class StatisticsComponent {
         teamName: player.teamName,
         teamShort: player.team,
         teamLogo: teamLogo(player.teamLogo),
-        regionLabel: REGION_LABELS[player.region],
+        // Travessão, e não vazio: célula em branco numa tabela lê como erro de
+        // render, e o travessão diz "não sabemos" — que é o que é.
+        country: player.country === '' ? '—' : player.country,
         // Formatação aqui, e não no template: duas casas no rating e nenhuma no
         // ACS é decisão de leitura, e o template não escolhe casa decimal.
         rating: player.rating.toFixed(2),
@@ -206,8 +213,8 @@ export class StatisticsComponent {
         return b.nickname.localeCompare(a.nickname);
       case 'team':
         return b.teamName.localeCompare(a.teamName);
-      case 'region':
-        return b.region.localeCompare(a.region);
+      case 'country':
+        return b.country.localeCompare(a.country);
       case 'acs':
         return b.acs - a.acs;
       case 'kd':

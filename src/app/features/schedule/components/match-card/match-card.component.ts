@@ -22,6 +22,13 @@ import { IMatch } from '../../models/match.model';
 import { CountdownComponent } from '../countdown/countdown.component';
 import { MatchRosterComponent } from '../match-roster/match-roster.component';
 
+/** Rótulo por estado. Lista fechada: é ela que `Object.hasOwn` consulta. */
+const STATUS_LABELS: Record<string, string> = {
+  live: 'AO VIVO',
+  finished: 'FINAL',
+  upcoming: 'EM BREVE',
+};
+
 /** Um nome em destaque no mapa aberto. */
 export interface IHighlight {
   player: IMapPlayer;
@@ -71,10 +78,30 @@ export class MatchCardComponent {
    */
   public readonly showScore = computed(() => !this.isUpcoming() && !this.spoilerFree());
 
-  /** Rótulo do estado. "FINAL" não é spoiler; o placar é. */
-  public readonly statusLabel = computed(
-    () => ({ live: 'AO VIVO', finished: 'FINAL', upcoming: 'EM BREVE' })[this.match().status]
-  );
+  /**
+   * Rótulo do estado. "FINAL" não é spoiler; o placar é.
+   *
+   * `Object.hasOwn` antes de indexar, e não `[status] ?? ''`: `IMatch` é o
+   * único tipo do remote que **não** passa por adapter — `CatalogService.match()`
+   * usa a partida da agenda como base de propósito, para a grade e o Match
+   * Center não discordarem —, e `MATCHES` vira resposta de API no dia em que a
+   * agenda tiver endpoint. Um `status` fora da união devolve propriedade
+   * herdada, que é truthy e escapa do `??`: a pílula escrevia
+   * `function Object() { [native code] }`. Mesma política de `get()` e
+   * `agentAvatar()`, pelo mesmo motivo — o valor vem do dado.
+   */
+  public readonly statusLabel = computed(() => {
+    const status = this.match().status;
+
+    return Object.hasOwn(STATUS_LABELS, status) ? STATUS_LABELS[status] : '';
+  });
+
+  /** Classe da pílula. `''` fora da união, senão a classe carregaria o valor cru. */
+  public readonly statusClass = computed(() => {
+    const status = this.match().status;
+
+    return Object.hasOwn(STATUS_LABELS, status) ? `match__status--${ status }` : '';
+  });
 
   /** `LEV`, `SEN` — a sigla cabe na linha do placar; o nome inteiro, não. */
   public readonly shortA = computed(() => teamShort(this.match().team1));
@@ -160,10 +187,20 @@ export class MatchCardComponent {
   });
 
   /**
-   * Relativo, com `..` subindo de `schedule/:filter` para `schedule`. Absoluto
-   * funcionaria sozinho e navegaria para fora do jogo dentro do Host.
+   * O caminho inteiro a partir da **raiz do remote**, e não `['..','match',id]`.
+   *
+   * O `..` resolvia contra a rota de quem monta o card, e o card tem dois
+   * donos: sob `schedule/:filter` ele subia para `schedule` e fechava em
+   * `/schedule/match/:id`, que é rota; sob `live` ele subia para a raiz do
+   * remote e fechava em `/match/:id`, que não é rota nenhuma — o CTA principal
+   * da Live Play era um link morto.
+   *
+   * Federado isso é pior que um link quebrado: a `NavigationError` sobe para o
+   * `ErrorHandler` do **Host** e dispara a rota de fallback dele. Um card
+   * reusado em duas alturas da árvore não pode contar segmentos; por isso o
+   * destino sai de `REMOTE_ROOT_ROUTE`, como no resto das telas.
    */
-  public readonly matchCenterLink = computed(() => ['..', 'match', this.match().id]);
+  public readonly matchCenterLink = computed(() => ['schedule', 'match', this.match().id]);
 
   /**
    * O torneio não mora sob a agenda, então o caminho sai da **raiz do remote**.

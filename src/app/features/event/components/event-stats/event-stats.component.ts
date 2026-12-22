@@ -3,6 +3,13 @@ import { AvatarComponent } from '../../../../shared/components/avatar/avatar.com
 import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar/agent-avatar.component';
 import { teamLogo } from '../../../../shared/configs/assets.config';
 import { IEventLeader } from '../../../../shared/models/event.model';
+import {
+  ariaSortOf,
+  ISortColumn,
+  ISortState,
+  nextSortState,
+  sortFactor,
+} from '../../../../shared/utils/table-sort';
 
 interface ILeaderView {
   playerId: string;
@@ -21,14 +28,7 @@ interface ILeaderView {
 /** As colunas que aceitam ordenação. O `#` fica de fora: ele **é** a ordem. */
 export type StatsSortKey = 'nickname' | 'team' | 'rating' | 'acs' | 'kd' | 'series';
 
-export type SortDirection = 'asc' | 'desc';
-
-interface IStatsColumn {
-  key: StatsSortKey;
-  label: string;
-  /** Texto alinha à esquerda; número, à direita. */
-  numeric: boolean;
-}
+type IStatsColumn = ISortColumn<StatsSortKey>;
 
 const COLUMNS: readonly IStatsColumn[] = [
   { key: 'nickname', label: 'Jogador', numeric: false },
@@ -78,13 +78,23 @@ export class EventStatsComponent {
 
   protected readonly columns = COLUMNS;
 
-  protected readonly sortKey = signal<StatsSortKey>('rating');
-
-  protected readonly direction = signal<SortDirection>('desc');
+  /**
+   * Estado da ordenação em `table-sort`, como a tabela de Statistics.
+   *
+   * As duas eram escritas à parte — sentido inicial por tipo de coluna,
+   * inversão no segundo clique e `aria-sort`, tudo duplicado. É a duplicação
+   * que `table-sort.ts` existe para fechar: com a regra em dois lugares, uma
+   * delas ganha a inversão errada e ninguém nota, porque a seta continua
+   * aparecendo.
+   */
+  protected readonly sort = signal<ISortState<StatsSortKey>>({
+    key: 'rating',
+    direction: 'desc',
+  });
 
   protected readonly rows = computed<readonly ILeaderView[]>(() => {
-    const key = this.sortKey();
-    const factor = this.direction() === 'asc' ? -1 : 1;
+    const { key, direction } = this.sort();
+    const factor = sortFactor(direction);
 
     return [...this.leaders()]
       // Desempate fixo por rating e nick: sem ele, dois jogadores com o mesmo
@@ -110,39 +120,16 @@ export class EventStatsComponent {
       }));
   });
 
-  /**
-   * Clicar na coluna já ordenada inverte o sentido; clicar em outra começa
-   * pelo sentido **útil** dela.
-   *
-   * Número começa decrescente — ninguém abre um ranking para ver o pior — e
-   * texto começa crescente, que é a ordem alfabética que se espera de uma
-   * coluna de nomes.
-   */
   protected sortBy(column: IStatsColumn): void {
-    if (this.sortKey() === column.key) {
-      this.direction.update((current) => (current === 'desc' ? 'asc' : 'desc'));
-      return;
-    }
-
-    this.sortKey.set(column.key);
-    this.direction.set(column.numeric ? 'desc' : 'asc');
+    this.sort.update((state) => nextSortState(state, column));
   }
 
-  /**
-   * O estado da ordenação para leitor de tela.
-   *
-   * `aria-sort` no `<th>` é o que faz a coluna ser anunciada como "ordenada,
-   * decrescente" — a setinha ao lado do rótulo é invisível para quem ouve a
-   * tabela.
-   */
   protected ariaSort(column: IStatsColumn): 'ascending' | 'descending' | 'none' {
-    if (this.sortKey() !== column.key) return 'none';
-
-    return this.direction() === 'asc' ? 'ascending' : 'descending';
+    return ariaSortOf(this.sort(), column);
   }
 
   protected isSorted(column: IStatsColumn): boolean {
-    return this.sortKey() === column.key;
+    return this.sort().key === column.key;
   }
 
   /**

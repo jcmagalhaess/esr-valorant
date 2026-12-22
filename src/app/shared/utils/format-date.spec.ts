@@ -8,6 +8,26 @@ import { formatDateTime, formatDay, formatTime } from './format-date';
  */
 const ISO = '2026-12-22T02:30:00Z';
 
+describe('format-date — data sem hora é meia-noite local', () => {
+  // `new Date('2026-08-01')` é meia-noite em UTC pela especificação. Sem a
+  // normalização, formatar essa string em `America/Fortaleza` (UTC-3) escreve
+  // o **dia anterior** no card — e discorda do badge de estado, que já lia a
+  // mesma string como meia-noite local.
+  it('não volta um dia ao formatar data sem hora', () => {
+    expect(formatDay('2026-08-01', 'America/Fortaleza')).toBe('01 Aug');
+    expect(formatDay('2026-08-25', 'America/Fortaleza')).toBe('25 Aug');
+  });
+
+  it('data com hora continua sendo lida como sempre foi', () => {
+    expect(formatDay('2026-08-01T10:00', 'America/Fortaleza')).toBe('01 Aug');
+  });
+
+  it('data ilegível continua virando marcador, e não `Invalid Date`', () => {
+    expect(formatDay('em breve', 'America/Fortaleza')).toBe('--');
+    expect(formatDay('2026-13-45', 'America/Fortaleza')).toBe('--');
+  });
+});
+
 describe('format-date', () => {
   it('formata a hora no fuso pedido, e não no da máquina', () => {
     expect(formatTime(ISO, 'UTC')).toBe('02:30');

@@ -92,6 +92,55 @@ describe('rotas relativas das telas de detalhe', () => {
     });
   });
 
+  describe('o card de partida é montado em duas alturas da árvore', () => {
+    /**
+     * O mesmo card serve à agenda (`schedule/:filter`) e à Live Play (`live`),
+     * e por isso ele **não pode contar segmentos**.
+     *
+     * O CTA era `['..','match',id]`: sob a agenda o `..` subia para `schedule` e
+     * fechava certo, sob a Live Play subia para a raiz do remote e fechava em
+     * `/match/:id` — que não é rota. O link morria calado, e federado a
+     * `NavigationError` dispara a rota de fallback do **Host**.
+     *
+     * O teste anterior disto montava o componente com `provideRouter([])` e
+     * afirmava `toContain('/match/')`, que casa com o endereço quebrado tão bem
+     * quanto com o certo: um teste que não conseguia falhar. Aqui a URL é
+     * resolvida contra a tabela de rotas de verdade.
+     */
+    it('o CTA do Match Center resolve igual nas duas telas que montam o card', async () => {
+      const esperado = '/schedule/match/lev-sen-champions';
+      const comandos = ['schedule', 'match', 'lev-sen-champions'];
+
+      await harness.navigateByUrl('/schedule/live-now');
+      expect(resolve(comandos, remoteRoot())).toBe(esperado);
+
+      await harness.navigateByUrl('/live');
+      expect(resolve(comandos, remoteRoot())).toBe(esperado);
+    });
+
+    it('a expressão antiga resolvia diferente em cada uma — a prova do bug', async () => {
+      // Guarda de regressão: se alguém "simplificar" o CTA de volta para `..`
+      // por parecer mais idiomático, este teste explica por que não dá.
+      await harness.navigateByUrl('/schedule/live-now');
+      expect(resolve(['..', 'match', 'x'], deepest())).toBe('/schedule/match/x');
+
+      await harness.navigateByUrl('/live');
+      expect(resolve(['..', 'match', 'x'], deepest())).toBe('/match/x');
+    });
+
+    it('`/match/:id` não casa com rota alguma', async () => {
+      await harness.navigateByUrl('/live');
+
+      let erro: unknown = null;
+
+      await router.navigateByUrl('/match/lev-sen-champions').catch((falha: unknown) => {
+        erro = falha;
+      });
+
+      expect(erro).withContext('deveria recusar a URL').toBeTruthy();
+    });
+  });
+
   describe('a armadilha que o token existe para evitar', () => {
     it('dois `..` não sobem dois níveis — viram `..` literal na URL', async () => {
       // Guarda de regressão. Se alguém "simplificar" os links de volta para

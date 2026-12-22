@@ -34,15 +34,19 @@ const TEAM_SHORT: Record<string, string> = {
 
 /** Time fora da tabela cai nas iniciais das palavras, que erra bonito em vez de estourar. */
 export function teamShort(team: Pick<ITeamRef, 'id' | 'name'>): string {
-  return (
-    TEAM_SHORT[team.id] ??
-    team.name
-      .split(' ')
-      .map((word) => word.charAt(0))
-      .join('')
-      .slice(0, 4)
-      .toUpperCase()
-  );
+  // `Object.hasOwn`, e não indexar direto: `constructor` é tudo minúscula e
+  // passa por `asId`, então um id assim chega aqui vindo da API — e vem do
+  // prototype como função, que é truthy e escapa do `??`. A sigla da linha
+  // viraria `function Object() { [native code] }`. Mesma política de
+  // `agentAvatar()` e de `get()`, pelo mesmo motivo: o valor vem do dado.
+  if (Object.hasOwn(TEAM_SHORT, team.id)) return TEAM_SHORT[team.id];
+
+  return team.name
+    .split(' ')
+    .map((word) => word.charAt(0))
+    .join('')
+    .slice(0, 4)
+    .toUpperCase();
 }
 
 /** Jogador na roster strip, já com os números que a tira e a comparação usam. */

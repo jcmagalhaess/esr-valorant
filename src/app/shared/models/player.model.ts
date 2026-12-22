@@ -155,7 +155,11 @@ const ROLE_BY_AGENT: Record<string, string> = {
 };
 
 export function roleForAgent(agent: string): string {
-  return ROLE_BY_AGENT[agent] ?? 'Flex';
+  // `Object.hasOwn`, e não indexar direto: `agent` é texto livre da origem
+  // (`asString`, sem forma fechada), e `ROLE_BY_AGENT['constructor']` devolve
+  // uma função do prototype — truthy, então o `??` não a pega, e ela sairia
+  // escrita no lugar da função do jogador. Mesma política de `agentAvatar()`.
+  return Object.hasOwn(ROLE_BY_AGENT, agent) ? ROLE_BY_AGENT[agent] : 'Flex';
 }
 
 /**

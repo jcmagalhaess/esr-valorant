@@ -255,21 +255,34 @@ function byScore(
  * Time com um recorte só entra com `previousPosition: null`, que a seta lê como
  * "novo" — e não como "manteve", que afirmaria uma posição anterior que não
  * existe.
+ *
+ * A lista entra por parâmetro, com o catálogo como padrão, porque é a única
+ * entrada da função: sem isso não há como exercitar um time degenerado sem
+ * adulterar o fixture do resto da suíte.
  */
-export function teamRankingPayload(): unknown {
-  const entries = ALL_TEAM_DETAILS.map((team) => {
-    const current = team.splits[0];
-    const previous = team.splits[1];
+export function teamRankingPayload(teams: readonly ITeamDetail[] = ALL_TEAM_DETAILS): unknown {
+  const entries = teams
+    // O descarte vem **antes** do `map`, e não depois.
+    //
+    // `rankScore` lê `split.winRate` e `split.roster`: um time sem recorte
+    // publicado estourava dentro do `map`, antes de chegar ao filtro que o
+    // descartaria. O fixture sempre devolve dois splits, então nada aparecia —
+    // mas `splits` é `asArray` no adapter, e uma resposta sem recorte derrubava
+    // o ranking inteiro em vez de custar uma linha.
+    .filter((team) => team.splits.length > 0)
+    .map((team) => {
+      const current = team.splits[0];
+      const previous = team.splits[1];
 
-    return {
-      team,
-      current,
-      previous,
-      currentScore: { ...rankScore(current), name: team.name },
-      previousScore:
-        previous === undefined ? null : { ...rankScore(previous), name: team.name },
-    };
-  }).filter((entry) => entry.current !== undefined);
+      return {
+        team,
+        current,
+        previous,
+        currentScore: { ...rankScore(current), name: team.name },
+        previousScore:
+          previous === undefined ? null : { ...rankScore(previous), name: team.name },
+      };
+    });
 
   // A ordem anterior é calculada sobre **quem tinha recorte anterior**, e só
   // depois casada por id. Ordenar a lista inteira com os ausentes no fim daria

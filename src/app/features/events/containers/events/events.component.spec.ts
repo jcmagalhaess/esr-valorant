@@ -1,8 +1,10 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { CatalogService } from '../../../../core/data/catalog.service';
 import { ClockService } from '../../../../core/state/clock.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
+import { IEventSummary } from '../../../../shared/models/event.model';
 import { EventsComponent } from './events.component';
 
 /**
@@ -144,5 +146,77 @@ describe('EventsComponent', () => {
 
   it('não usa .container, que colidiria com o Bootstrap global do Host', () => {
     expect(el.querySelector('.container')).toBeNull();
+  });
+});
+
+/**
+ * A grade com a origem mandando calendário que não existe.
+ *
+ * TestBed próprio porque o catálogo precisa ser o dublê desde a construção do
+ * componente: `_events` é lido no inicializador do campo.
+ */
+describe('EventsComponent — calendário corrompido', () => {
+  const summary = (over: Partial<IEventSummary>): IEventSummary => ({
+    id: 'champions',
+    name: 'Champions',
+    logo: 'valorant-champions-2024',
+    region: 'Internacional',
+    startDate: '',
+    endDate: '',
+    prizePool: 'US$ 1.000.000',
+    location: 'Madri, Espanha',
+    teamCount: 8,
+    ...over,
+  });
+
+  async function build(events: IEventSummary[]): Promise<HTMLElement> {
+    await TestBed.configureTestingModule({
+      imports: [EventsComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ClockService, useValue: fixedClock(new Date('2026-08-10T12:00')) },
+        { provide: CatalogService, useValue: { events: () => events } },
+      ],
+    }).compileComponents();
+
+    TestBed.inject(ShellStateService).clearFilters();
+
+    const fixture = TestBed.createComponent(EventsComponent);
+
+    fixture.detectChanges();
+
+    return fixture.nativeElement;
+  }
+
+  it('data ilegível vira "Data a confirmar", e não `-- – --`', async () => {
+    // Checar só `startDate === ''` deixava `formatDay` devolver o marcador de
+    // data inválida, e o card escrevia `-- – --` na linha inteira — ao lado de
+    // um badge que, por `eventStatus`, já tinha concluído que não há
+    // calendário. As duas leituras passam pela mesma pergunta agora.
+    const el = await build([summary({ startDate: 'em breve', endDate: '2026-13-45' })]);
+    const periodo = el.querySelector('.events__period')?.textContent?.trim();
+
+    expect(periodo).toBe('Data a confirmar');
+    expect(el.textContent).not.toContain('--');
+  });
+
+  it('calendário ilegível não derruba o card nem o estado dele', async () => {
+    // Degrada, não some da lista: o torneio continua clicável e o badge cai em
+    // "Em andamento", que é o estado que não afirma nada.
+    const el = await build([summary({ startDate: 'ontem', endDate: 'nunca' })]);
+
+    expect(el.querySelectorAll('.events__card').length).toBe(1);
+    expect(el.querySelector('.events__badge')?.textContent?.trim()).toBe('Em andamento');
+  });
+
+  it('só uma ponta do calendário publicada escreve a ponta que existe', async () => {
+    // Data com hora, e não a forma `2026-08-01`: esta é a ponta boa de um bug
+    // conhecido e **ainda aberto** — `formatDay` lê data sem hora como
+    // meia-noite UTC, e num fuso negativo o card escreveria `31 Jul`. É o
+    // mesmo buraco que `instantOf` fecha do lado da comparação, e fechá-lo do
+    // lado da exibição é mexer em `format-date.ts`, que toda tela usa.
+    const el = await build([summary({ startDate: '2026-08-01T12:00', endDate: 'a definir' })]);
+
+    expect(el.querySelector('.events__period')?.textContent?.trim()).toBe('01 Aug');
   });
 });

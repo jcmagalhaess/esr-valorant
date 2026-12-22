@@ -425,7 +425,12 @@ const EVENT_INFO: Record<string, IEventInfo> = {
  * ao contrário, é derivada das próprias partidas da agenda.
  */
 const OTHERS: readonly IEventDetail[] = EVENTS.slice(1).map((event) => {
-  const info = EVENT_INFO[event.logo] as IEventInfo | undefined;
+  // `Object.hasOwn`, e não indexar com o guard `=== undefined`: propriedade
+  // herdada **não** é `undefined`, então `logo: 'constructor'` devolvia uma
+  // função do prototype, passava pelo guard e `from(info.start)` escrevia
+  // `NaN-NaN-NaNTNaN:NaN` no calendário. Mesma política de `get()` e de
+  // `agentAvatar()`, pelo mesmo motivo: o valor vem do dado.
+  const info = Object.hasOwn(EVENT_INFO, event.logo) ? EVENT_INFO[event.logo] : undefined;
 
   return {
     id: event.logo,

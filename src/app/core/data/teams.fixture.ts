@@ -7,6 +7,8 @@ import {
   ITeamDetail,
   ITeamRecentMatch,
   ITeamSplit,
+  lineAverages,
+  teamShort,
 } from '../../shared/models/team.model';
 import { ITrophy } from '../../shared/models/trophy.model';
 import { clamp } from '../../shared/utils/guards';
@@ -220,3 +222,76 @@ export function findTeamDetail(id: string): ITeamDetail | null {
 }
 
 export const ALL_TEAM_DETAILS: readonly ITeamDetail[] = [...BY_ID.values()];
+
+/**
+ * Ordem do Global Ranking: aproveitamento primeiro, rating médio do elenco
+ * desempatando.
+ *
+ * Os dois números são os que a linha mostra, e é de propósito — um ranking
+ * ordenado por uma métrica escondida é um ranking que parece fora de ordem.
+ * O rating vem de `lineAverages`, a mesma função que a tela de comparação usa,
+ * então a média da linha do ranking e a barra da comparação nunca divergem.
+ */
+function rankScore(split: ITeamSplit): { winRate: number; rating: number } {
+  return { winRate: split.winRate, rating: lineAverages(split).rating };
+}
+
+function byScore(
+  a: { winRate: number; rating: number; name: string },
+  b: { winRate: number; rating: number; name: string }
+): number {
+  return b.winRate - a.winRate || b.rating - a.rating || a.name.localeCompare(b.name);
+}
+
+/**
+ * A forma crua do Global Ranking, como um endpoint devolveria.
+ *
+ * **A variação sai do recorte anterior**, e não de um delta escrito à mão. É a
+ * única posição passada que existe: o fixture não tem histórico semanal. Quando
+ * a API entrar, `previousPosition` passa a ser o retrato da semana anterior e
+ * nada mais muda — a tela já desenha a seta a partir das duas posições, pela
+ * mesma `positionMove` do quadro de posições do torneio.
+ *
+ * Time com um recorte só entra com `previousPosition: null`, que a seta lê como
+ * "novo" — e não como "manteve", que afirmaria uma posição anterior que não
+ * existe.
+ */
+export function teamRankingPayload(): unknown {
+  const entries = ALL_TEAM_DETAILS.map((team) => {
+    const current = team.splits[0];
+    const previous = team.splits[1];
+
+    return {
+      team,
+      current,
+      previous,
+      currentScore: { ...rankScore(current), name: team.name },
+      previousScore:
+        previous === undefined ? null : { ...rankScore(previous), name: team.name },
+    };
+  }).filter((entry) => entry.current !== undefined);
+
+  // A ordem anterior é calculada sobre **quem tinha recorte anterior**, e só
+  // depois casada por id. Ordenar a lista inteira com os ausentes no fim daria
+  // a eles uma posição antiga inventada.
+  const previousOrder = new Map(
+    entries
+      .filter((entry) => entry.previousScore !== null)
+      .sort((a, b) => byScore(a.previousScore!, b.previousScore!))
+      .map((entry, index) => [entry.team.id, index + 1])
+  );
+
+  return entries
+    .sort((a, b) => byScore(a.currentScore, b.currentScore))
+    .map((entry, index) => ({
+      team: { id: entry.team.id, name: entry.team.name, logo: entry.team.logo },
+      short: teamShort(entry.team),
+      position: index + 1,
+      previousPosition: previousOrder.get(entry.team.id) ?? null,
+      region: entry.team.region,
+      winRate: entry.currentScore.winRate,
+      rating: entry.currentScore.rating,
+      splitId: entry.current.id,
+      roster: entry.current.roster,
+    }));
+}

@@ -1,4 +1,5 @@
 import {
+  eventStatus,
   IBracketMatch,
   IEventDetail,
   IStandingRow,
@@ -208,5 +209,66 @@ describe('event.model — quadro de posições', () => {
       expect(positionMove(standing({ position: 2, previousPosition: null })))
         .toEqual({ direction: 'new', amount: 0 });
     });
+
+    it('aceita qualquer linha com as duas posições, e não só o quadro do torneio', () => {
+      // O Global Ranking de times desenha a mesma seta a partir de outro tipo.
+      // Duplicar a conta lá é como a inversão entraria pela porta dos fundos.
+      expect(positionMove({ position: 3, previousPosition: 7 }))
+        .toEqual({ direction: 'up', amount: 4 });
+    });
+  });
+});
+
+describe('event.model — estado do torneio', () => {
+  const at = (iso: string): Date => new Date(iso);
+
+  it('antes da data de início o torneio é "em breve"', () => {
+    expect(eventStatus({ startDate: '2026-08-01', endDate: '2026-08-25' }, at('2026-07-31T23:00')))
+      .toBe('upcoming');
+  });
+
+  it('entre início e fim o torneio está em andamento', () => {
+    expect(eventStatus({ startDate: '2026-08-01', endDate: '2026-08-25' }, at('2026-08-10T12:00')))
+      .toBe('live');
+  });
+
+  it('o dia do encerramento ainda conta como em andamento', () => {
+    // `endDate` é um **dia**, não um instante: `2026-08-25` vira meia-noite, e
+    // comparar direto marcaria o torneio como encerrado durante a final.
+    expect(eventStatus({ startDate: '2026-08-01', endDate: '2026-08-25' }, at('2026-08-25T21:00')))
+      .toBe('live');
+  });
+
+  it('passado o último dia, finalizado', () => {
+    expect(eventStatus({ startDate: '2026-08-01', endDate: '2026-08-25' }, at('2026-08-27T09:00')))
+      .toBe('finished');
+  });
+
+  it('data sem hora é meia-noite **local**, e não UTC', () => {
+    // `new Date('2026-08-25')` é meia-noite em UTC pela especificação; o resto
+    // do remote produz hora local. Misturados, um torneio que termina no dia 25
+    // vira "Finalizado" às 21h do dia 24 para quem lê de Fortaleza — três horas
+    // de final no ar com o card dizendo que acabou.
+    expect(eventStatus({ startDate: '2026-08-01', endDate: '2026-08-25' }, at('2026-08-25T23:30')))
+      .toBe('live');
+    expect(eventStatus({ startDate: '2026-08-01', endDate: '2026-08-25' }, at('2026-08-26T00:30')))
+      .toBe('finished');
+  });
+
+  it('sem calendário publicado o torneio conta como em andamento', () => {
+    // É o único estado que não afirma nada: "finalizado" diria que acabou e
+    // "em breve" diria que não começou, e nenhum dos dois se sabe. Degrada, e
+    // não some da lista — mesma política do `:filter` desconhecido.
+    expect(eventStatus({ startDate: '', endDate: '' }, at('2026-08-10T12:00'))).toBe('live');
+  });
+
+  it('data que o `Date` não entende vale o mesmo que data ausente', () => {
+    expect(eventStatus({ startDate: 'ontem', endDate: 'nunca' }, at('2026-08-10T12:00')))
+      .toBe('live');
+  });
+
+  it('datas invertidas na origem não anunciam um torneio futuro como ao vivo', () => {
+    expect(eventStatus({ startDate: '2027-01-01', endDate: '2020-01-01' }, at('2026-08-10T12:00')))
+      .toBe('finished');
   });
 });

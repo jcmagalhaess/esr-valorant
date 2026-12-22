@@ -122,6 +122,35 @@ export interface ITeamDetail {
   splits: readonly ITeamSplit[];
 }
 
+/**
+ * Uma linha do Global Ranking de times.
+ *
+ * Tipo próprio, e não `ITeamDetail` recortado: o ranking lista todo mundo, e
+ * carregar troféus, map pool e dois recortes de elenco por time para escrever
+ * uma posição e duas métricas seria pagar o detalhe inteiro vezes o número de
+ * times. É a mesma razão de `IEventSummary` existir ao lado de `IEventDetail`.
+ *
+ * O elenco vem junto porque a linha o desenha **clicável** — é o atalho de
+ * Ranking → Jogador que a tela promete, e ele é do recorte atual, não de uma
+ * média histórica.
+ */
+export interface ITeamRankingRow {
+  team: ITeamRef;
+  /** `LEV`, `SEN` — o badge da linha. */
+  short: string;
+  position: number;
+  /** `null` quando não há recorte anterior: aí a variação é "novo", e não "manteve". */
+  previousPosition: number | null;
+  region: MatchRegion;
+  /** Percentual inteiro, do recorte atual. */
+  winRate: number;
+  /** Rating médio do elenco atual, duas casas. */
+  rating: number;
+  /** O recorte de onde saem elenco e números — é o split que o perfil abre. */
+  splitId: string;
+  roster: readonly IRosterSlot[];
+}
+
 /** O que a comparação de lines coloca lado a lado. */
 export interface ILineAverages {
   /** Do split, não do elenco: aproveitamento é do time. */

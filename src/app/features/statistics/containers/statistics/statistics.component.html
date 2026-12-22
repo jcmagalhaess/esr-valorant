@@ -1,0 +1,122 @@
+<section class="stats" aria-labelledby="stats-title">
+  <header class="stats__head">
+    <h2 class="stats__title" id="stats-title">
+      Statistics
+      <span class="stats__count" [attr.aria-label]="total() + ' jogadores nesta tabela'">
+        {{ total() }}
+      </span>
+    </h2>
+
+    <div class="stats__tools">
+      <val-region-filter label="Filtrar estatísticas por região" />
+    </div>
+  </header>
+
+  @if (rows().length === 0) {
+    <p class="stats__empty">
+      @if (filteredOut()) {
+        Nenhum jogador com os filtros atuais.
+        <span class="stats__empty-hint">
+          A busca procura por nick e por time; os chips acima recortam por região.
+        </span>
+      } @else {
+        Nenhuma estatística publicada ainda.
+        <span class="stats__empty-hint">
+          Os números aparecem quando a primeira partida terminar.
+        </span>
+      }
+    </p>
+  } @else {
+    <!-- Tabela de verdade, e não uma grade de `div`: são dados tabulares, e o
+         leitor de tela anuncia "coluna ACS, linha aspas" só se as células
+         forem células. `tabindex` no contêiner é o que torna o scroll
+         horizontal alcançável pelo teclado. -->
+    <div class="stats__scroll" tabindex="0" role="group" aria-label="Estatísticas por jogador">
+      <table class="stats__table">
+        <caption class="u-sr-only">
+          Estatísticas individuais. Clique no título de uma coluna para ordenar por ela.
+        </caption>
+
+        <thead>
+          <tr>
+            <th scope="col" class="stats__pos">#</th>
+
+            <!-- O botão é o que torna o cabeçalho acionável pelo teclado: um
+                 `<th>` com `(click)` não recebe foco e não responde a Enter.
+                 O estado vai em `aria-sort`, porque a setinha ao lado do
+                 rótulo não existe para quem ouve a tabela. -->
+            @for (column of columns; track column.key) {
+              <th
+                scope="col"
+                [class.stats__num]="column.numeric"
+                [attr.aria-sort]="ariaSort(column)">
+                <button
+                  type="button"
+                  class="stats__sort"
+                  [class.stats__sort--active]="isSorted(column)"
+                  (click)="sortBy(column)">
+                  {{ column.label }}
+                  <span class="stats__arrow" aria-hidden="true">
+                    @if (isSorted(column)) {
+                      {{ ariaSort(column) === 'ascending' ? '▲' : '▼' }}
+                    }
+                  </span>
+                </button>
+              </th>
+            }
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (row of rows(); track row.id) {
+            <tr class="stats__row">
+              <td class="stats__pos">{{ row.rank }}</td>
+
+              <th scope="row" class="stats__player-cell">
+                <button
+                  type="button"
+                  class="stats__player"
+                  [attr.aria-label]="'Abrir perfil de ' + row.nickname"
+                  (click)="openPlayer(row)">
+                  <val-agent-avatar [name]="row.agent" [label]="row.nickname" />
+                  <span class="stats__identity">
+                    <span class="stats__nickname">{{ row.nickname }}</span>
+                    <span class="stats__agent">{{ row.agent }}</span>
+                  </span>
+                </button>
+              </th>
+
+              <td class="stats__team-cell">
+                @if (row.teamId) {
+                  <button
+                    type="button"
+                    class="stats__team"
+                    [attr.aria-label]="'Abrir perfil de ' + row.teamName"
+                    (click)="openTeam(row)">
+                    <val-avatar variant="square" [src]="row.teamLogo" [label]="row.teamName" />
+                    <span class="stats__team-name">{{ row.teamShort }}</span>
+                  </button>
+                } @else {
+                  <!-- Sem id não há perfil para abrir: mostra o nome e não
+                       finge que é clicável. -->
+                  <span class="stats__team stats__team--static">
+                    <val-avatar variant="square" [src]="row.teamLogo" [label]="row.teamName" />
+                    <span class="stats__team-name">{{ row.teamShort }}</span>
+                  </span>
+                }
+              </td>
+
+              <td class="stats__region">{{ row.regionLabel }}</td>
+
+              <td class="stats__num stats__rating">{{ row.rating }}</td>
+              <td class="stats__num">{{ row.acs }}</td>
+              <td class="stats__num">{{ row.kd }}</td>
+              <td class="stats__num">{{ row.adr }}</td>
+              <td class="stats__num stats__kast">{{ row.kast }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

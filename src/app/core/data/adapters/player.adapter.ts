@@ -1,3 +1,4 @@
+import { MatchRegion, REGION_FILTERS } from '../../../features/schedule/models/match.model';
 import {
   ICareerEntry,
   IPlayerDetail,
@@ -10,9 +11,13 @@ import { toPercent, toRank, toTeamRef, toTrophies } from './common.adapter';
 
 const RESULTS = ['win', 'loss'] as const;
 
+/** `all` é filtro, não região de jogador — por isso sai da lista aceita aqui. */
+const REGIONS = REGION_FILTERS.filter((region): region is MatchRegion => region !== 'all');
+
 /** ACS e K/D não têm escala de barra, mas têm limite físico: acima disso é dado corrompido. */
 const MAX_ACS = 600;
 const MAX_KD = 10;
+const MAX_ADR = 400;
 
 /**
  * As seis estatísticas, cada uma presa à sua faixa fisicamente possível.
@@ -90,12 +95,21 @@ export function toRankedPlayer(value: unknown): IRankedPlayer | null {
     rank: toRank(get(value, 'rank')),
     nickname,
     team: asString(get(value, 'team'), '—'),
+    // Vazio é resposta válida: a tabela desenha o nome sem transformá-lo em
+    // botão, em vez de oferecer um clique que abriria um perfil inexistente.
+    teamId: asId(get(value, 'teamId')) ?? '',
+    teamName: asString(get(value, 'teamName'), asString(get(value, 'team'), '—')),
     teamLogo: asId(get(value, 'teamLogo')) ?? '',
+    // Região fora da lista fechada cai em `americas`, mesma política do perfil
+    // de time: um valor novo da API não pode sumir da tabela filtrada.
+    region: asOneOf(get(value, 'region'), REGIONS, 'americas'),
     agent: asString(get(value, 'agent'), '—'),
     agentAvatar: asId(get(value, 'agentAvatar')) ?? '',
     rating: clamp(asNumber(get(value, 'rating')), 0, 3),
     acs: clamp(Math.round(asNumber(get(value, 'acs'))), 0, MAX_ACS),
     kd: clamp(asNumber(get(value, 'kd')), 0, MAX_KD),
+    adr: clamp(Math.round(asNumber(get(value, 'adr'))), 0, MAX_ADR),
+    kast: toPercent(get(value, 'kast')),
     hs: toPercent(get(value, 'hs')),
   };
 }

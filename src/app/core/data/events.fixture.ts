@@ -347,8 +347,11 @@ const CHAMPIONS: IEventDetail = {
   location: 'Seul, Coreia do Sul',
   region: 'Internacional',
   format: 'Dupla eliminação · Bo3 (final Bo5)',
-  startDate: '2026-08-01',
-  endDate: '2026-08-25',
+  // Relativas a agora, como as partidas: data fixa de calendário vence sozinha,
+  // e o torneio que tem uma série **ao vivo** na agenda apareceria como
+  // "Finalizado" na grade de Eventos.
+  startDate: from(-30 * DAY),
+  endDate: from(2 * DAY),
   teams: [
     eventTeam(LEV, 1, null),
     eventTeam(SEN, 2, null),
@@ -365,32 +368,133 @@ const CHAMPIONS: IEventDetail = {
 };
 
 /**
+ * Cabeçalho dos demais torneios da agenda.
+ *
+ * Escrito à mão porque não há de onde derivar: premiação, sede e formato não
+ * estão nas partidas. A versão anterior deixava os quatro campos em `—` e as
+ * datas vazias, o que bastava enquanto o torneio só era alcançado por link —
+ * na grade de Eventos isso vira três cards sem nada escrito e um filtro por
+ * estado que não consegue classificar ninguém.
+ *
+ * As janelas são relativas a agora e **contêm** as partidas de cada evento na
+ * agenda: Ascension abre depois de amanhã e é o `Em breve` da grade; os outros
+ * dois estão em andamento.
+ */
+interface IEventInfo {
+  prizePool: string;
+  location: string;
+  region: string;
+  format: string;
+  /** Deslocamentos em relação a agora, em milissegundos. */
+  start: number;
+  end: number;
+}
+
+const EVENT_INFO: Record<string, IEventInfo> = {
+  'cbvl-premier-league': {
+    prizePool: 'R$ 500.000',
+    location: 'São Paulo, Brasil',
+    region: 'Americas',
+    format: 'Pontos corridos · Bo3',
+    start: -45 * DAY,
+    end: 10 * DAY,
+  },
+  'americas-ascension-2024': {
+    prizePool: 'US$ 150.000',
+    location: 'Los Angeles, EUA',
+    region: 'Americas',
+    format: 'Dupla eliminação · Bo3',
+    start: 1 * DAY,
+    end: 16 * DAY,
+  },
+  'game-changers-2024-brazil': {
+    prizePool: 'R$ 300.000',
+    location: 'Rio de Janeiro, Brasil',
+    region: 'Americas',
+    format: 'Grupos + playoffs · Bo3',
+    start: -5 * DAY,
+    end: 12 * DAY,
+  },
+};
+
+/**
  * Os outros eventos da agenda existem como torneio, mas sem chave.
  *
  * A aba Chaveamento sabe desenhar "sem chave publicada" — e esse é o estado
  * mais comum num torneio de fase de grupos, não uma exceção. A tabela desses,
  * ao contrário, é derivada das próprias partidas da agenda.
  */
-const OTHERS: readonly IEventDetail[] = EVENTS.slice(1).map((event) => ({
-  id: event.logo,
-  name: event.name,
-  logo: event.logo,
-  prizePool: '—',
-  location: '—',
-  region: '—',
-  format: '—',
-  startDate: '',
-  endDate: '',
-  teams: [...new Set(
-    matchesOf(event.logo).flatMap((match) => [match.team1.id, match.team2.id])
-  )].map((id, index) => eventTeam(ref(id), index + 1, null)),
-  bracket: [],
-  standings: derivedStandings(event.logo),
-  leaders: leadersOf(event.logo),
-}));
+const OTHERS: readonly IEventDetail[] = EVENTS.slice(1).map((event) => {
+  const info = EVENT_INFO[event.logo] as IEventInfo | undefined;
+
+  return {
+    id: event.logo,
+    name: event.name,
+    logo: event.logo,
+    prizePool: info?.prizePool ?? '—',
+    location: info?.location ?? '—',
+    region: info?.region ?? '—',
+    format: info?.format ?? '—',
+    // Sem entrada na tabela a data continua vazia, e `eventStatus` cai em "em
+    // andamento" — o único estado que não afirma nada sobre um calendário que
+    // não existe.
+    startDate: info === undefined ? '' : from(info.start),
+    endDate: info === undefined ? '' : from(info.end),
+    teams: [...new Set(
+      matchesOf(event.logo).flatMap((match) => [match.team1.id, match.team2.id])
+    )].map((id, index) => eventTeam(ref(id), index + 1, null)),
+    bracket: [],
+    standings: derivedStandings(event.logo),
+    leaders: leadersOf(event.logo),
+  };
+});
+
+/**
+ * Um torneio **encerrado**, fora da agenda.
+ *
+ * Existe para a grade de Eventos ter o terceiro estado de verdade. Todos os
+ * eventos de `EVENTS` têm partida ao vivo ou futura — são eles que alimentam a
+ * agenda —, então nenhum pode ser dado como finalizado sem contradizer a lista
+ * de partidas que o próprio torneio mostra na aba Matches.
+ *
+ * Sem partidas na agenda ele abre com a chave preenchida e sem líderes: é o
+ * estado de arquivo, e é o que as abas Stats e Standings já sabem desenhar.
+ * O logo é o do Champions de propósito — é a marca do circuito, e é o mesmo
+ * que a prateleira de troféus usa para `Masters Madrid`.
+ */
+const MADRID: IEventDetail = {
+  id: 'masters-madrid-2026',
+  name: 'Masters Madrid 2026',
+  logo: 'valorant-champions-2024',
+  prizePool: 'US$ 1.000.000',
+  location: 'Madri, Espanha',
+  region: 'Internacional',
+  format: 'Eliminação simples · Bo3 (final Bo5)',
+  startDate: from(-150 * DAY),
+  endDate: from(-140 * DAY),
+  teams: [
+    eventTeam(SEN, 1, 1),
+    eventTeam(FNC, 2, 2),
+    eventTeam(PRX, 3, 3),
+    eventTeam(DRX, 4, 3),
+  ],
+  bracket: [
+    round('madrid-semifinals', 'Semifinals', 'upper', [
+      bracketMatch({ id: 'md-s1', a: SEN, b: PRX, scoreA: 2, scoreB: 1, winner: SEN, at: -145 * DAY }),
+      bracketMatch({ id: 'md-s2', a: FNC, b: DRX, scoreA: 2, scoreB: 0, winner: FNC, at: -144 * DAY }),
+    ]),
+    round('madrid-final', 'Grand Final', 'final', [
+      bracketMatch({ id: 'md-f1', a: SEN, b: FNC, scoreA: 3, scoreB: 1, winner: SEN, at: -142 * DAY }),
+    ]),
+  ],
+  // Chave direta não tem fase de grupos para classificar, e a tabela já diz
+  // isso — escrever uma inventaria uma fase que o torneio não teve.
+  standings: [],
+  leaders: [],
+};
 
 const BY_ID = new Map<string, IEventDetail>(
-  [CHAMPIONS, ...OTHERS].map((event) => [event.id, event])
+  [CHAMPIONS, ...OTHERS, MADRID].map((event) => [event.id, event])
 );
 
 export function findEventDetail(id: string): IEventDetail | null {
@@ -412,5 +516,10 @@ export function eventsPayload(): unknown {
     region: event.region,
     startDate: event.startDate,
     endDate: event.endDate,
+    prizePool: event.prizePool,
+    location: event.location,
+    // O número, e não a lista: é o que a grade escreve, e é a diferença entre
+    // `GET /events` e um detalhe inteiro por card.
+    teamCount: event.teams.length,
   }));
 }

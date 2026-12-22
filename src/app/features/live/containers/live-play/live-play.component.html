@@ -1,0 +1,45 @@
+<section class="live" aria-labelledby="live-title">
+  <header class="live__head">
+    <h2 class="live__title" id="live-title">
+      <span class="live__pulse" aria-hidden="true"></span>
+      Live Play
+      <span class="live__count" [attr.aria-label]="matches().length + ' séries ao vivo'">
+        {{ matches().length }}
+      </span>
+    </h2>
+
+    <div class="live__tools">
+      <val-region-filter label="Filtrar séries ao vivo por região" />
+      <val-spoiler-toggle />
+    </div>
+  </header>
+
+  <div class="live__list">
+    @for (match of matches(); track match.id) {
+      <app-match-card
+        [match]="match"
+        [expanded]="expandedId() === match.id"
+        (toggle)="toggle(match.id)" />
+    } @empty {
+      <!-- Dois vazios diferentes: sem nada ao vivo, o convite é a agenda; com
+           os filtros tendo cortado tudo, mandar para a agenda responderia à
+           pergunta errada. -->
+      <div class="live__empty">
+        @if (filteredOut()) {
+          <p class="live__empty-title">Nenhuma série ao vivo com os filtros atuais.</p>
+          <p class="live__empty-hint">
+            Há partidas acontecendo agora em outra região ou fora da sua busca.
+          </p>
+        } @else {
+          <p class="live__empty-title">Nenhuma série ao vivo agora.</p>
+          <p class="live__empty-hint">
+            As próximas partidas, com contagem regressiva, estão na agenda.
+          </p>
+          <a class="live__empty-cta" [routerLink]="scheduleLink" [relativeTo]="remoteRoot">
+            Ver a agenda
+          </a>
+        }
+      </div>
+    }
+  </div>
+</section>

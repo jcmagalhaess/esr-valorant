@@ -1,0 +1,77 @@
+<section class="events" aria-labelledby="events-title">
+  <header class="events__head">
+    <h2 class="events__title" id="events-title">
+      Eventos
+      <span class="events__count" [attr.aria-label]="cards().length + ' torneios nesta lista'">
+        {{ cards().length }}
+      </span>
+    </h2>
+
+    <div class="events__filters" role="group" aria-label="Filtrar por estado do torneio">
+      @for (filter of filters; track filter) {
+        <button
+          type="button"
+          class="events__filter"
+          [class.events__filter--active]="isSelected(filter)"
+          [attr.aria-pressed]="isSelected(filter)"
+          (click)="select(filter)">
+          {{ filterLabels[filter] }}
+          <span class="events__filter-count">{{ counts()[filter] }}</span>
+        </button>
+      }
+    </div>
+  </header>
+
+  <div class="events__grid">
+    @for (card of cards(); track card.id) {
+      <!-- O card inteiro é um `<a>`: o destino é um só — o torneio —, e um
+           `<button>` com `router.navigate` perderia o "abrir em nova aba" e o
+           endereço na barra de estado. Não há botão aninhado aqui, que é o que
+           quebraria o HTML. -->
+      <a
+        class="events__card"
+        [class]="'events__card--' + card.status"
+        [routerLink]="card.link"
+        [relativeTo]="remoteRoot">
+        <span class="events__card-head">
+          <val-avatar variant="square" [src]="card.logo" [label]="card.name" />
+
+          <span class="events__identity">
+            <span class="events__name">{{ card.name }}</span>
+            <span class="events__period">{{ card.period }}</span>
+          </span>
+
+          <span class="events__badge" [class]="'events__badge--' + card.status">
+            @if (card.status === 'live') {
+              <span class="events__pulse" aria-hidden="true"></span>
+            }
+            {{ card.statusLabel }}
+          </span>
+        </span>
+
+        <span class="events__meta">
+          <span class="events__meta-item">{{ card.region }}</span>
+          <span class="events__meta-sep" aria-hidden="true">·</span>
+          <span class="events__meta-item">{{ card.location }}</span>
+          <span class="events__meta-sep" aria-hidden="true">·</span>
+          <span class="events__meta-item">{{ card.teams }}</span>
+        </span>
+
+        <!-- A premiação é o número que decide se o torneio importa: coluna
+             própria, `tabular-nums` herdado da raiz do remote. -->
+        <span class="events__prize">
+          <span class="events__prize-label">Premiação</span>
+          <span class="events__prize-value">{{ card.prizePool }}</span>
+        </span>
+      </a>
+    } @empty {
+      <p class="events__empty">
+        @if (filteredOut()) {
+          Nenhum torneio para esta busca.
+        } @else {
+          Nenhum torneio neste estado.
+        }
+      </p>
+    }
+  </div>
+</section>

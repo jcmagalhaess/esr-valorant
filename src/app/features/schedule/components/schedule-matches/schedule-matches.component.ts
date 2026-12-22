@@ -2,16 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { RegionFilterComponent } from '../../../../core/region-filter/region-filter.component';
+import { SpoilerToggleComponent } from '../../../../core/spoiler-toggle/spoiler-toggle.component';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { MENU_SCHEDULE } from '../../../../shared/configs/menu.config';
 import { IMenu } from '../../../../shared/interfaces/menu.interface';
 import { MATCHES } from '../../data/schedule.fixture';
-import {
-  REGION_FILTERS,
-  REGION_LABELS,
-  RegionFilter,
-  visibleMatches,
-} from '../../models/match.model';
+import { visibleMatches } from '../../models/match.model';
 
 /**
  * Grade de partidas: abas por estado, filtro por região, Sem Spoilers e a
@@ -24,7 +21,13 @@ import {
 @Component({
   selector: 'app-schedule-matches',
   standalone: true,
-  imports: [RouterLink, RouterOutlet, RouterLinkActive],
+  imports: [
+    RouterLink,
+    RouterOutlet,
+    RouterLinkActive,
+    RegionFilterComponent,
+    SpoilerToggleComponent,
+  ],
   templateUrl: './schedule-matches.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './schedule-matches.component.scss'
@@ -47,10 +50,8 @@ export class ScheduleMatchesComponent {
 
   public readonly navLinks: IMenu[] = MENU_SCHEDULE;
 
-  public readonly regions = REGION_FILTERS;
-  public readonly regionLabels = REGION_LABELS;
+  /** Lido para o contador; quem desenha e escreve os chips é `val-region-filter`. */
   public readonly region = this._shell.region;
-  public readonly spoilerFree = this._shell.spoilerFree;
 
   /**
    * Quantas partidas a aba atual mostra, com os filtros ligados.
@@ -67,15 +68,4 @@ export class ScheduleMatchesComponent {
     return visibleMatches(MATCHES, active, this.region(), this._shell.searchQuery()).length;
   });
 
-  public isRegion(region: RegionFilter): boolean {
-    return this.region() === region;
-  }
-
-  public selectRegion(region: string): void {
-    this._shell.setRegion(region);
-  }
-
-  public toggleSpoilers(): void {
-    this._shell.toggleSpoilerFree();
-  }
 }

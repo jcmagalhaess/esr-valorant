@@ -83,8 +83,14 @@ export interface IPositionMove {
  * Inverter isto é o erro clássico da coluna de variação, e ele passa
  * despercebido porque a seta continua aparecendo — só aponta para o lado
  * errado. Por isso a conta mora aqui, com teste, e não num `*ngIf` do template.
+ *
+ * Recebe só os dois campos de posição, e não a linha inteira: o Global Ranking
+ * de times desenha a mesma seta a partir de outro tipo, e duplicar a conta lá
+ * é exatamente como a inversão entraria pela porta dos fundos.
  */
-export function positionMove(row: IStandingRow): IPositionMove {
+export function positionMove(
+  row: Pick<IStandingRow, 'position' | 'previousPosition'>
+): IPositionMove {
   if (row.previousPosition === null) return { direction: 'new', amount: 0 };
 
   const delta = row.previousPosition - row.position;
@@ -132,6 +138,103 @@ export interface IEventSummary {
   region: string;
   startDate: string;
   endDate: string;
+  /** Já formatado com moeda — o símbolo e a casa dependem da origem, não da tela. */
+  prizePool: string;
+  location: string;
+  /**
+   * Quantas equipes, e não a lista delas.
+   *
+   * A grade de torneios escreve "8 equipes" e nada mais; carregar oito
+   * `ITeamRef` por card para contar o tamanho do array seria pagar o detalhe
+   * inteiro na lista — a mesma razão de este tipo não ser `IEventDetail`
+   * recortado.
+   */
+  teamCount: number;
+}
+
+/**
+ * Em que pé o torneio está. **Derivado do calendário, nunca armazenado.**
+ *
+ * Guardar o estado na origem o faria vencer sozinho: um torneio gravado como
+ * "em breve" continuaria em breve durante a final. Aqui ele sai das datas e do
+ * relógio único do remote (`ClockService.now()`, que amanhã é `state.now()` do
+ * Host) — a mesma hora que o countdown e os cards já usam.
+ */
+export const EVENT_STATUSES = ['live', 'upcoming', 'finished'] as const;
+
+export type EventStatus = (typeof EVENT_STATUSES)[number];
+
+export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
+  live: 'Em andamento',
+  upcoming: 'Em breve',
+  finished: 'Finalizado',
+};
+
+/** Valores do filtro da aba Eventos. `all` é filtro, e não estado de torneio. */
+export const EVENT_STATUS_FILTERS = ['all', 'live', 'upcoming', 'finished'] as const;
+
+export type EventStatusFilter = (typeof EVENT_STATUS_FILTERS)[number];
+
+export const EVENT_STATUS_FILTER_LABELS: Record<EventStatusFilter, string> = {
+  all: 'Todos',
+  ...EVENT_STATUS_LABELS,
+};
+
+const DAY_MS = 24 * 60 * 60_000;
+
+/** `2026-08-25`, sem hora. */
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * `''` e data que o `Date` não entende valem o mesmo: calendário desconhecido.
+ *
+ * O `T00:00` acrescentado à data sem hora **não é cosmético**. Pela
+ * especificação, `new Date('2026-08-25')` é meia-noite em **UTC**, enquanto
+ * `new Date('2026-08-25T00:00')` é meia-noite **local** — e é a segunda forma
+ * que o resto do remote produz (`from()`, nos fixtures) e que uma agenda de
+ * esport publica, porque o horário é o do fuso do evento.
+ *
+ * Misturadas, um torneio que termina em `2026-08-25` passaria a "Finalizado"
+ * às 21h do dia 24 para quem lê de Fortaleza: três horas de final no ar com o
+ * card dizendo que acabou. É o mesmo buraco que `format-date.ts` fecha do lado
+ * da exibição, só que no lado da comparação.
+ */
+function instantOf(iso: string): number | null {
+  if (iso === '') return null;
+
+  const time = new Date(DATE_ONLY.test(iso) ? `${ iso }T00:00` : iso).getTime();
+
+  return Number.isNaN(time) ? null : time;
+}
+
+/**
+ * O estado do torneio agora.
+ *
+ * Três decisões que não são óbvias:
+ *
+ * 1. **`endDate` é um dia, não um instante.** `2026-08-25` vira meia-noite do
+ *    dia 25, e comparar direto marcaria o torneio como encerrado durante a
+ *    final. Por isso o dia inteiro conta — daí o `+ DAY_MS`.
+ * 2. **Sem calendário publicado, o torneio está em andamento.** É o único
+ *    estado que não promete nada: "finalizado" afirmaria que acabou e "em
+ *    breve" afirmaria que não começou, e nenhum dos dois se sabe. Mesma
+ *    política do `:filter` desconhecido — degrada, não some da lista.
+ * 3. **Encerrado vence começado.** Datas invertidas na origem são dado
+ *    corrompido; entre as duas leituras possíveis, a que não anuncia um
+ *    torneio futuro como ao vivo é a menos errada.
+ */
+export function eventStatus(
+  period: Pick<IEventSummary, 'startDate' | 'endDate'>,
+  now: Date
+): EventStatus {
+  const start = instantOf(period.startDate);
+  const end = instantOf(period.endDate);
+  const instant = now.getTime();
+
+  if (end !== null && instant >= end + DAY_MS) return 'finished';
+  if (start !== null && instant < start) return 'upcoming';
+
+  return 'live';
 }
 
 export interface IEventDetail {

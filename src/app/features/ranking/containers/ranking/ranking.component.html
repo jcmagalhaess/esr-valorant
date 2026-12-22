@@ -1,1 +1,89 @@
-<p>ranking works!</p>
+<section class="ranking" aria-labelledby="ranking-title">
+  <header class="ranking__head">
+    <h2 class="ranking__title" id="ranking-title">
+      Global Ranking
+      <span class="ranking__count" [attr.aria-label]="total() + ' times neste ranking'">
+        {{ total() }}
+      </span>
+    </h2>
+
+    <div class="ranking__tools">
+      <val-region-filter label="Filtrar o ranking por região" />
+    </div>
+  </header>
+
+  <!-- Linhas limpas, e não uma tabela: cada linha tem uma tira de elenco de
+       cinco botões dentro, e cinco controles numa célula não são dado
+       tabular — o leitor de tela anunciaria "coluna Elenco" e despejaria
+       cinco nomes sem relação de coluna com nada. -->
+  <ul class="ranking__list">
+    @for (row of rows(); track row.teamId) {
+      <li class="ranking__row">
+        <span class="ranking__position">
+          <span class="ranking__rank">{{ row.positionLabel }}</span>
+          <span
+            class="ranking__move"
+            [class]="'ranking__move--' + row.move.direction"
+            [attr.aria-label]="row.moveText">
+            {{ row.moveLabel }}
+          </span>
+        </span>
+
+        <button
+          type="button"
+          class="ranking__team"
+          [attr.aria-label]="'Abrir perfil de ' + row.name"
+          (click)="openTeam(row)">
+          <val-avatar variant="square" [src]="row.logo" [label]="row.name" />
+
+          <span class="ranking__identity">
+            <span class="ranking__name">
+              <span class="ranking__short">{{ row.short }}</span>
+              {{ row.name }}
+            </span>
+            <span class="ranking__region">{{ row.regionLabel }}</span>
+          </span>
+        </button>
+
+        <!-- O elenco é a razão de a linha não ser só número: é daqui que se
+             chega ao jogador sem passar pelo perfil do time. -->
+        <ul class="ranking__roster" [attr.aria-label]="'Elenco atual de ' + row.name">
+          @for (chip of row.roster; track chip.playerId) {
+            <li>
+              <button
+                type="button"
+                class="ranking__chip"
+                [attr.aria-label]="'Abrir perfil de ' + chip.nickname + ', ' + chip.role"
+                (click)="openPlayer(chip)">
+                <val-agent-avatar [name]="chip.agent" [label]="chip.nickname" />
+                <span class="ranking__chip-name">{{ chip.nickname }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+
+        <span class="ranking__metrics">
+          <span class="ranking__metric">
+            <span class="ranking__metric-label">Win Rate</span>
+            <span class="ranking__metric-value">{{ row.winRate }}</span>
+          </span>
+
+          <span class="ranking__metric">
+            <span class="ranking__metric-label">Rating médio</span>
+            <span class="ranking__metric-value ranking__metric-value--rating">
+              {{ row.rating }}
+            </span>
+          </span>
+        </span>
+      </li>
+    } @empty {
+      <li class="ranking__empty">
+        @if (filteredOut()) {
+          Nenhum time com os filtros atuais.
+        } @else {
+          Nenhum time ranqueado ainda.
+        }
+      </li>
+    }
+  </ul>
+</section>

@@ -4,15 +4,15 @@ import { MATCHES } from '../../features/schedule/data/schedule.fixture';
 import { IMatchDetail } from '../../features/schedule/models/match-detail.model';
 import { IEventDetail, IEventSummary } from '../../shared/models/event.model';
 import { IPlayerDetail, IRankedPlayer } from '../../shared/models/player.model';
-import { ITeamDetail } from '../../shared/models/team.model';
+import { ITeamDetail, ITeamRankingRow } from '../../shared/models/team.model';
 import { toEventDetail, toEventSummaries } from './adapters/event.adapter';
 import { toMatchDetail } from './adapters/match-detail.adapter';
 import { toPlayerDetail, toRanking } from './adapters/player.adapter';
-import { toTeamDetail } from './adapters/team.adapter';
+import { toTeamDetail, toTeamRanking } from './adapters/team.adapter';
 import { eventsPayload, findEventDetail } from './events.fixture';
 import { findPlayerDetail } from './players.fixture';
 import { rankingPayload } from './players.registry';
-import { findTeamDetail } from './teams.fixture';
+import { findTeamDetail, teamRankingPayload } from './teams.fixture';
 
 /** O ranking semanal mostra um pódio e uma lista compacta: cinco bastam. */
 const RANKING_SIZE = 5;
@@ -52,6 +52,30 @@ export class CatalogService {
    */
   public ranking(limit: number = RANKING_SIZE): IRankedPlayer[] {
     return toRanking(rankingPayload(limit));
+  }
+
+  /**
+   * A tabela cheia da aba Statistics.
+   *
+   * Mesmo payload e mesmo adapter do Weekly Ranking, sem corte: é o que mantém
+   * o rating que a sidebar mostra, o que a tabela ordena e o que o modal do
+   * jogador abre como **o mesmo número**. Um método separado, e não
+   * `ranking(999)` espalhado pelos componentes, porque "a lista inteira" é uma
+   * pergunta de domínio e não um limite mágico digitado na tela.
+   */
+  public playerStats(): IRankedPlayer[] {
+    return toRanking(rankingPayload());
+  }
+
+  /**
+   * O Global Ranking de times.
+   *
+   * Deriva dos mesmos recortes que `team()` entrega ao perfil, então clicar num
+   * time do ranking abre um perfil cujo aproveitamento e cujo elenco batem com
+   * a linha que foi clicada.
+   */
+  public teamRanking(): ITeamRankingRow[] {
+    return toTeamRanking(teamRankingPayload());
   }
 
   public team(id: string): ITeamDetail | null {

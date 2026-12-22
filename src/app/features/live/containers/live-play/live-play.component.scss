@@ -1,0 +1,130 @@
+// Card próprio, como as outras telas: o outlet do layout é contêiner.
+:host {
+  display: block;
+  box-sizing: border-box;
+  border: 1px solid var(--val-border);
+  border-radius: var(--val-radius-lg);
+  background-color: var(--val-surface);
+
+  // **O indicador de AO VIVO desta tela é azul.**
+  //
+  // `--val-live` é token herdado, declarado no `:host` do layout; redefini-lo
+  // aqui repinta o pulso, a pílula de estado e a borda do card ao vivo de uma
+  // vez — sem tocar em `app-match-card`, que continua vermelho na agenda, onde
+  // o vermelho separa "ao vivo" de "em breve" numa grade que mistura os dois.
+  // Aqui tudo está ao vivo: o vermelho não distingue nada e só compete com o
+  // azul do produto.
+  //
+  // Para voltar ao vermelho em todo lugar, apague esta linha — a decisão mora
+  // neste ponto único, e não espalhada por classes de card.
+  --val-live: var(--val-accent);
+}
+
+.live {
+  display: block;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.875rem 0.875rem 0;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  &__pulse {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background-color: var(--val-accent);
+    animation: live-pulse 1.6s ease-in-out infinite;
+  }
+
+  &__count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.375rem;
+    padding: 0.0625rem 0.375rem;
+    border-radius: 999px;
+    background-color: var(--val-surface-2);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--val-text-muted);
+  }
+
+  &__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  // Uma série por linha, e não a grade de dois da agenda: aqui o card nasce
+  // **aberto**, e aberto ele já ocupa a linha inteira — duas colunas dariam uma
+  // coluna com o painel e outra com um buraco do mesmo tamanho.
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem 0.875rem 0.875rem;
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 2.5rem 1rem;
+    text-align: center;
+  }
+
+  &__empty-title {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+
+  &__empty-hint {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--val-text-muted);
+  }
+
+  &__empty-cta {
+    display: inline-block;
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--val-radius-sm);
+    background-color: var(--val-accent);
+    color: var(--val-accent-contrast);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover { background-color: var(--val-accent-strong); }
+
+    &:focus-visible {
+      outline: 2px solid var(--val-accent);
+      outline-offset: 2px;
+    }
+  }
+}
+
+@keyframes live-pulse {
+  0%,
+  100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live__pulse { animation: none; }
+}

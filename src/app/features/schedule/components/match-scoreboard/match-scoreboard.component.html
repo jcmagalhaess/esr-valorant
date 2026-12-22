@@ -22,7 +22,7 @@
         <tr class="scoreboard__row">
           <th scope="row" class="scoreboard__player-cell">
             <button type="button" class="scoreboard__player" (click)="openPlayer(row)">
-              <val-avatar [src]="agentAvatar(row)" [label]="row.agent" />
+              <val-agent-avatar [name]="row.agent" />
               <span class="scoreboard__identity">
                 <span class="scoreboard__nickname">{{ row.nickname }}</span>
                 <span class="scoreboard__agent">{{ row.agent }}</span>

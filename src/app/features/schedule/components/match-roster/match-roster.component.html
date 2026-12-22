@@ -14,7 +14,7 @@
             class="roster__player"
             [attr.aria-label]="'Abrir perfil de ' + player.nickname"
             (click)="openPlayer(player)">
-            <val-avatar variant="square" [src]="agentAvatar(player)" [label]="player.agent" />
+            <val-agent-avatar variant="square" [name]="player.agent" />
             <span class="roster__agent">{{ player.agent }}</span>
             <span class="roster__nickname">{{ player.nickname }}</span>
           </button>

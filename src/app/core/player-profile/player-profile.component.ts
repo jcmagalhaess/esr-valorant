@@ -9,12 +9,13 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { REMOTE_ROOT_ROUTE } from '../layout/remote-root-route';
+import { AgentAvatarComponent } from '../../shared/components/agent-avatar/agent-avatar.component';
 import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
 import { ModalShellComponent } from '../../shared/components/modal-shell/modal-shell.component';
 import { StatBarComponent } from '../../shared/components/stat-bar/stat-bar.component';
 import { ITabItem, TabNavComponent } from '../../shared/components/tab-nav/tab-nav.component';
 import { TrophyShelfComponent } from '../../shared/components/trophy-shelf/trophy-shelf.component';
-import { agentAvatar, teamLogo } from '../../shared/configs/assets.config';
+import { teamLogo } from '../../shared/configs/assets.config';
 import { ICareerEntry, IPlayerRecentMatch } from '../../shared/models/player.model';
 import { toStatBars } from '../../shared/models/stats.model';
 import { formatDay } from '../../shared/utils/format-date';
@@ -58,6 +59,7 @@ interface IFact {
   imports: [
     ModalShellComponent,
     AvatarComponent,
+    AgentAvatarComponent,
     TrophyShelfComponent,
     TabNavComponent,
     StatBarComponent,
@@ -116,12 +118,6 @@ export class PlayerProfileComponent {
     const player = this.player();
 
     return player === null ? 'Jogador não encontrado' : `Perfil de ${ player.nickname }`;
-  });
-
-  public readonly avatar = computed(() => {
-    const player = this.player();
-
-    return player === null ? '' : agentAvatar(player.agentAvatar);
   });
 
   /** Rating 2.1 do cabeçalho — o número que define o jogador de relance. */

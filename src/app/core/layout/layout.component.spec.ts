@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { VALORANT_FETCH } from '../data/valorant-assets.service';
 import { ShellStateService } from '../state/shell-state.service';
 import { LayoutComponent } from './layout.component';
 
@@ -11,7 +12,12 @@ describe('LayoutComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [LayoutComponent],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        // O layout dispara a carga dos assets oficiais. O stub mantém a suíte
+        // offline e determinística — e é o motivo de o `fetch` entrar por DI.
+        { provide: VALORANT_FETCH, useValue: () => Promise.reject(new Error('offline')) },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(LayoutComponent);

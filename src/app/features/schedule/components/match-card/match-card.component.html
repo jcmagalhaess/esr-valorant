@@ -127,8 +127,8 @@
                     class="match__highlight"
                     [attr.aria-label]="'Abrir perfil de ' + highlight.player.nickname"
                     (click)="openPlayer(highlight)">
-                    <val-avatar
-                      [src]="agentAvatar(highlight.player.agentAvatar)"
+                    <val-agent-avatar
+                      [name]="highlight.player.agent"
                       [label]="highlight.player.nickname" />
 
                     <span class="match__highlight-text">

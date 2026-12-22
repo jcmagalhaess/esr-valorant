@@ -51,11 +51,24 @@
   }
 
   &__map {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     overflow: hidden;
     font-weight: 700;
     color: var(--val-text);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  // Miniatura da arte oficial. Dimensão reservada: sem ela, a linha salta
+  // quando a imagem chega da CDN — e ela chega depois do primeiro quadro.
+  &__map-art {
+    width: 2.75rem;
+    height: 1.5rem;
+    flex-shrink: 0;
+    border-radius: var(--val-radius-sm);
+    object-fit: cover;
   }
 
   // Ban apagado inteiro — ação e mapa. O destaque fica com o que sobrou.

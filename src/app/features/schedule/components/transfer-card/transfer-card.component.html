@@ -5,7 +5,9 @@
   </header>
 
   <button type="button" class="transfer__player" (click)="openPlayer()">
-    <val-avatar [src]="avatar()" [label]="transfer().player.nickname" />
+    <val-agent-avatar
+      [name]="transfer().player.agent"
+      [label]="transfer().player.nickname" />
     <span class="transfer__player-text">
       <span class="transfer__nickname">{{ transfer().player.nickname }}</span>
       <!-- Função e agente, que são curtos e nunca quebram a linha. A nota da

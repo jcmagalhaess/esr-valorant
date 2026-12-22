@@ -8,13 +8,10 @@
     <button type="button" class="ranking__hero" (click)="open(top)">
       <span class="ranking__badge" aria-hidden="true">{{ top.rank }}</span>
 
-      <span class="ranking__avatar ranking__avatar--lg">
-        @if (avatar(top); as src) {
-          <img [src]="src" [alt]="top.agent" (error)="onAvatarError(top)" />
-        } @else {
-          <span class="ranking__initials" aria-hidden="true">{{ initials(top) }}</span>
-        }
-      </span>
+      <!-- O tamanho vem do `--val-avatar-size` da linha, e não de uma classe
+           aqui: o host do `val-agent-avatar` é `display: contents`, então ele
+           não tem caixa própria para estilizar. -->
+      <val-agent-avatar [name]="top.agent" [label]="top.nickname" />
 
       <span class="ranking__hero-info">
         <span class="ranking__hero-name">
@@ -45,13 +42,7 @@
         <button type="button" class="ranking__row" (click)="open(player)">
           <span class="ranking__rank">{{ player.rank }}</span>
 
-          <span class="ranking__avatar">
-            @if (avatar(player); as src) {
-              <img [src]="src" [alt]="player.agent" (error)="onAvatarError(player)" />
-            } @else {
-              <span class="ranking__initials" aria-hidden="true">{{ initials(player) }}</span>
-            }
-          </span>
+          <val-agent-avatar [name]="player.agent" [label]="player.nickname" />
 
           <span class="ranking__row-info">
             <span class="ranking__row-name">{{ player.nickname }}</span>

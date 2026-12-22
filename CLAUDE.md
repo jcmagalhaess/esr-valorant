@@ -48,7 +48,8 @@ colateral de outra tarefa.
 | `src/app/features/schedule/` | Agenda: container, abas, countdown, fixture, `match.model.ts` |
 | `src/app/features/ranking/` | Ranking do jogo (hoje só o esqueleto do scaffold) |
 | `src/app/core/data/players.registry.ts` | **A lista única de jogadores** e a aritmética de rating/ADR/KAST. Ranking, perfil, elenco e scoreboard leem daqui |
-| `src/app/shared/configs/assets.config.ts` | `teamLogo` / `eventLogo` resolvidos por `import.meta.url`; `agentAvatar` aponta para a CDN oficial |
+| `src/app/shared/configs/assets.config.ts` | `teamLogo` / `eventLogo` resolvidos por `import.meta.url`; `agentAvatar` é o **fallback local** do serviço de assets |
+| `src/app/core/data/valorant-assets.service.ts` | Agentes, mapas e tiers da `valorant-api.com`: cache de 24h, timeout de 5s e fallback |
 | `src/app/shared/configs/menu.config.ts` | `MENU_SCHEDULE` — abas, hoje locais; sob o contrato viram `manifest.tabs` |
 | `federation.config.mjs` | Exposes, pacotes compartilhados, `denseExternals`, `skip` |
 | `vercel.json` | Build, output e o header `Access-Control-Allow-Origin` |
@@ -244,6 +245,36 @@ recorte do mesmo time. Cada coluna tem seus dois seletores (Time e Ano / Split) 
 **semeia** o estado em vez de governá-lo — cada troca de dropdown empurrando uma entrada no
 histórico do Host encheria o "voltar" de passos que ninguém quer desfazer.
 
+### Assets oficiais: `ValorantAssetsService`
+
+Retrato de agente, arte de mapa e tiers competitivos vêm da `valorant-api.com` em runtime
+(`core/data/valorant-assets.service.ts`). **Nenhuma URL de imagem é montada em componente.**
+Quem precisa de um retrato usa `<val-agent-avatar [name]="agent" />`; quem precisa de um
+mapa chama `getMapIcon(nome)`.
+
+Três camadas, nesta ordem: cache no `localStorage` (24h, lido no construtor, serve o
+primeiro quadro), rede (`fetch` com `AbortController` de 5s) e a tabela local de
+`assets.config.ts`. Nenhuma pode derrubar a tela — o pior caso visível é o avatar virar
+iniciais.
+
+Quatro regras que valem para qualquer mexida aqui:
+
+1. **Só `https://media.valorant-api.com`.** `isOfficialMedia` compara `new URL().origin`, e
+   não `startsWith`: o prefixo aceita `https://media.valorant-api.com@evil.com/x.png`, que o
+   navegador resolve para `evil.com`.
+2. **O cache é revalidado na leitura.** Federado, o `localStorage` é o do Host e aceita
+   escrita de qualquer script da página.
+3. **Item inválido some; a resposta continua.** Um agente novo com `displayIcon` nulo não
+   pode apagar os outros vinte e nove.
+4. **Falhou tudo? Não grava cache.** Carimbar `savedAt` novo num conteúdo velho adiaria a
+   próxima tentativa por 24h.
+
+A API é pública e **sem chave** — nenhum segredo entra no bundle, que é leitura pública.
+`zod` entrou por isso e só por isso, e está fora do `singleton` estrito no
+`federation.config.mjs`: nenhum schema atravessa a fronteira, e `strictVersion` com uma
+versão diferente no Host derrubaria a tela. Custo medido: **459 KB** de chunk compartilhado
+em produção, contra ~0 das guardas à mão.
+
 ### Composição é **por mapa**, e sai de um lugar só
 
 `features/schedule/data/maps.fixture.ts` é a única derivação de veto, placar por mapa e
@@ -327,13 +358,10 @@ Formate data **sempre** por `shared/utils/format-date.ts`, que exige o fuso por 
   `ESR_HOST_CONTEXT`. **Hoje o Host recusaria este remote.** O pacote existe e está em
   `1.0.0` no repo do Host, mas é consumido lá por npm workspace — daqui falta publicá-lo
   (GitHub Packages) ou empacotá-lo; ver "Consumindo o contrato" abaixo.
-- Camada de API: não há `provideHttpClient` nem cache. **Os DTOs e os adapters existem** —
-  `core/data/adapters/` valida `unknown` e nunca lança, e `CatalogService` é a emenda:
-  quando o endpoint chegar, muda o miolo dos quatro métodos dele e nenhum componente é
-  tocado. A validação é escrita à mão (`shared/utils/guards.ts`), sem Zod: um pacote novo
-  num remote federado entra em `dependencies`, é avaliado pelo `fromPackageJson` e vira mais
-  um módulo compartilhado cuja versão tem que casar com a do Host. Se a camada de API
-  crescer, a decisão se reabre — em PR próprio.
+- API **de dados** de esports: partidas, times e jogadores continuam vindo de fixture.
+  `core/data/adapters/` valida `unknown` à mão (`shared/utils/guards.ts`) e nunca lança, e
+  `CatalogService` é a emenda: quando o endpoint chegar, muda o miolo dos métodos dele e
+  nenhum componente é tocado. **Assets oficiais, esses, já vêm de rede** — ver abaixo.
 - Tema **vindo do Host**. Os tokens, o dark mode, Inter e `tabular-nums` existem, mas no
   `:host` de `LayoutComponent` — e quem marca `data-theme` hoje é o `AppComponent`, que só
   roda standalone (e semeia **escuro**, que é o DS de referência). Sob o contrato quem manda

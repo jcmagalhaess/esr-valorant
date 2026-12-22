@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ValorantAssetsService } from '../../../../core/data/valorant-assets.service';
 import { IVetoStep } from '../../models/match-detail.model';
 
 /** O passo do veto já traduzido para o que a linha mostra. */
@@ -8,6 +9,8 @@ interface IVetoEntry {
   actor: string;
   action: string;
   map: string;
+  /** Arte oficial do mapa, vazia enquanto a API não respondeu. */
+  image: string;
   /** Separado de `action` para o template não comparar string de rótulo. */
   isBan: boolean;
 }
@@ -33,6 +36,8 @@ interface IVetoEntry {
   styleUrl: './match-veto.component.scss',
 })
 export class MatchVetoComponent {
+  private readonly _assets = inject(ValorantAssetsService);
+
   public readonly steps = input.required<readonly IVetoStep[]>();
 
   /**
@@ -50,6 +55,9 @@ export class MatchVetoComponent {
       actor: this._actor(step),
       action: { ban: 'BAN', pick: 'PICK', decider: 'DECIDER' }[step.action],
       map: step.map,
+      // Arte oficial, pelo nome do mapa. Vazia enquanto a API não respondeu —
+      // e aí a linha fica só com o nome, que já era o que havia antes.
+      image: this._assets.getMapIcon(step.map),
       isBan: step.action === 'ban',
     }))
   );

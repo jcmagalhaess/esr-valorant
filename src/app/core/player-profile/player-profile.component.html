@@ -9,7 +9,7 @@
   <div class="player-profile">
     @if (player(); as player) {
       <header class="player-profile__head">
-        <val-avatar [src]="avatar()" [label]="player.nickname" />
+        <val-agent-avatar [name]="player.agent" [label]="player.nickname" />
 
         <div class="player-profile__identity">
           <h2 class="player-profile__name">{{ player.nickname }}</h2>

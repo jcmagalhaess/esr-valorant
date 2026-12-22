@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
+import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar/agent-avatar.component';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
-import { agentAvatar, teamLogo } from '../../../../shared/configs/assets.config';
+import { teamLogo } from '../../../../shared/configs/assets.config';
 import { byRating, IScoreboardRow, killDifference } from '../../models/match-detail.model';
 import { ITeam } from '../../models/match.model';
 
@@ -20,7 +21,7 @@ import { ITeam } from '../../models/match.model';
 @Component({
   selector: 'app-match-scoreboard',
   standalone: true,
-  imports: [AvatarComponent],
+  imports: [AvatarComponent, AgentAvatarComponent],
   templateUrl: './match-scoreboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './match-scoreboard.component.scss',
@@ -36,10 +37,6 @@ export class MatchScoreboardComponent {
 
   /** Ordem do HLTV: quem decidiu a partida no topo, não quem veio primeiro no roster. */
   public readonly sorted = computed(() => byRating(this.rows()));
-
-  public agentAvatar(row: IScoreboardRow): string {
-    return agentAvatar(row.agentAvatar);
-  }
 
   public difference(row: IScoreboardRow): number {
     return killDifference(row);

@@ -13,7 +13,8 @@ import { REMOTE_ROOT_ROUTE } from '../../../../core/layout/remote-root-route';
 import { ClockService } from '../../../../core/state/clock.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
-import { agentAvatar, teamLogo } from '../../../../shared/configs/assets.config';
+import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar/agent-avatar.component';
+import { teamLogo } from '../../../../shared/configs/assets.config';
 import { teamShort } from '../../../../shared/models/team.model';
 import { formatDay, formatTime } from '../../../../shared/utils/format-date';
 import { IMapPlayer, IMapResult, mapHighlights } from '../../models/match-detail.model';
@@ -30,7 +31,7 @@ export interface IHighlight {
 @Component({
   selector: 'app-match-card',
   standalone: true,
-  imports: [RouterLink, AvatarComponent, CountdownComponent, MatchRosterComponent],
+  imports: [RouterLink, AvatarComponent, AgentAvatarComponent, CountdownComponent, MatchRosterComponent],
   templateUrl: './match-card.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './match-card.component.scss',
@@ -49,7 +50,6 @@ export class MatchCardComponent {
   public readonly spoilerFree = this._shell.spoilerFree;
 
   public readonly teamLogo = teamLogo;
-  public readonly agentAvatar = agentAvatar;
 
   public readonly panelId = computed(() => `match-panel-${ this.match().id }`);
 

@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
+import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar/agent-avatar.component';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
-import { agentAvatar, teamLogo } from '../../../../shared/configs/assets.config';
+import { teamLogo } from '../../../../shared/configs/assets.config';
 import { ITeamRef } from '../../../../shared/models/team.model';
 import { IAgentPick } from '../../models/match-detail.model';
 
@@ -20,7 +21,7 @@ import { IAgentPick } from '../../models/match-detail.model';
 @Component({
   selector: 'app-match-roster',
   standalone: true,
-  imports: [AvatarComponent],
+  imports: [AvatarComponent, AgentAvatarComponent],
   templateUrl: './match-roster.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './match-roster.component.scss',
@@ -33,10 +34,6 @@ export class MatchRosterComponent {
   public readonly players = input.required<readonly IAgentPick[]>();
 
   public readonly teamLogo = computed(() => teamLogo(this.team().logo));
-
-  public agentAvatar(player: IAgentPick): string {
-    return agentAvatar(player.agentAvatar);
-  }
 
   /**
    * Só o `id` sobe para o shell.

@@ -10,10 +10,11 @@ import {
 import { Router } from '@angular/router';
 import { REMOTE_ROOT_ROUTE } from '../layout/remote-root-route';
 import { REGION_LABELS } from '../../features/schedule/models/match.model';
+import { AgentAvatarComponent } from '../../shared/components/agent-avatar/agent-avatar.component';
 import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
 import { ModalShellComponent } from '../../shared/components/modal-shell/modal-shell.component';
 import { TrophyShelfComponent } from '../../shared/components/trophy-shelf/trophy-shelf.component';
-import { agentAvatar, teamLogo } from '../../shared/configs/assets.config';
+import { teamLogo } from '../../shared/configs/assets.config';
 import {
   IMapStat,
   IRosterSlot,
@@ -22,6 +23,7 @@ import {
 } from '../../shared/models/team.model';
 import { formatDay } from '../../shared/utils/format-date';
 import { CatalogService } from '../data/catalog.service';
+import { ValorantAssetsService } from '../data/valorant-assets.service';
 import { ClockService } from '../state/clock.service';
 import { ShellStateService } from '../state/shell-state.service';
 
@@ -40,7 +42,7 @@ import { ShellStateService } from '../state/shell-state.service';
 @Component({
   selector: 'val-team-profile',
   standalone: true,
-  imports: [ModalShellComponent, AvatarComponent, TrophyShelfComponent],
+  imports: [ModalShellComponent, AvatarComponent, AgentAvatarComponent, TrophyShelfComponent],
   templateUrl: './team-profile.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './team-profile.component.scss',
@@ -50,6 +52,7 @@ export class TeamProfileComponent {
   private readonly _shell = inject(ShellStateService);
   private readonly _clock = inject(ClockService);
   private readonly _router = inject(Router);
+  private readonly _assets = inject(ValorantAssetsService);
 
   /**
    * A rota **raiz do remote**, e não a tela que está no outlet.
@@ -142,10 +145,6 @@ export class TeamProfileComponent {
 
   public readonly teamLogo = teamLogo;
 
-  public agentAvatar(slot: IRosterSlot): string {
-    return agentAvatar(slot.agentAvatar);
-  }
-
   public rating(slot: IRosterSlot): string {
     return slot.rating.toFixed(2);
   }
@@ -156,6 +155,11 @@ export class TeamProfileComponent {
    */
   public mapAria(map: IMapStat): string {
     return `${ map.map }: ${ map.winRate }% de vitórias em ${ this.playedLabel(map) }`;
+  }
+
+  /** Arte oficial do mapa. Vazia enquanto a API não respondeu — e aí fica só o nome. */
+  public mapIcon(map: IMapStat): string {
+    return this._assets.getMapIcon(map.map);
   }
 
   public playedLabel(map: IMapStat): string {

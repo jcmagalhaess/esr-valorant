@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
-import { agentAvatar, teamLogo } from '../../../../shared/configs/assets.config';
+import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar/agent-avatar.component';
+import { teamLogo } from '../../../../shared/configs/assets.config';
 import { IEventLeader } from '../../../../shared/models/event.model';
 
 interface ILeaderView {
@@ -8,7 +9,6 @@ interface ILeaderView {
   rank: number;
   nickname: string;
   agent: string;
-  avatar: string;
   teamId: string;
   teamName: string;
   teamLogo: string;
@@ -64,7 +64,7 @@ const MAX_ROWS = 50;
 @Component({
   selector: 'app-event-stats',
   standalone: true,
-  imports: [AvatarComponent],
+  imports: [AvatarComponent, AgentAvatarComponent],
   templateUrl: './event-stats.component.html',
   styleUrl: './event-stats.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,7 +98,6 @@ export class EventStatsComponent {
         rank: index + 1,
         nickname: leader.nickname,
         agent: leader.agent,
-        avatar: agentAvatar(leader.agentAvatar),
         teamId: leader.team.id,
         teamName: leader.team.name,
         teamLogo: teamLogo(leader.team.logo),

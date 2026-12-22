@@ -88,7 +88,7 @@
 
                 @for (slot of line.split.roster; track slot.playerId) {
                   <li class="compare__slot">
-                    <val-avatar [src]="agentAvatar(slot)" [label]="slot.nickname" />
+                    <val-agent-avatar [name]="slot.agent" [label]="slot.nickname" />
 
                     <span class="compare__identity">
                       <span class="compare__nick">{{ slot.nickname }}</span>

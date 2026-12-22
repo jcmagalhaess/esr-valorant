@@ -53,7 +53,7 @@
                 class="stats__player"
                 [attr.aria-label]="'Abrir perfil de ' + row.nickname"
                 (click)="openPlayer.emit(row.playerId)">
-                <val-avatar [src]="row.avatar" [label]="row.nickname" />
+                <val-agent-avatar [name]="row.agent" [label]="row.nickname" />
                 <span class="stats__identity">
                   <span class="stats__nickname">{{ row.nickname }}</span>
                   <span class="stats__agent">{{ row.agent }}</span>

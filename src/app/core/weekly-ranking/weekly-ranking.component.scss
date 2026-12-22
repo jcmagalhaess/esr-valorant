@@ -56,6 +56,11 @@
     cursor: pointer;
     transition: box-shadow 120ms ease;
 
+    // O retrato do pódio é maior que o das outras linhas. O tamanho mora aqui
+    // porque o `val-agent-avatar` não tem caixa própria — ele repassa a
+    // variável para o `val-avatar`, que desenha.
+    --val-avatar-size: 2.5rem;
+
     &:hover {
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--val-gold) 22%, transparent);
     }
@@ -84,37 +89,6 @@
     display: inline-grid;
     place-items: center;
     color: var(--val-gold);
-  }
-
-  &__avatar {
-    display: grid;
-    place-items: center;
-    // Dimensão reservada: o fallback de iniciais ocupa exatamente o mesmo
-    // espaço da imagem, então a troca não mexe no layout.
-    width: 1.875rem;
-    height: 1.875rem;
-    flex-shrink: 0;
-    overflow: hidden;
-    border-radius: 50%;
-    background-color: var(--val-surface-2);
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    &--lg {
-      width: 2.5rem;
-      height: 2.5rem;
-    }
-  }
-
-  &__initials {
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    color: var(--val-text-muted);
   }
 
   &__hero-info {
@@ -191,6 +165,8 @@
     text-align: start;
     cursor: pointer;
     transition: background-color 120ms ease;
+
+    --val-avatar-size: 1.875rem;
 
     &:hover {
       background-color: var(--val-surface-2);

@@ -110,11 +110,14 @@
 
     &:last-child { border-bottom: none; }
 
+    // Sem `text-align` aqui: `.stats__row td` tem especificidade maior que
+    // `.stats__num`, e era isso que fazia as colunas de número continuarem à
+    // esquerda enquanto o cabeçalho delas já estava centralizado. O alinhamento
+    // é decidido por coluna, logo abaixo.
     td,
     th {
       padding: 0.4375rem 0.5rem;
       font-weight: 400;
-      text-align: start;
     }
   }
 
@@ -124,8 +127,11 @@
     color: var(--val-text-muted);
   }
 
+  // `<th>` nasce centralizado; a célula do jogador é texto e volta para a
+  // esquerda explicitamente.
   &__player-cell {
     min-width: 11rem;
+    text-align: start;
   }
 
   &__player,

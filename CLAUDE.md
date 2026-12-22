@@ -48,7 +48,7 @@ colateral de outra tarefa.
 | `src/app/features/schedule/` | Agenda: container, abas, countdown, fixture, `match.model.ts` |
 | `src/app/features/ranking/` | Ranking do jogo (hoje só o esqueleto do scaffold) |
 | `src/app/core/data/players.registry.ts` | **A lista única de jogadores** e a aritmética de rating/ADR/KAST. Ranking, perfil, elenco e scoreboard leem daqui |
-| `src/app/shared/configs/assets.config.ts` | `teamLogo` / `eventLogo` resolvidos por `import.meta.url` |
+| `src/app/shared/configs/assets.config.ts` | `teamLogo` / `eventLogo` resolvidos por `import.meta.url`; `agentAvatar` aponta para a CDN oficial |
 | `src/app/shared/configs/menu.config.ts` | `MENU_SCHEDULE` — abas, hoje locais; sob o contrato viram `manifest.tabs` |
 | `federation.config.mjs` | Exposes, pacotes compartilhados, `denseExternals`, `skip` |
 | `vercel.json` | Build, output e o header `Access-Control-Allow-Origin` |
@@ -106,7 +106,7 @@ Fluxo: o Host dá `initFederation(manifest)` antes do bootstrap, resolve a rota 
 chama `loadRemoteModule('esr-valorant', './Valorant')`, recebe `{ routes }` e monta num
 outlet dentro do layout. Daí em diante este remote navega **relativo** ao mount point.
 
-Três coisas que só falham acopladas, e que por isso precisam ser testadas acopladas:
+Quatro coisas que só falham acopladas, e que por isso precisam ser testadas acopladas:
 
 1. **Rota absoluta.** `routerLink="/schedule/all"` funciona standalone e navega **para fora**
    do jogo dentro do Host. Toda rota interna é relativa — há spec guardando isso em
@@ -114,7 +114,12 @@ Três coisas que só falham acopladas, e que por isso precisam ser testadas acop
 2. **Asset relativo.** `assets/img/x.png` resolve contra a origem do **documento**, que
    federado é o Host — e volta 404. Por isso `assets.config.ts` deriva a base de
    `import.meta.url`. Leia o comentário lá antes de mexer.
-3. **CSS global.** O Host carrega Bootstrap globalmente. Classes como `.container` colidem;
+3. **CSP do Host.** Os retratos de agente vêm da CDN oficial
+   (`media.valorant-api.com`), e não de `public/`: são da Riot, mudam a cada agente novo e
+   pesam ~400KB cada. **O Host precisa liberar esse domínio em `img-src`** — standalone não
+   há CSP e tudo aparece, federado o navegador recusa em silêncio e a tela cai no fallback
+   de iniciais. Logo de time e de torneio continuam locais.
+4. **CSS global.** O Host carrega Bootstrap globalmente. Classes como `.container` colidem;
    use nomes prefixados pela feature.
 
 ## Contrato Host ↔ Remote
@@ -214,10 +219,10 @@ Boa parte do que os agentes abaixo governam **ainda não existe**. As seções a
 contrato em construção, não o código de hoje.
 
 **Existe hoje:** layout em 2 colunas (sidebar com Play Now / Weekly Ranking / Leagues, barra
-de filtros), agenda com 4 abas por rota (`all` / `live-now` / `upcoming` / `results`), card de
-partida com accordion de composições, carrossel de transferências, countdown,
-`AvatarComponent` com fallback, `ranking` como esqueleto do scaffold, `assets.config.ts`, e
-as quatro telas de detalhe navegáveis entre si:
+de filtros), agenda com 4 abas por rota (`all` / `live-now` / `upcoming` / `results`), cada
+partida num card que expande em composição por retrato de agente + Destaques (K/D & ACS),
+carrossel de transferências, countdown, `AvatarComponent` com fallback, `ranking` como
+esqueleto do scaffold, `assets.config.ts`, e as quatro telas de detalhe navegáveis entre si:
 
 | Tela | Onde | Forma |
 | --- | --- | --- |
@@ -290,7 +295,11 @@ Formate data **sempre** por `shared/utils/format-date.ts`, que exige o fuso por 
   num remote federado entra em `dependencies`, é avaliado pelo `fromPackageJson` e vira mais
   um módulo compartilhado cuja versão tem que casar com a do Host. Se a camada de API
   crescer, a decisão se reabre — em PR próprio.
-- Tema: `src/styles.scss` está vazio. Sem tokens, sem dark mode, sem Inter/`tabular-nums`.
+- Tema **vindo do Host**. Os tokens, o dark mode, Inter e `tabular-nums` existem, mas no
+  `:host` de `LayoutComponent` — e quem marca `data-theme` hoje é o `AppComponent`, que só
+  roda standalone (e semeia **escuro**, que é o DS de referência). Sob o contrato quem manda
+  é `state.theme()`; `src/styles.scss` continua só com o fundo do documento, porque federado
+  ele não é carregado.
 - Estados de loading / error de verdade (há `@empty` na lista de partidas, separando "aba
   vazia" de "os filtros zeraram a lista").
 

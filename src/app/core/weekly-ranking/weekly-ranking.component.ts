@@ -28,9 +28,10 @@ export class WeeklyRankingComponent {
   private readonly _catalog = inject(CatalogService);
 
   /**
-   * Ids cujo avatar falhou. Trocar o `<img>` por iniciais é melhor que deixar
+   * Ids cujo retrato falhou. Trocar o `<img>` por iniciais é melhor que deixar
    * o ícone de imagem quebrada: o slot mantém o mesmo tamanho e a lista não
-   * muda de altura. Hoje falham todos — `assets/img/agents` ainda não existe.
+   * muda de altura. O retrato vem da CDN oficial, então falha por rede, por
+   * CSP do Host ou por agente fora da tabela de `agentAvatar()`.
    */
   private readonly _brokenAvatars = signal<ReadonlySet<string>>(new Set());
 
@@ -39,6 +40,9 @@ export class WeeklyRankingComponent {
   public readonly leader = computed<IRankedPlayer | undefined>(() => this._players[0]);
 
   public readonly rest = computed<readonly IRankedPlayer[]>(() => this._players.slice(1, 5));
+
+  /** `TOP 5` no cabeçalho sai da lista, e não de um 5 digitado no template. */
+  public readonly size = computed(() => this._players.length);
 
   public readonly teamLogo = teamLogo;
 

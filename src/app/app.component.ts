@@ -45,12 +45,17 @@ export class AppComponent {
 }
 
 /**
- * Semente do tema rodando sozinho.
+ * Semente do tema rodando sozinho: **escuro**.
  *
- * Única leitura de `prefers-color-scheme` do remote, e fora do SCSS de
- * propósito: dois detectores de tema na mesma página divergem assim que a
- * pessoa alterna no Host. Aqui não há Host para divergir.
+ * O Design System de referência é escuro, e abrir claro faria toda conferência
+ * visual começar com um clique no botão. Quem prefere claro continua a um
+ * clique de distância, e **federado isto não existe**: lá quem manda é o Host,
+ * por `state.theme()`.
+ *
+ * Deixou de ler `prefers-color-scheme` por isso — e não por desprezo à
+ * preferência do sistema: era a única leitura dela no remote, e um detector de
+ * tema que discorda do Host é justamente o que o contrato proíbe.
  */
 function initialTheme(): Theme {
-  return globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'dark';
 }

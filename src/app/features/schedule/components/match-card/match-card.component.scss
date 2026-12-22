@@ -1,9 +1,16 @@
+// Cada partida é um card, e não uma linha de tabela: aberta, ela ganha
+// moldura de acento e passa a ser o único objeto em foco na lista.
 .match {
-  border-bottom: 1px solid var(--val-border);
+  overflow: hidden;
+  border: 1px solid var(--val-border);
+  border-radius: var(--val-radius-md);
+  background-color: var(--val-surface);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
 
-  &:last-child { border-bottom: none; }
-
-  &--expanded { background-color: var(--val-surface-2); }
+  &--expanded {
+    border-color: var(--val-accent);
+    box-shadow: 0 0 0 1px var(--val-accent-soft);
+  }
 
   &__summary {
     display: grid;
@@ -102,13 +109,29 @@
     color: var(--val-text-muted);
   }
 
+  // Pílula, e não texto solto: o estado é a primeira coisa que se procura num
+  // card de partida, e a forma o separa do nome do torneio ao lado.
   &__status {
-    font-size: 0.75rem;
-    font-weight: 700;
+    justify-self: start;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background-color: var(--val-surface-2);
+    font-size: 0.625rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 
-    &--live { color: var(--val-live); }
+    &--live {
+      background-color: color-mix(in srgb, var(--val-live) 16%, transparent);
+      color: var(--val-live);
+    }
+
     &--finished { color: var(--val-text-muted); }
-    &--upcoming { color: var(--val-win); }
+
+    &--upcoming {
+      background-color: var(--val-accent-soft);
+      color: var(--val-accent-strong);
+    }
   }
 
   &__event {
@@ -144,11 +167,77 @@
   &__rosters {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-    padding: 0.875rem;
+    gap: 0.75rem;
+  }
+
+  &__highlights {
+    margin-top: 0.75rem;
+  }
+
+  &__highlights-title {
+    margin: 0 0 0.5rem;
+    font-size: 0.625rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--val-text-muted);
+  }
+
+  &__highlights-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__highlight {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.5rem;
     border: 1px solid var(--val-border);
-    border-radius: var(--val-radius-md);
-    background-color: var(--val-surface);
+    border-radius: var(--val-radius-sm);
+    background-color: var(--val-surface-2);
+    color: var(--val-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    --val-avatar-size: 2rem;
+
+    &:hover { border-color: var(--val-accent); }
+
+    &:focus-visible {
+      outline: 2px solid var(--val-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  &__highlight-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__highlight-name {
+    overflow: hidden;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__highlight-team {
+    font-weight: 600;
+    color: var(--val-text-muted);
+  }
+
+  &__highlight-stats {
+    font-size: 0.6875rem;
+    color: var(--val-text-muted);
   }
 
   &__links {
@@ -201,7 +290,9 @@
 }
 
 @media (max-width: 700px) {
-  .match__rosters { grid-template-columns: minmax(0, 1fr); }
+  .match__rosters,
+  .match__highlights-list { grid-template-columns: minmax(0, 1fr); }
+
   .match__team-name { display: none; }
 }
 

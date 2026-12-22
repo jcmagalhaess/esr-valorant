@@ -14,7 +14,7 @@ export interface IPlayerProfile {
   id: string;
   nickname: string;
   agent: string;
-  /** Arquivo em `assets/img/agents`, sem extensão. */
+  /** Chave do agente para `agentAvatar()` — o nome em minúsculas. */
   agentAvatar: string;
   team?: string;
   teamLogo?: string;
@@ -46,10 +46,12 @@ export interface IRankedPlayer extends IPlayerProfile {
   /** Agente mais jogado na semana. */
   agent: string;
   /**
-   * Arquivo em `assets/img/agents`, sem extensão.
+   * Chave do agente para `agentAvatar()` — o nome em minúsculas.
    *
-   * O diretório ainda não existe — o fallback de iniciais não é defensivo, é o
-   * caminho normal hoje. Ver `WeeklyRankingComponent.onAvatarError`.
+   * O retrato vem da CDN oficial, então ele pode faltar por CSP do Host, por
+   * rede ou por agente novo fora da tabela. O fallback de iniciais continua
+   * sendo caminho normal, não defesa decorativa. Ver
+   * `WeeklyRankingComponent.onAvatarError`.
    */
   agentAvatar: string;
   /** Rating 2.0, estilo HLTV. Uma casa a mais que o ACS de propósito. */

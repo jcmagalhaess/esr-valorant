@@ -5,10 +5,15 @@ import { agentAvatar, teamLogo } from '../../../../shared/configs/assets.config'
 import { IMatchPlayer, ITeam } from '../../models/match.model';
 
 /**
- * Composição de um time, com retrato do agente e os dois números em destaque.
+ * Composição de um time: cinco retratos de agente, com o agente e o nick sob
+ * cada um.
  *
- * Compartilhado entre o accordion do card e o Match Center — a mesma lista
+ * Compartilhado entre o accordion do card e o Match Center — a mesma tira
  * aparece nos dois, e uma segunda cópia divergiria na primeira mudança.
+ *
+ * K/D e ACS **não** moram aqui. Dez linhas de números abertas de uma vez
+ * competiam com o placar da própria partida; quem decidiu o jogo aparece nos
+ * Destaques, no card, e o resto está a um clique no perfil do jogador.
  */
 @Component({
   selector: 'app-match-roster',
@@ -24,11 +29,6 @@ export class MatchRosterComponent {
   public readonly team = input.required<ITeam>();
 
   public readonly teamLogo = computed(() => teamLogo(this.team().logo));
-
-  /** Maior ACS do time — é o "destaque" que o card promete. */
-  public readonly topAcs = computed(() =>
-    this.team().roster.reduce((best, player) => (player.acs > best ? player.acs : best), 0)
-  );
 
   public agentAvatar(player: IMatchPlayer): string {
     return agentAvatar(player.agentAvatar);

@@ -21,10 +21,14 @@ describe('LeaguesComponent', () => {
     fixture.detectChanges();
   });
 
-  it('lista as cinco ligas, na ordem declarada', () => {
-    expect(items().map((item) => item.textContent?.trim())).toEqual(
-      LEAGUES.map((league) => league.label)
-    );
+  it('lista as cinco ligas, na ordem declarada, com a região ao lado', () => {
+    // Nome e região são duas informações: a etiqueta da direita diz onde a
+    // liga acontece, e "Masters" é global — não dá para derivá-la do nome.
+    expect(items().map((item) => item.querySelector('.leagues__label')?.textContent?.trim()))
+      .toEqual(LEAGUES.map((league) => league.label));
+
+    expect(items().map((item) => item.querySelector('.leagues__region')?.textContent?.trim()))
+      .toEqual(LEAGUES.map((league) => league.region));
   });
 
   it('marca e desmarca ao clicar', () => {

@@ -3,7 +3,7 @@ export interface IMatchPlayer {
   id: string;
   nickname: string;
   agent: string;
-  /** Arquivo em `assets/img/agents`, sem extensão. */
+  /** Chave do agente para `agentAvatar()` — o nome em minúsculas. */
   agentAvatar: string;
   kd: number;
   acs: number;
@@ -112,4 +112,22 @@ export function searchMatches(matches: readonly IMatch[], query: string): IMatch
     team.roster.some((player) => player.nickname.toLowerCase().includes(needle));
 
   return matches.filter((match) => hit(match.team1) || hit(match.team2));
+}
+
+/**
+ * Os três filtros da grade, na ordem em que a tela os aplica: estado pela
+ * rota, região e busca pelo shell.
+ *
+ * Existe porque **dois** componentes precisam da mesma lista — a grade, que a
+ * desenha, e o cabeçalho dela, que mostra quantas partidas sobraram. Com a
+ * composição escrita nos dois, o contador discordaria da lista no dia em que
+ * um quarto filtro entrasse em só um deles.
+ */
+export function visibleMatches(
+  matches: IMatch[],
+  filter: string,
+  region: string,
+  query: string
+): IMatch[] {
+  return searchMatches(filterByRegion(filterMatches(matches, filter), region), query);
 }

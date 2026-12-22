@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: block;
 
@@ -55,12 +57,18 @@
   &__grid {
     display: grid;
     // Uma coluna por rodada sem precisar contar as rodadas em JavaScript: o
-    // fluxo em coluna cria a faixa que faltar. `min-content` no mínimo impede
-    // que a grade encolha abaixo do conteúdo e empurre o scroll para a página.
+    // fluxo em coluna cria a faixa que faltar.
     grid-auto-flow: column;
     grid-auto-columns: minmax(14rem, 1fr);
     gap: var(--bracket-gap);
-    min-width: min-content;
+    // Piso explícito **e** `min-content`: o `min-content` impede a grade de
+    // encolher abaixo do conteúdo (que é o que empurraria o scroll para a
+    // página inteira), e o `41.25rem` garante que mesmo uma chave de duas
+    // rodadas — semifinal e final, que é o que um torneio de eliminação
+    // simples tem — mantenha a proporção entre coluna e conector em vez de se
+    // espremer em 375px. Os conectores são desenhados em 25% e 75% da faixa;
+    // faixa estreita demais os cruza.
+    min-width: max(41.25rem, min-content);
     padding-bottom: 0.5rem;
   }
 
@@ -286,9 +294,9 @@
   }
 }
 
-// Abaixo disto a chave já rola na horizontal de qualquer forma; encurtar a
+// Abaixo de `md` a chave já rola na horizontal de qualquer forma; encurtar a
 // folga entre colunas devolve espaço para o nome do time.
-@media (max-width: 700px) {
+@include bp.below(bp.$md) {
   :host { --bracket-gap: 1rem; }
 
   .bracket__grid { grid-auto-columns: minmax(12rem, 1fr); }

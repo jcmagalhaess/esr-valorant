@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 // O host não desenha nada: quem posiciona a camada, escurece o fundo e segura
 // o foco é a `val-modal-shell`. `display: contents` evita uma caixa a mais
 // entre o layout e o diálogo, que só serviria para herdar margem por engano.
@@ -383,7 +385,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@include bp.below(bp.$sm) {
   .player-profile {
     padding: 1rem;
 

@@ -58,6 +58,11 @@
 						"styles": [
 							"src/styles.scss"
 						],
+						"stylePreprocessorOptions": {
+							"includePaths": [
+								"src/styles"
+							]
+						},
 						"scripts": []
 					}
 				},
@@ -82,6 +87,11 @@
 						"styles": [
 							"src/styles.scss"
 						],
+						"stylePreprocessorOptions": {
+							"includePaths": [
+								"src/styles"
+							]
+						},
 						"scripts": []
 					},
 					"configurations": {

@@ -1,5 +1,8 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: block;
+  min-width: 0;
   border-bottom: 1px solid var(--val-border);
 }
 
@@ -7,14 +10,20 @@
   &__list {
     display: flex;
     gap: 0.25rem;
-    // Rola na horizontal no lugar de quebrar: quatro abas em tela de celular
-    // viram duas linhas, e a segunda fileira deixa de parecer aba.
+    // Rola na horizontal no lugar de quebrar: as seis abas do torneio em tela
+    // de celular viram duas linhas, e a segunda fileira deixa de parecer aba.
     overflow-x: auto;
-    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+
+    @include bp.no-scrollbar;
   }
 
   &__tab {
     flex: 0 0 auto;
+    scroll-snap-align: start;
+    // A aba já tem 44px de altura pelo `padding`; o que faltava era impedir
+    // que `Pick'em` quebrasse em duas linhas dentro do próprio botão.
+    white-space: nowrap;
     padding: 0.75rem 1rem;
     border: none;
     // A faixa ativa mora no próprio botão, e não num indicador deslizante: um

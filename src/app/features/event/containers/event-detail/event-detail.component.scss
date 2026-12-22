@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 // Nada de `.container`, `.row` ou `.card`: o Host carrega Bootstrap global e
 // essas classes colidiriam com as dele. Tudo aqui nasce de `.event`, `.bracket`
 // ou `.pickem`.
@@ -314,7 +316,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@include bp.below(bp.$sm) {
   .event__bar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

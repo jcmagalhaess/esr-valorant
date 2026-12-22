@@ -1,0 +1,89 @@
+// A escala de breakpoints do remote. **Uma só.**
+//
+// Antes havia nove, inventados um a um dentro de cada componente: 520, 560,
+// 600, 640, 700, 760, 900, 1024 e 1100. O efeito não era teórico — a agenda
+// passava para uma coluna em 900px enquanto o layout só empilhava em 1024px,
+// então entre 900 e 1024 a grade de partidas ficava com uma coluna espremida
+// ao lado de uma sidebar de 290px. Cada arquivo estava certo sozinho e errado
+// em conjunto.
+//
+// Os valores são os da escala que o pedido nomeia (`sm`, `md`, `xl`), que é
+// também a do Bootstrap que o Host carrega — o remote não deveria mudar de
+// forma num ponto em que a casca ao redor não muda.
+//
+// **Chega por `includePaths` em `angular.json`**, e não por caminho relativo:
+// `@use '../../../../styles/breakpoints'` convida ao erro em cada arquivo
+// novo. Isto é compilação, não runtime — nada disso vai parar no bundle
+// federado, então não há o problema que `styles.scss` tem.
+//
+// Uso:
+//   @use 'breakpoints' as bp;
+//   @include bp.below(bp.$xl) { ... }
+
+$sm: 640px;
+$md: 768px;
+$lg: 1024px;
+$xl: 1280px;
+
+// Mobile-first é o padrão do produto, mas este remote nasceu desktop-first:
+// todo componente escreve a regra larga e depois a corrige para baixo. Mudar
+// isso seria reescrever vinte folhas de estilo num PR de responsividade, então
+// o mixin aceita o jeito que já existe — e `above()` está aqui para quem
+// escrever componente novo no sentido certo.
+//
+// O `- 0.02px` evita a faixa morta de um pixel entre `max-width: 640px` e
+// `min-width: 640px` em zoom fracionário, que é o mesmo truque do Bootstrap 5.
+@mixin below($breakpoint) {
+  @media (max-width: #{$breakpoint - 0.02px}) {
+    @content;
+  }
+}
+
+@mixin above($breakpoint) {
+  @media (min-width: $breakpoint) {
+    @content;
+  }
+}
+
+/// Esconde a barra de rolagem **sem** tirar a rolagem.
+///
+/// Para as fileiras que rolam na horizontal — chips de região, abas de modal,
+/// tira de elenco. A barra nativa do Windows ocupa 17px e, numa fileira de
+/// 32px de altura, come metade do chip; no toque ela nem aparece. A rolagem
+/// continua funcionando por dedo, roda e teclado.
+///
+/// **Quem usa isto precisa de outra pista visual de que há mais conteúdo** —
+/// um chip cortado na borda já serve. Sem nenhuma, a barra escondida vira
+/// conteúdo escondido.
+@mixin no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/// Área de toque mínima de 44px, sem engordar o desenho do controle.
+///
+/// 44px é o mínimo do WCAG 2.5.5 e o que a Apple publica há anos. Vários
+/// controles aqui são pílulas de 26px de altura por decisão visual, e crescer
+/// todos quebraria a densidade que o DS pede. O `::after` estende só a área
+/// **clicável**, centrada no controle, sem muder um pixel do que se vê.
+///
+/// Exige `position: relative` no elemento — e é por isso que o mixin o declara.
+@mixin touch-target($size: 44px) {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: 100%;
+    min-width: $size;
+    min-height: $size;
+    transform: translate(-50%, -50%);
+  }
+}

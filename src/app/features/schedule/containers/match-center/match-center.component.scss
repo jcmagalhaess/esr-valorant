@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 // Card próprio: o outlet do layout é só contêiner, e cada tela desenha a
 // própria moldura.
 .center {
@@ -225,12 +227,12 @@
 
 // Ponto de quebra para uma coluna: abaixo disso, duas tabelas de cinco colunas
 // lado a lado deixam de caber sem rolagem horizontal.
-@media (max-width: 900px) {
+@include bp.below(bp.$xl) {
   .center__columns,
   .center__rosters { grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (max-width: 560px) {
+@include bp.below(bp.$sm) {
   .center {
     &__board {
       padding: 1.25rem 0.75rem;

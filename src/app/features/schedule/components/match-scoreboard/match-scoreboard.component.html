@@ -1,4 +1,9 @@
 @if (sorted().length > 0) {
+  <!-- Contêiner de rolagem, como nas outras tabelas do remote. `tabindex` é o
+       que torna o scroll alcançável pelo teclado; `role`/`aria-label` existem
+       porque um `div` focável sem nome acessível é anunciado como "grupo" e
+       nada mais. -->
+  <div class="scoreboard__scroll" tabindex="0" role="group" [attr.aria-label]="scrollLabel()">
   <table class="scoreboard__table">
     <caption class="scoreboard__caption">
       <button type="button" class="scoreboard__team" (click)="openTeam()">
@@ -47,6 +52,7 @@
       }
     </tbody>
   </table>
+  </div>
 } @else {
   <p class="scoreboard__empty">
     Sem estatísticas para {{ team().name }}: a partida ainda não começou.

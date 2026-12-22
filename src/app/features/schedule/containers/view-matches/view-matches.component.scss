@@ -1,12 +1,19 @@
-// A grade: dois cards por linha, e o card aberto ocupando a linha inteira.
+@use 'breakpoints' as bp;
+
+// A grade: uma coluna até `xl`, duas a partir dali, e o card aberto sempre
+// ocupando a linha inteira.
 //
-// Dois por linha porque o card fechado é compacto — estado, placar e mapa —, e
-// um por linha deixava metade da largura vazia. Aberto ele vira o oposto: duas
-// composições de cinco retratos e três destaques não cabem em meia largura, e
-// por isso ele atravessa as duas colunas.
+// Duas colunas porque o card fechado é compacto — estado, placar e mapa — e
+// uma só deixava metade da largura vazia no desktop. Aberto ele vira o
+// oposto: duas composições de cinco retratos e três destaques não cabem em
+// meia largura, e por isso ele atravessa.
+//
+// O corte é `xl` e não um valor próprio porque é exatamente onde o layout abre
+// a segunda coluna: antes disso a área principal divide espaço com a sidebar
+// de 290px, e dois cards ali espremiam o placar até `LEV` virar `LE…`.
 .matches-view {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   align-items: start;
 
@@ -32,7 +39,6 @@
   }
 }
 
-// Numa coluna só, dois cards lado a lado espremeriam a sigla e o placar.
-@media (max-width: 900px) {
-  .matches-view { grid-template-columns: minmax(0, 1fr); }
+@include bp.above(bp.$xl) {
+  .matches-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

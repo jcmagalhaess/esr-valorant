@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 // O `<label>` precisa de um nome acessível, mas o campo já se explica pelo
 // placeholder e pelo ícone — o texto fica só para leitor de tela.
 .u-sr-only {
@@ -11,10 +13,17 @@
   white-space: nowrap;
 }
 
+// Empilhado no celular: busca em cima, badge e "Limpar filtros" embaixo.
+//
+// Em linha num 375px, o campo de busca sobrava com ~140px — menos do que
+// "aspas" mais o ícone — e o placeholder virava reticências antes da primeira
+// letra. A busca é o controle principal desta barra; quem cede largura são os
+// outros dois.
 .filter-bar {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.625rem;
   padding: 0.625rem 0.875rem;
   border: 1px solid var(--val-border);
   border-radius: var(--val-radius-lg);
@@ -28,6 +37,14 @@
     min-width: 0;
   }
 
+  // Badge e botão dividem a linha de baixo enquanto a barra está empilhada.
+  &__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
   &__search-icon {
     position: absolute;
     inset-inline-start: 0.625rem;
@@ -39,13 +56,17 @@
 
   &__input {
     width: 100%;
+    // 16px no celular, e isso **não** é escolha estética: o Safari do iOS dá
+    // zoom automático em qualquer campo com fonte menor que 16px ao receber
+    // foco, e a página volta desenquadrada. Acima de `sm` cai para 13px, que é
+    // a densidade do resto da tela.
+    font-size: 1rem;
     padding: 0.5rem 0.75rem 0.5rem 2.125rem;
     border: 1px solid var(--val-border);
     border-radius: var(--val-radius-sm);
     background-color: var(--val-surface-2);
     color: var(--val-text);
-    font: inherit;
-    font-size: 0.8125rem;
+    font-family: inherit;
 
     &::placeholder {
       color: var(--val-text-muted);
@@ -78,6 +99,10 @@
 
   &__clear {
     flex-shrink: 0;
+    // 44px de altura no celular: é um dos poucos controles desta tela em que o
+    // alvo de toque pode crescer de verdade sem apertar nada ao redor, já que
+    // ele tem a linha inteira.
+    min-height: 2.75rem;
     padding: 0.4375rem 0.75rem;
     border: 1px solid var(--val-border);
     border-radius: var(--val-radius-sm);
@@ -107,13 +132,23 @@
   }
 }
 
-@media (max-width: 640px) {
+// A partir de `sm` tudo cabe numa linha só, com a busca esticando.
+@include bp.above(bp.$sm) {
   .filter-bar {
-    flex-wrap: wrap;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
 
-    &__search {
-      flex-basis: 100%;
-      order: -1;
+    &__input {
+      font-size: 0.8125rem;
+    }
+
+    &__meta {
+      gap: 0.75rem;
+    }
+
+    &__clear {
+      min-height: 0;
     }
   }
 }

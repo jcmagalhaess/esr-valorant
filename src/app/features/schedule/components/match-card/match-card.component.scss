@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 // Sem reset global neste remote: componente que soma `padding` com largura
 // declara o próprio `border-box`. Ver `CLAUDE.md`, em Convenções.
 :host {
@@ -116,8 +118,14 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    gap: 0.625rem;
+    // Em 360px o `gap` de 10px somava 20px que faltavam às siglas; abaixo de
+    // `sm` ele encolhe em vez de o placar sair do eixo.
+    gap: 0.375rem;
     padding: 0.125rem 0;
+
+    @include bp.above(bp.$sm) {
+      gap: 0.625rem;
+    }
   }
 
   &__team {
@@ -125,6 +133,10 @@
     align-items: center;
     justify-content: flex-end;
     gap: 0.5rem;
+    // `min-width: 0` nos dois lados **e** no nome: sem isto a coluna do time
+    // tem largura mínima de conteúdo, o `text-overflow` nunca dispara e um
+    // nome longo empurra o placar para fora do eixo do card. Em 360px era o
+    // que fazia `Team Liquid Brazil` quebrar o board em duas linhas tortas.
     min-width: 0;
 
     --val-avatar-size: 1.75rem;
@@ -133,6 +145,7 @@
   }
 
   &__team-name {
+    min-width: 0;
     overflow: hidden;
     font-size: 1rem;
     font-weight: 800;
@@ -387,7 +400,10 @@
   50% { opacity: 0.25; }
 }
 
-@media (max-width: 760px) {
+// As duas composições e os três destaques empilham abaixo de `md`: lado a lado
+// num celular, cada retrato de agente ficava com 28px e o nick virava
+// reticência.
+@include bp.below(bp.$md) {
   .match__rosters,
   .match__highlights-list { grid-template-columns: minmax(0, 1fr); }
 }

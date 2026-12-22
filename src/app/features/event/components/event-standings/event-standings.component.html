@@ -1,0 +1,84 @@
+@if (rows().length === 0) {
+  <p class="standings__empty">
+    Nenhuma tabela publicada para este torneio.
+    <span class="standings__empty-hint">
+      Torneio de chave direta não tem fase de grupos para classificar.
+    </span>
+  </p>
+} @else {
+  <!-- Tabela de verdade, e não uma grade de `div`: são dados tabulares, e o
+       leitor de tela anuncia "coluna Saldo, linha LEVIATÁN" só se as células
+       forem células. -->
+  <div class="standings__scroll" tabindex="0" role="group" aria-label="Quadro de posições">
+    <table class="standings__table">
+      <caption class="u-sr-only">
+        Quadro de posições. A faixa azul marca a zona de classificação.
+      </caption>
+
+      <thead>
+        <tr>
+          <th scope="col" class="standings__pos">#</th>
+          <th scope="col" class="standings__var">Var.</th>
+          <th scope="col">Time</th>
+          <th scope="col" class="standings__num">V–D</th>
+          <th scope="col" class="standings__num">Mapas</th>
+          <th scope="col" class="standings__num">Saldo</th>
+          <th scope="col" class="standings__form-col">Forma</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        @for (row of rows(); track row.teamId) {
+          <tr class="standings__row" [class.standings__row--qualified]="row.qualified">
+            <td class="standings__pos">{{ row.position }}</td>
+
+            <td class="standings__var">
+              <span
+                class="standings__move"
+                [class]="'standings__move--' + row.move.direction"
+                [attr.aria-label]="row.moveText">
+                {{ row.moveLabel }}
+              </span>
+            </td>
+
+            <th scope="row" class="standings__team-cell">
+              <button
+                type="button"
+                class="standings__team"
+                [attr.aria-label]="'Abrir perfil de ' + row.name"
+                (click)="open(row)">
+                <val-avatar variant="square" [src]="row.logo" [label]="row.name" />
+                <span class="standings__name">{{ row.name }}</span>
+              </button>
+            </th>
+
+            <td class="standings__num">{{ row.record }}</td>
+            <td class="standings__num">{{ row.maps }}</td>
+            <td
+              class="standings__num standings__diff"
+              [class.standings__diff--up]="row.diff.startsWith('+')"
+              [class.standings__diff--down]="row.diff.startsWith('-')">
+              {{ row.diff }}
+            </td>
+
+            <td class="standings__form-col">
+              @if (row.form.length === 0) {
+                <span class="standings__no-form">—</span>
+              } @else {
+                <span class="standings__form">
+                  @for (entry of row.form; track $index) {
+                    <span
+                      class="standings__badge"
+                      [class]="'standings__badge--' + entry.outcome">
+                      {{ entry.label }}
+                    </span>
+                  }
+                </span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

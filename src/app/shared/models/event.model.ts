@@ -24,11 +24,89 @@ export interface IBracketMatch {
   date: string;
 }
 
+/**
+ * A que metade da chave a rodada pertence.
+ *
+ * É o que separa as colunas na tela: chave dupla desenha a superior em cima, a
+ * inferior embaixo, e a grande final sozinha à direita, ligada às duas. Sem
+ * este campo a ordem das rodadas seria a única pista, e uma Lower Final
+ * apareceria no meio da Upper.
+ */
+export type BracketSection = 'upper' | 'lower' | 'final';
+
 export interface IBracketRound {
   id: string;
-  /** `Quartas`, `Semifinal`, `Final`. */
+  /** `Upper Semifinals`, `Lower Final`, `Grand Final`. */
   label: string;
+  section: BracketSection;
   matches: readonly IBracketMatch[];
+}
+
+/** Resultado de uma série, para a coluna de forma. */
+export type SeriesOutcome = 'win' | 'loss';
+
+/**
+ * Uma linha do quadro de posições.
+ *
+ * `previousPosition` é a posição **na rodada anterior**, e não um delta já
+ * calculado: guardando as duas posições a tela pode mostrar a seta, o número e
+ * a posição antiga, e quem recalcular não precisa confiar numa subtração feita
+ * na origem.
+ */
+export interface IStandingRow {
+  team: ITeamRef;
+  position: number;
+  /** `null` na primeira rodada — aí não existe variação, e não é "manteve". */
+  previousPosition: number | null;
+  wins: number;
+  losses: number;
+  mapWins: number;
+  mapLosses: number;
+  /** Saldo de rounds. Negativo é legítimo e precisa chegar à tela com o sinal. */
+  roundDiff: number;
+  /** Últimas séries, da mais recente para a mais antiga. */
+  form: readonly SeriesOutcome[];
+  /** Dentro da zona de classificação — a faixa azul da tabela. */
+  qualified: boolean;
+}
+
+/** Variação de posição, já resolvida para o que a tabela desenha. */
+export interface IPositionMove {
+  direction: 'up' | 'down' | 'same' | 'new';
+  /** Quantas posições, sempre positivo. `0` em `same` e `new`. */
+  amount: number;
+}
+
+/**
+ * Subir é **diminuir** o número da posição.
+ *
+ * Inverter isto é o erro clássico da coluna de variação, e ele passa
+ * despercebido porque a seta continua aparecendo — só aponta para o lado
+ * errado. Por isso a conta mora aqui, com teste, e não num `*ngIf` do template.
+ */
+export function positionMove(row: IStandingRow): IPositionMove {
+  if (row.previousPosition === null) return { direction: 'new', amount: 0 };
+
+  const delta = row.previousPosition - row.position;
+
+  if (delta === 0) return { direction: 'same', amount: 0 };
+
+  return { direction: delta > 0 ? 'up' : 'down', amount: Math.abs(delta) };
+}
+
+/** Um nome em destaque na aba de estatísticas do torneio. */
+export interface IEventLeader {
+  playerId: string;
+  nickname: string;
+  agent: string;
+  /** Chave do agente para `agentAvatar()` — o nome em minúsculas. */
+  agentAvatar: string;
+  team: ITeamRef;
+  rating: number;
+  acs: number;
+  kd: number;
+  /** Séries contadas na média — a tela não promete amostra que não tem. */
+  series: number;
 }
 
 export interface IEventTeam extends ITeamRef {
@@ -46,11 +124,20 @@ export interface IEventDetail {
   /** Já formatado com moeda — o símbolo e a casa dependem da origem, não da tela. */
   prizePool: string;
   location: string;
+  /** `Americas`, `EMEA`, `Internacional`. Texto, e não a `MatchRegion` da agenda:
+   *  um major internacional não é nenhuma das regiões do filtro. */
+  region: string;
+  /** `Dupla eliminação · Bo3`, como a imprensa escreve. */
+  format: string;
   startDate: string;
   endDate: string;
   teams: readonly IEventTeam[];
   /** Da rodada mais antiga para a mais nova: é a ordem em que o bracket é lido. */
   bracket: readonly IBracketRound[];
+  /** Já ordenado por posição. Vazio em torneio que não publica tabela. */
+  standings: readonly IStandingRow[];
+  /** Já ordenado por rating. Vazio enquanto nenhuma série do torneio terminou. */
+  leaders: readonly IEventLeader[];
 }
 
 /** Palpite do Pick'em: id do confronto → id do time escolhido. */
@@ -69,6 +156,42 @@ export interface IPickemScore {
 
 export function allBracketMatches(event: IEventDetail): IBracketMatch[] {
   return event.bracket.flatMap((round) => [...round.matches]);
+}
+
+/**
+ * O confronto que decide o título.
+ *
+ * A rodada marcada como `final`, e não "a última da lista": a ordem do array
+ * vem da origem, e uma Lower Final mandada por último faria o resumo do
+ * Pick'em anunciar campeão quem nem chegou à decisão. Sem rodada `final`,
+ * devolve o último confronto da última rodada — é o que um torneio de
+ * eliminação simples tem.
+ */
+export function finalMatch(event: IEventDetail): IBracketMatch | null {
+  const decider = event.bracket.find((round) => round.section === 'final');
+  const rounds = decider ? [decider] : event.bracket.slice(-1);
+  const matches = rounds.flatMap((round) => [...round.matches]);
+
+  return matches[matches.length - 1] ?? null;
+}
+
+/**
+ * O campeão que a pessoa palpitou: o time escolhido na decisão.
+ *
+ * Passa por `isValidPick` porque o palpite vem do `localStorage` — que
+ * federado é o **do Host**, e aceita escrita de qualquer script da página. Um
+ * id forjado viraria nome e logo no resumo sem esta checagem.
+ */
+export function pickedChampion(event: IEventDetail, picks: PickemPicks): ITeamRef | null {
+  const decider = finalMatch(event);
+
+  if (decider === null) return null;
+
+  const teamId = picks[decider.id];
+
+  if (teamId === undefined || !isValidPick(decider, teamId)) return null;
+
+  return decider.teamA?.id === teamId ? decider.teamA : decider.teamB;
 }
 
 /**

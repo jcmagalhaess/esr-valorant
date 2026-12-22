@@ -1,0 +1,65 @@
+@if (groups().length === 0) {
+  <p class="series__empty">
+    Nenhuma série publicada para este torneio.
+  </p>
+} @else {
+  @for (group of groups(); track group.id) {
+    <section class="series__group">
+      <h3 class="series__group-label">{{ group.label }}</h3>
+
+      <ul class="series__list">
+        @for (row of group.rows; track row.id) {
+          <li class="series__item" [class.series__item--live]="row.tone === 'live'">
+            <div class="series__meta">
+              <span class="series__status" [class]="'series__status--' + row.tone">
+                {{ row.status }}
+              </span>
+              @if (row.when) {
+                <span class="series__when">{{ row.when }}</span>
+              }
+            </div>
+
+            <div class="series__teams">
+              @for (side of row.sides; track $index) {
+                <div class="series__side" [class.series__side--win]="side.winner">
+                  @if (side.teamId) {
+                    <button
+                      type="button"
+                      class="series__team"
+                      [attr.aria-label]="'Abrir perfil de ' + side.name"
+                      (click)="pickTeam(side)">
+                      <val-avatar variant="square" [src]="side.logo" [label]="side.name" />
+                      <span class="series__name">{{ side.name }}</span>
+                    </button>
+                  } @else {
+                    <span class="series__team series__team--tbd">{{ side.name }}</span>
+                  }
+
+                  <span class="series__score">{{ side.score }}</span>
+                </div>
+              }
+            </div>
+
+            <div class="series__tail">
+              @if (row.countdownTo) {
+                <!-- Contador vivo: o relógio é o `ClockService`, então todos os
+                     contadores da tela viram no mesmo segundo. -->
+                <app-countdown [targetDate]="row.countdownTo" />
+              }
+
+              @if (row.link; as link) {
+                <a
+                  class="series__link"
+                  [routerLink]="link"
+                  [relativeTo]="remoteRoot"
+                  [attr.aria-label]="row.label">
+                  Match Center
+                </a>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

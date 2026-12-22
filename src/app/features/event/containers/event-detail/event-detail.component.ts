@@ -21,15 +21,19 @@ import {
   IPickemScore,
   isPickable,
   isValidPick,
+  pickedChampion,
   PickemPicks,
   scorePickem,
 } from '../../../../shared/models/event.model';
 import { formatDay } from '../../../../shared/utils/format-date';
 import { EventBracketComponent } from '../../components/event-bracket/event-bracket.component';
+import { EventMatchesComponent } from '../../components/event-matches/event-matches.component';
 import {
   EventPickemComponent,
   IPickemChoice,
 } from '../../components/event-pickem/event-pickem.component';
+import { EventStandingsComponent } from '../../components/event-standings/event-standings.component';
+import { EventStatsComponent } from '../../components/event-stats/event-stats.component';
 import { PickemService } from '../../data/pickem.service';
 
 /**
@@ -42,8 +46,11 @@ import { PickemService } from '../../data/pickem.service';
  * abas em vez de telas.
  */
 const TABS: readonly ITabItem[] = [
-  { id: 'overview', label: 'Visão Geral' },
-  { id: 'bracket', label: 'Chaveamento' },
+  { id: 'overview', label: 'Overview' },
+  { id: 'matches', label: 'Matches' },
+  { id: 'standings', label: 'Standings' },
+  { id: 'bracket', label: 'Bracket' },
+  { id: 'stats', label: 'Stats' },
   { id: 'pickem', label: "Pick'em" },
 ];
 
@@ -65,7 +72,10 @@ type SaveState = 'idle' | 'saved' | 'failed';
     AvatarComponent,
     TabNavComponent,
     EventBracketComponent,
+    EventMatchesComponent,
     EventPickemComponent,
+    EventStandingsComponent,
+    EventStatsComponent,
   ],
   templateUrl: './event-detail.component.html',
   styleUrl: './event-detail.component.scss',
@@ -136,6 +146,20 @@ export class EventDetailComponent {
 
   protected readonly saveState = signal<SaveState>('idle');
 
+  /**
+   * O campeão palpitado — o time escolhido na decisão.
+   *
+   * Sai de `pickedChampion`, que revalida o palpite contra os dois lados do
+   * confronto: o palpite vem do `localStorage`, que federado é o **do Host** e
+   * aceita escrita de qualquer script da página. Sem a revalidação, um id
+   * forjado viraria nome e logo no resumo.
+   */
+  protected readonly champion = computed(() => {
+    const event = this.event();
+
+    return event === null ? null : pickedChampion(event, this.picks());
+  });
+
   protected readonly logo = computed(() => {
     const event = this.event();
 
@@ -184,6 +208,11 @@ export class EventDetailComponent {
   /** Torneio → Time abre o perfil em camada; a tela do torneio continua atrás. */
   protected openTeam(id: string): void {
     this._shell.openTeamProfile(id);
+  }
+
+  /** Torneio → Jogador, a partir da tabela de líderes. Só o `id` sobe para o shell. */
+  protected openPlayer(id: string): void {
+    this._shell.openPlayerProfile(id);
   }
 
   /** Revela nesta visita, sem tocar na preferência global. */

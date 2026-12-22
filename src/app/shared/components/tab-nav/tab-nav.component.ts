@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  input,
+  output,
+  viewChildren,
+} from '@angular/core';
 
 export interface ITabItem {
   /** Forma segura (`^[a-z0-9][a-z0-9-]*$`): vira `id` de painel e, um dia, query param. */
@@ -32,6 +39,7 @@ export interface ITabItem {
           type="button"
           role="tab"
           class="tabs__tab"
+          #tab
           [class.tabs__tab--active]="tab.id === active()"
           [id]="'tab-' + tab.id"
           [attr.aria-selected]="tab.id === active()"
@@ -39,7 +47,9 @@ export interface ITabItem {
           [attr.tabindex]="tab.id === active() ? 0 : -1"
           (click)="select.emit(tab.id)"
           (keydown.arrowright)="move(index, 1)"
-          (keydown.arrowleft)="move(index, -1)">
+          (keydown.arrowleft)="move(index, -1)"
+          (keydown.home)="move(index, -index)"
+          (keydown.end)="move(index, tabs().length - 1 - index)">
           {{ tab.label }}
         </button>
       }
@@ -59,12 +69,20 @@ export class TabNavComponent {
 
   public readonly select = output<string>();
 
+  private readonly _buttons = viewChildren<ElementRef<HTMLButtonElement>>('tab');
+
   /**
-   * Setas circulam entre as abas, como manda o padrão de `tablist`.
+   * Setas circulam entre as abas, como manda o padrão de `tablist`; `Home` e
+   * `End` vão para as pontas.
    *
    * O módulo com `length` cobre os dois extremos de uma vez e evita o `if`
    * para cada ponta; o `+ length` é o que impede índice negativo em JavaScript,
    * onde `-1 % 3` é `-1`, e não `2`.
+   *
+   * **O foco anda junto com a seleção.** Com `tabindex` rotativo — só a aba
+   * ativa é alcançável por Tab —, selecionar sem mover o foco deixava o
+   * teclado preso num botão que acabou de virar `tabindex="-1"`: a seta
+   * seguinte não fazia mais nada e a pessoa precisava do mouse para sair.
    */
   public move(index: number, step: number): void {
     const tabs = this.tabs();
@@ -74,5 +92,6 @@ export class TabNavComponent {
     const next = (index + step + tabs.length) % tabs.length;
 
     this.select.emit(tabs[next].id);
+    this._buttons()[next]?.nativeElement.focus();
   }
 }

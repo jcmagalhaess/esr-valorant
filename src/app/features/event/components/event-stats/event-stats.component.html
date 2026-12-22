@@ -1,0 +1,62 @@
+@if (rows().length === 0) {
+  <p class="stats__empty">
+    Nenhuma série deste torneio foi disputada ainda.
+    <span class="stats__empty-hint">
+      As médias aparecem quando a primeira partida terminar.
+    </span>
+  </p>
+} @else {
+  <div class="stats__scroll" tabindex="0" role="group" aria-label="Líderes do torneio">
+    <table class="stats__table">
+      <thead>
+        <tr>
+          <th scope="col" class="stats__pos">#</th>
+          <th scope="col">Jogador</th>
+          <th scope="col">Time</th>
+          <th scope="col" class="stats__num">Rating</th>
+          <th scope="col" class="stats__num">ACS</th>
+          <th scope="col" class="stats__num">K/D</th>
+          <th scope="col" class="stats__num">Séries</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        @for (row of rows(); track row.playerId) {
+          <tr class="stats__row">
+            <td class="stats__pos">{{ row.rank }}</td>
+
+            <th scope="row" class="stats__player-cell">
+              <button
+                type="button"
+                class="stats__player"
+                [attr.aria-label]="'Abrir perfil de ' + row.nickname"
+                (click)="openPlayer.emit(row.playerId)">
+                <val-avatar [src]="row.avatar" [label]="row.nickname" />
+                <span class="stats__identity">
+                  <span class="stats__nickname">{{ row.nickname }}</span>
+                  <span class="stats__agent">{{ row.agent }}</span>
+                </span>
+              </button>
+            </th>
+
+            <td>
+              <button
+                type="button"
+                class="stats__team"
+                [attr.aria-label]="'Abrir perfil de ' + row.teamName"
+                (click)="openTeam.emit(row.teamId)">
+                <val-avatar variant="square" [src]="row.teamLogo" [label]="row.teamName" />
+                <span class="stats__team-name">{{ row.teamName }}</span>
+              </button>
+            </td>
+
+            <td class="stats__num stats__rating">{{ row.rating }}</td>
+            <td class="stats__num">{{ row.acs }}</td>
+            <td class="stats__num">{{ row.kd }}</td>
+            <td class="stats__num stats__series">{{ row.series }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

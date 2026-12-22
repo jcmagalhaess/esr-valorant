@@ -202,5 +202,89 @@ describe('adapters', () => {
 
       expect(event?.teams[0].placement).toBeNull();
     });
+
+    it('seção desconhecida cai na chave superior, e não numa coluna fantasma', () => {
+      const event = toEventDetail({
+        id: 'champions',
+        name: 'Champions',
+        bracket: [
+          { id: 'r1', section: 'constructor', matches: [{ id: 'm1' }] },
+        ],
+      });
+
+      expect(event?.bracket[0].section).toBe('upper');
+    });
+
+    describe('quadro de posições', () => {
+      const withStandings = (rows: unknown[]) =>
+        toEventDetail({ id: 'champions', name: 'Champions', standings: rows });
+
+      it('ordena por posição, e não pela ordem que a origem mandou', () => {
+        // Depender da ordem recebida faria a tabela abrir com o lanterna no
+        // topo no dia em que a API mudasse de humor.
+        const event = withStandings([
+          { team: { id: 'g2-esports', name: 'G2' }, position: 3 },
+          { team: { id: 'loud', name: 'LOUD' }, position: 1 },
+          { team: { id: 'sentinels', name: 'SEN' }, position: 2 },
+        ]);
+
+        expect(event?.standings.map((row) => row.team.id))
+          .toEqual(['loud', 'sentinels', 'g2-esports']);
+      });
+
+      it('preserva o sinal do saldo de rounds', () => {
+        // Travar em zero viraria todo time ruim num time equilibrado.
+        const event = withStandings([
+          { team: { id: 'loud', name: 'LOUD' }, position: 1, roundDiff: -47 },
+        ]);
+
+        expect(event?.standings[0].roundDiff).toBe(-47);
+      });
+
+      it('posição anterior ausente fica nula, e não zero', () => {
+        const event = withStandings([{ team: { id: 'loud', name: 'LOUD' }, position: 1 }]);
+
+        expect(event?.standings[0].previousPosition).toBeNull();
+      });
+
+      it('descarta linha sem time e entrada de forma fora da lista fechada', () => {
+        const event = withStandings([
+          { position: 1 },
+          {
+            team: { id: 'loud', name: 'LOUD' },
+            position: 2,
+            form: ['win', 'empate', 'loss', null, 'win', 'win', 'win'],
+          },
+        ]);
+
+        expect(event?.standings.length).toBe(1);
+        // Sobram as entradas válidas, cortadas em cinco badges.
+        expect(event?.standings[0].form).toEqual(['win', 'loss', 'win', 'win', 'win']);
+      });
+
+      it('qualificação só é verdadeira quando vem booleana', () => {
+        const event = withStandings([
+          { team: { id: 'loud', name: 'LOUD' }, position: 1, qualified: 'sim' },
+        ]);
+
+        expect(event?.standings[0].qualified).toBeFalse();
+      });
+    });
+
+    describe('líderes', () => {
+      it('exige jogador, nick e time, e ordena por rating', () => {
+        const event = toEventDetail({
+          id: 'champions',
+          name: 'Champions',
+          leaders: [
+            { playerId: 'tex', nickname: 'tex', team: { id: 'leviatan', name: 'LEV' }, rating: 1.02 },
+            { playerId: 'aspas', nickname: 'aspas', team: { id: 'leviatan', name: 'LEV' }, rating: 1.31 },
+            { playerId: 'sem-time', nickname: 'ninguém' },
+          ],
+        });
+
+        expect(event?.leaders.map((leader) => leader.playerId)).toEqual(['aspas', 'tex']);
+      });
+    });
   });
 });

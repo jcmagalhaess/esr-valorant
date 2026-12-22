@@ -1,4 +1,4 @@
-@if (columns().length === 0) {
+@if (sections().length === 0) {
   <p class="bracket__empty">
     Chaveamento ainda não publicado.
     <span class="bracket__empty-hint">
@@ -6,56 +6,95 @@
     </span>
   </p>
 } @else {
-  <!-- O scroll é deste bloco, e não da página: a chave é larga por natureza e
-       não deve arrastar o cabeçalho e as abas junto. -->
-  <div class="bracket__scroll" tabindex="0" role="group" aria-label="Chaveamento do torneio">
-    <div class="bracket__grid">
-      @for (column of columns(); track column.id) {
-        <section class="bracket__round">
-          <h3 class="bracket__round-label">{{ column.label }}</h3>
+  @for (section of sections(); track section.id) {
+    <section class="bracket__section" [attr.aria-label]="section.label">
+      <h3 class="bracket__section-label">{{ section.label }}</h3>
 
-          <ul class="bracket__cards">
-            @for (card of column.cards; track card.id) {
-              <li>
-                <article class="bracket__match">
-                  <header class="bracket__match-head">
-                    <span class="bracket__status" [class]="'bracket__status--' + card.tone">
-                      {{ card.status }}
-                    </span>
-                    @if (card.when) {
-                      <span class="bracket__when">{{ card.when }}</span>
+      <!-- O scroll é deste bloco, e não da página: a chave é larga por
+           natureza e não deve arrastar o cabeçalho e as abas junto.
+           `tabindex="0"` porque um contêiner que rola precisa ser alcançável
+           pelo teclado, senão as setas não têm como mover o conteúdo. -->
+      <div class="bracket__scroll" tabindex="0" role="group" [attr.aria-label]="section.label">
+        <div class="bracket__grid">
+          @for (column of section.columns; track column.id) {
+            <div class="bracket__round">
+              <h4 class="bracket__round-label">{{ column.label }}</h4>
+
+              <ul class="bracket__cards" [style.--bracket-rows]="section.rows">
+                @for (card of column.cards; track card.id) {
+                  <li
+                    class="bracket__slot"
+                    [class.bracket__slot--fed]="card.fed"
+                    [class.bracket__slot--feeds]="card.feeds"
+                    [style.grid-row]="card.row">
+                    @if (card.fed) {
+                      <!-- A barra vertical que junta os dois confrontos
+                           anteriores. Elemento, e não um terceiro
+                           pseudo-elemento: `::before` e `::after` do slot já
+                           desenham as pontas horizontais. -->
+                      <span class="bracket__join" aria-hidden="true"></span>
                     }
-                  </header>
 
-                  @for (side of card.sides; track $index) {
-                    <div
-                      class="bracket__side"
-                      [class.bracket__side--win]="side.outcome === 'win'"
-                      [class.bracket__side--loss]="side.outcome === 'loss'"
-                      [class.bracket__side--tbd]="!side.known">
-                      @if (side.known) {
-                        <val-avatar variant="square" [src]="side.logo" [label]="side.name" />
-                      } @else {
-                        <span class="bracket__slot" aria-hidden="true">?</span>
+                    <article
+                      class="bracket__match"
+                      [class.bracket__match--live]="card.tone === 'live'">
+                      <header class="bracket__match-head">
+                        <span class="bracket__status" [class]="'bracket__status--' + card.tone">
+                          {{ card.status }}
+                        </span>
+                        @if (card.when) {
+                          <span class="bracket__when">{{ card.when }}</span>
+                        }
+                      </header>
+
+                      @for (side of card.sides; track $index) {
+                        <div
+                          class="bracket__side"
+                          [class.bracket__side--win]="side.outcome === 'win'"
+                          [class.bracket__side--loss]="side.outcome === 'loss'">
+                          @if (side.teamId) {
+                            <!-- O time é um botão **dentro** do card, acima do
+                                 link que cobre o resto: abrir o perfil do time
+                                 e abrir o Match Center são dois destinos, e um
+                                 `<button>` dentro de `<a>` é HTML inválido. -->
+                            <button
+                              type="button"
+                              class="bracket__team"
+                              [attr.aria-label]="'Abrir perfil de ' + side.name"
+                              (click)="pickTeam(side)">
+                              <val-avatar variant="square" [src]="side.logo" [label]="side.name" />
+                              <span class="bracket__name">{{ side.name }}</span>
+                            </button>
+                          } @else {
+                            <span class="bracket__team bracket__team--tbd">
+                              <span class="bracket__slot-mark" aria-hidden="true">?</span>
+                              <span class="bracket__name">{{ side.name }}</span>
+                            </span>
+                          }
+
+                          <span class="bracket__score">{{ side.score }}</span>
+                        </div>
                       }
 
-                      <span class="bracket__name">{{ side.name }}</span>
-                      <span class="bracket__score">{{ side.score }}</span>
-                    </div>
-                  }
-
-                  @if (card.link; as link) {
-                    <a
-                      class="bracket__link"
-                      [routerLink]="link"
-                      [relativeTo]="remoteRoot">Abrir Match Center</a>
-                  }
-                </article>
-              </li>
-            }
-          </ul>
-        </section>
-      }
-    </div>
-  </div>
+                      @if (card.link; as link) {
+                        <!-- Link de cobertura: o clique no card inteiro abre o
+                             Match Center, e os botões de time ficam por cima
+                             dele. É o que permite os dois destinos sem
+                             aninhar elementos interativos. -->
+                        <a
+                          class="bracket__cover"
+                          [routerLink]="link"
+                          [relativeTo]="remoteRoot"
+                          [attr.aria-label]="card.label"></a>
+                      }
+                    </article>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+  }
 }

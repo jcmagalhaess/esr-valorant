@@ -1,18 +1,29 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { REMOTE_ROOT_ROUTE } from '../../../../core/layout/remote-root-route';
 import { ClockService } from '../../../../core/state/clock.service';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
 import { teamLogo } from '../../../../shared/configs/assets.config';
-import { IBracketMatch, IBracketRound } from '../../../../shared/models/event.model';
+import {
+  BracketSection,
+  IBracketMatch,
+  IBracketRound,
+} from '../../../../shared/models/event.model';
 import { formatDay } from '../../../../shared/utils/format-date';
 
 /** Um lado do confronto, já resolvido para o que a coluna desenha. */
 interface IBracketSide {
-  /** `A definir` quando a vaga ainda não tem dono — e aí não há logo nem clique. */
+  /** `null` quando a vaga ainda não tem dono — e aí não há logo nem clique. */
+  teamId: string | null;
   name: string;
   logo: string;
-  known: boolean;
   /** Vazio enquanto a partida não começou: `0` marcado não é `0` jogado. */
   score: string;
   outcome: 'win' | 'loss' | 'none';
@@ -21,8 +32,8 @@ interface IBracketSide {
 interface IBracketCard {
   id: string;
   sides: readonly IBracketSide[];
+  /** `LIVE`, `FINAL`, `UPCOMING`. */
   status: string;
-  /** `Agendado`, `Ao vivo`, `Encerrado` — vira modificador de classe. */
   tone: string;
   when: string;
   /**
@@ -30,6 +41,12 @@ interface IBracketCard {
    * `readonly`: é o que o `routerLink` aceita.
    */
   link: string[] | null;
+  /** O que o leitor de tela ouve no link que cobre o card. */
+  label: string;
+  /** `3 / span 2` — a posição na grade da seção. Ver `_rows`. */
+  row: string;
+  fed: boolean;
+  feeds: boolean;
 }
 
 interface IBracketColumn {
@@ -38,14 +55,37 @@ interface IBracketColumn {
   cards: readonly IBracketCard[];
 }
 
+interface IBracketSectionView {
+  id: BracketSection;
+  label: string;
+  /** Quantas faixas a grade da seção tem — a primeira rodada define. */
+  rows: number;
+  columns: readonly IBracketColumn[];
+}
+
 const TONES: Record<string, string> = {
-  done: 'Encerrado',
-  live: 'Ao vivo',
-  scheduled: 'Agendado',
+  done: 'FINAL',
+  live: 'LIVE',
+  scheduled: 'UPCOMING',
 };
 
+const SECTION_LABELS: Record<BracketSection, string> = {
+  upper: 'Upper Bracket',
+  lower: 'Lower Bracket',
+  final: 'Grand Final',
+};
+
+const SECTION_ORDER: readonly BracketSection[] = ['upper', 'lower', 'final'];
+
 /**
- * O chaveamento, uma coluna por rodada.
+ * O chaveamento, uma coluna por rodada e uma faixa por seção da chave.
+ *
+ * **O alinhamento é feito pela grade, não por margem.** Cada card ocupa
+ * `2^rodada` faixas da seção e se centraliza nelas, então a Upper Final nasce
+ * exatamente no meio das duas Upper Semifinals que a alimentam — e os
+ * conectores podem ser desenhados em 25% e 75% da faixa, que é onde os dois
+ * confrontos anteriores estão. Centralizar com margem fixa funcionaria só para
+ * a chave deste fixture.
  *
  * Largura é da natureza do bracket: uma chave de 16 não cabe em tela de
  * celular, e espremer as colunas transformaria nome de time em reticências.
@@ -68,20 +108,54 @@ export class EventBracketComponent {
 
   public readonly rounds = input.required<readonly IBracketRound[]>();
 
-  protected readonly columns = computed<readonly IBracketColumn[]>(() => {
-    const timezone = this._clock.timezone();
+  /** Clique no nome do time → perfil do time. O container decide o que fazer. */
+  public readonly openTeam = output<string>();
 
-    return this.rounds().map((round) => ({
-      id: round.id,
-      label: round.label,
-      cards: round.matches.map((match) => this._card(match, timezone)),
-    }));
+  protected readonly sections = computed<readonly IBracketSectionView[]>(() => {
+    const timezone = this._clock.timezone();
+    const rounds = this.rounds();
+
+    return SECTION_ORDER.flatMap((section) => {
+      const owned = rounds.filter((round) => round.section === section);
+
+      if (owned.length === 0) return [];
+
+      // A primeira rodada da seção define a altura da grade; as seguintes
+      // ocupam o dobro de faixas a cada passo, que é como uma chave encolhe.
+      const rows = owned[0].matches.length;
+
+      return [{
+        id: section,
+        label: SECTION_LABELS[section],
+        rows,
+        columns: owned.map((round, index) => ({
+          id: round.id,
+          label: round.label,
+          cards: round.matches.map((match, position) =>
+            this._card(match, timezone, index, position, owned.length)
+          ),
+        })),
+      }];
+    });
   });
 
-  private _card(match: IBracketMatch, timezone: string): IBracketCard {
+  protected pickTeam(side: IBracketSide): void {
+    if (side.teamId !== null) this.openTeam.emit(side.teamId);
+  }
+
+  private _card(
+    match: IBracketMatch,
+    timezone: string,
+    column: number,
+    position: number,
+    columns: number
+  ): IBracketCard {
+    const sides = [this._side(match, 'a'), this._side(match, 'b')];
+    const names = sides.map((side) => side.name).join(' vs ');
+
     return {
       id: match.id,
-      sides: [this._side(match, 'a'), this._side(match, 'b')],
+      sides,
       status: TONES[match.status],
       tone: match.status,
       // Data vazia é o normal numa chave que ainda não foi marcada; `formatDay`
@@ -93,7 +167,24 @@ export class EventBracketComponent {
       // levaria a lugar nenhum. Rota absoluta também não serve — funciona
       // rodando sozinho e, dentro do Host, navega para **fora** do Valorant.
       link: match.matchId === null ? null : ['schedule', 'match', match.matchId],
+      label: `Abrir Match Center: ${ names }`,
+      row: this._row(column, position),
+      fed: column > 0,
+      feeds: column < columns - 1,
     };
+  }
+
+  /**
+   * `início / span altura` na grade da seção.
+   *
+   * Rodada 0 ocupa uma faixa por confronto; cada rodada seguinte ocupa o dobro
+   * da anterior, começando onde o par que a alimenta começou. É a mesma conta
+   * que uma chave faz no papel.
+   */
+  private _row(column: number, position: number): string {
+    const span = 2 ** column;
+
+    return `${ position * span + 1 } / span ${ span }`;
   }
 
   private _side(match: IBracketMatch, side: 'a' | 'b'): IBracketSide {
@@ -101,13 +192,13 @@ export class EventBracketComponent {
     const score = side === 'a' ? match.scoreA : match.scoreB;
 
     if (team === null) {
-      return { name: 'A definir', logo: '', known: false, score: '', outcome: 'none' };
+      return { teamId: null, name: 'A definir', logo: '', score: '', outcome: 'none' };
     }
 
     return {
+      teamId: team.id,
       name: team.name,
       logo: teamLogo(team.logo),
-      known: true,
       score: match.status === 'scheduled' ? '' : String(score),
       outcome:
         match.winnerId === null ? 'none' : match.winnerId === team.id ? 'win' : 'loss',

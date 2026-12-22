@@ -6,6 +6,8 @@
       <h1 class="event__name">{{ event.name }}</h1>
 
       <p class="event__meta">
+        <span class="event__region">{{ event.region }}</span>
+        <span class="event__dot" aria-hidden="true">·</span>
         <span>{{ event.location }}</span>
         @if (period(); as period) {
           <span class="event__dot" aria-hidden="true">·</span>
@@ -13,12 +15,33 @@
         }
       </p>
     </div>
-
-    <p class="event__prize">
-      <span class="event__prize-label">Premiação</span>
-      <strong class="event__prize-value">{{ event.prizePool }}</strong>
-    </p>
   </header>
+
+  <!-- Barra de informações: o que um leitor procura antes de abrir qualquer
+       aba — quanto vale, onde é, quando é, em que formato e com quantos
+       times. -->
+  <dl class="event__bar">
+    <div class="event__cell event__cell--prize">
+      <dt>Premiação</dt>
+      <dd>{{ event.prizePool }}</dd>
+    </div>
+    <div class="event__cell">
+      <dt>Datas</dt>
+      <dd>{{ period() || '—' }}</dd>
+    </div>
+    <div class="event__cell">
+      <dt>Local</dt>
+      <dd>{{ event.location }}</dd>
+    </div>
+    <div class="event__cell">
+      <dt>Formato</dt>
+      <dd>{{ event.format }}</dd>
+    </div>
+    <div class="event__cell">
+      <dt>Times</dt>
+      <dd>{{ event.teams.length }}</dd>
+    </div>
+  </dl>
 
   <val-tab-nav
     label="Abas do torneio"
@@ -27,60 +50,44 @@
     (select)="selectTab($event)" />
 
   @switch (activeTab()) {
-    @case ('overview') {
+    @case ('matches') {
       <section
         class="event__panel"
-        id="panel-overview"
+        id="panel-matches"
         role="tabpanel"
-        [attr.aria-labelledby]="'tab-overview'">
-        <dl class="event__facts">
-          <div class="event__fact event__fact--prize">
-            <dt>Premiação</dt>
-            <dd>{{ event.prizePool }}</dd>
-          </div>
-          <div class="event__fact">
-            <dt>Local</dt>
-            <dd>{{ event.location }}</dd>
-          </div>
-          <div class="event__fact">
-            <dt>Período</dt>
-            <dd>{{ period() || '—' }}</dd>
-          </div>
-          <div class="event__fact">
-            <dt>Times</dt>
-            <dd>{{ event.teams.length }}</dd>
-          </div>
-        </dl>
+        tabindex="0"
+        [attr.aria-labelledby]="'tab-matches'">
+        <app-event-matches
+          [rounds]="event.bracket"
+          [showResults]="!hideResults()"
+          (openTeam)="openTeam($event)" />
+      </section>
+    }
 
-        <h2 class="event__section-title">Times participantes</h2>
-
-        @if (event.teams.length === 0) {
-          <p class="event__empty">Participantes ainda não anunciados.</p>
+    @case ('standings') {
+      <section
+        class="event__panel"
+        id="panel-standings"
+        role="tabpanel"
+        tabindex="0"
+        [attr.aria-labelledby]="'tab-standings'">
+        <!-- A tabela inteira é resultado: posição, vitórias e forma dizem
+             quem ganhou de quem. Com Sem Spoilers ela fica atrás do mesmo
+             aviso do chaveamento, e não meio escondida. -->
+        @if (hideResults()) {
+          <div class="event__veil">
+            <p class="event__veil-text">
+              O quadro de posições mostra vitórias, saldo e forma recente. Com o modo
+              <strong>Sem Spoilers</strong> ligado, ele fica oculto.
+            </p>
+            <button type="button" class="event__save" (click)="reveal()">
+              Mostrar mesmo assim
+            </button>
+          </div>
         } @else {
-          <ul class="event__teams">
-            @for (team of event.teams; track team.id) {
-              <li>
-                <button type="button" class="event__team" (click)="openTeam(team.id)">
-                  <val-avatar variant="square" [src]="teamLogo(team.logo)" [label]="team.name" />
-
-                  <span class="event__team-id">
-                    <span class="event__team-name">{{ team.name }}</span>
-                    @if (team.seed > 0) {
-                      <span class="event__team-seed">Seed {{ team.seed }}</span>
-                    }
-                  </span>
-
-                  <!-- `placement === null` é "ainda vivo", e não zero: escrever
-                       "0º" ao lado de quem está jogando é pior que não escrever. -->
-                  @if (team.placement !== null) {
-                    <span class="event__team-place">{{ team.placement }}º</span>
-                  } @else {
-                    <span class="event__team-place event__team-place--alive">Na disputa</span>
-                  }
-                </button>
-              </li>
-            }
-          </ul>
+          <app-event-standings
+            [standings]="event.standings"
+            (openTeam)="openTeam($event)" />
         }
       </section>
     }
@@ -90,6 +97,7 @@
         class="event__panel"
         id="panel-bracket"
         role="tabpanel"
+        tabindex="0"
         [attr.aria-labelledby]="'tab-bracket'">
         <!-- A chave inteira sai do DOM, e não é escondida por CSS: quem
              avançou está na coluna seguinte, então um `display: none` deixaria
@@ -105,8 +113,27 @@
             </button>
           </div>
         } @else {
-          <app-event-bracket [rounds]="event.bracket" />
+          <app-event-bracket [rounds]="event.bracket" (openTeam)="openTeam($event)" />
         }
+      </section>
+    }
+
+    @case ('stats') {
+      <section
+        class="event__panel"
+        id="panel-stats"
+        role="tabpanel"
+        tabindex="0"
+        [attr.aria-labelledby]="'tab-stats'">
+        <h2 class="event__section-title">Líderes do torneio</h2>
+        <p class="event__section-note">
+          Médias das séries deste torneio, não da temporada do jogador.
+        </p>
+
+        <app-event-stats
+          [leaders]="event.leaders"
+          (openPlayer)="openPlayer($event)"
+          (openTeam)="openTeam($event)" />
       </section>
     }
 
@@ -115,6 +142,7 @@
         class="event__panel"
         id="panel-pickem"
         role="tabpanel"
+        tabindex="0"
         [attr.aria-labelledby]="'tab-pickem'">
         @if (score(); as score) {
           <div class="event__pickem-bar">
@@ -152,11 +180,77 @@
           </p>
         }
 
+        <!-- O resumo do campeão fica acima da lista: é a conclusão dos
+             palpites, e quem abre a aba quer vê-la antes de rolar até a
+             decisão. -->
+        <div class="event__champion" [class.event__champion--empty]="champion() === null">
+          @if (champion(); as champion) {
+            <val-avatar
+              variant="square"
+              [src]="teamLogo(champion.logo)"
+              [label]="champion.name" />
+            <span class="event__champion-text">
+              <span class="event__champion-label">Seu campeão</span>
+              <strong class="event__champion-name">{{ champion.name }}</strong>
+            </span>
+          } @else {
+            <span class="event__champion-text">
+              <span class="event__champion-label">Seu campeão</span>
+              <span class="event__champion-hint">
+                Escolha o vencedor da decisão para fechar o palpite.
+              </span>
+            </span>
+          }
+        </div>
+
         <app-event-pickem
           [rounds]="event.bracket"
           [picks]="picks()"
           [showResults]="!hideResults()"
           (choose)="choose($event)" />
+      </section>
+    }
+
+    <!-- Overview é o `@default`, e não um `@case`: aba desconhecida degrada
+         para a primeira em vez de deixar a tela sem painel — mesma política do
+         `:filter` que não casa com nada. -->
+    @default {
+      <section
+        class="event__panel"
+        id="panel-overview"
+        role="tabpanel"
+        tabindex="0"
+        [attr.aria-labelledby]="'tab-overview'">
+        <h2 class="event__section-title">Times participantes</h2>
+
+        @if (event.teams.length === 0) {
+          <p class="event__empty">Participantes ainda não anunciados.</p>
+        } @else {
+          <ul class="event__teams">
+            @for (team of event.teams; track team.id) {
+              <li>
+                <button type="button" class="event__team" (click)="openTeam(team.id)">
+                  <val-avatar variant="square" [src]="teamLogo(team.logo)" [label]="team.name" />
+
+                  <span class="event__team-id">
+                    <span class="event__team-name">{{ team.name }}</span>
+                    @if (team.seed > 0) {
+                      <span class="event__team-seed">Seed {{ team.seed }}</span>
+                    }
+                  </span>
+
+                  <!-- `placement === null` é "ainda vivo", e não zero: escrever
+                       "0º" ao lado de quem está jogando é pior que não escrever. -->
+                  @if (team.placement !== null) {
+                    <span class="event__team-place">{{ team.placement }}º</span>
+                  } @else {
+                    <span class="event__team-place event__team-place--alive">Na disputa</span>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        }
       </section>
     }
   }

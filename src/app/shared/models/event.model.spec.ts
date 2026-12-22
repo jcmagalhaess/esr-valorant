@@ -1,8 +1,11 @@
 import {
   IBracketMatch,
   IEventDetail,
+  IStandingRow,
   isPickable,
   isValidPick,
+  pickedChampion,
+  positionMove,
   sanitizePicks,
   scorePickem,
 } from './event.model';
@@ -30,6 +33,8 @@ const EVENT: IEventDetail = {
   logo: 'champions',
   prizePool: '—',
   location: '—',
+  region: '—',
+  format: '—',
   startDate: '',
   endDate: '',
   teams: [],
@@ -37,6 +42,7 @@ const EVENT: IEventDetail = {
     {
       id: 'semis',
       label: 'Semis',
+      section: 'upper',
       matches: [
         match({ id: 'sf-1', winnerId: 'loud', status: 'done' }),
         match({ id: 'sf-2', status: 'live' }),
@@ -45,13 +51,30 @@ const EVENT: IEventDetail = {
     {
       id: 'final',
       label: 'Final',
+      section: 'final',
       matches: [
         match({ id: 'final-1', teamA: null, teamB: null }),
         match({ id: 'third', teamA: LOUD, teamB: G2 }),
       ],
     },
   ],
+  standings: [],
+  leaders: [],
 };
+
+const standing = (over: Partial<IStandingRow>): IStandingRow => ({
+  team: LOUD,
+  position: 1,
+  previousPosition: 1,
+  wins: 0,
+  losses: 0,
+  mapWins: 0,
+  mapLosses: 0,
+  roundDiff: 0,
+  form: [],
+  qualified: false,
+  ...over,
+});
 
 describe('event.model — Pick\'em', () => {
   describe('isPickable', () => {
@@ -135,6 +158,55 @@ describe('event.model — Pick\'em', () => {
       // `third` é o único agendado com os dois lados: `sf-1` terminou, `sf-2`
       // está ao vivo e a final ainda não tem classificados.
       expect(scorePickem(EVENT, {}).open).toBe(1);
+    });
+  });
+
+  describe('pickedChampion', () => {
+    it('lê o palpite do **último** confronto da rodada da decisão', () => {
+      // `third` é o último confronto da rodada marcada como `final` — é ele
+      // que decide o título neste fixture de teste.
+      expect(pickedChampion(EVENT, { third: 'g2-esports' })).toEqual(G2);
+    });
+
+    it('ignora palpite em time que não está na decisão', () => {
+      // O palpite vem do `localStorage`, que federado é o do Host: um id
+      // forjado não pode virar nome e logo no resumo do campeão.
+      expect(pickedChampion(EVENT, { third: 'sentinels' })).toBeNull();
+      expect(pickedChampion(EVENT, { third: '__proto__' })).toBeNull();
+    });
+
+    it('devolve nulo sem palpite na decisão', () => {
+      expect(pickedChampion(EVENT, { 'sf-1': 'loud' })).toBeNull();
+    });
+
+    it('devolve nulo em torneio sem chaveamento', () => {
+      expect(pickedChampion({ ...EVENT, bracket: [] }, {})).toBeNull();
+    });
+  });
+});
+
+describe('event.model — quadro de posições', () => {
+  describe('positionMove', () => {
+    it('subir é **diminuir** o número da posição', () => {
+      // A inversão aqui é o erro clássico da coluna de variação, e ele passa
+      // despercebido: a seta continua aparecendo, só aponta para o lado errado.
+      expect(positionMove(standing({ position: 1, previousPosition: 3 })))
+        .toEqual({ direction: 'up', amount: 2 });
+
+      expect(positionMove(standing({ position: 5, previousPosition: 2 })))
+        .toEqual({ direction: 'down', amount: 3 });
+    });
+
+    it('mesma posição não é variação', () => {
+      expect(positionMove(standing({ position: 4, previousPosition: 4 })))
+        .toEqual({ direction: 'same', amount: 0 });
+    });
+
+    it('sem rodada anterior não inventa seta', () => {
+      // Tratar ausência como zero desenharia `▲ +N` gigante para todo time na
+      // primeira rodada do torneio.
+      expect(positionMove(standing({ position: 2, previousPosition: null })))
+        .toEqual({ direction: 'new', amount: 0 });
     });
   });
 });

@@ -229,7 +229,7 @@ esqueleto do scaffold, `assets.config.ts`, e as quatro telas de detalhe navegáv
 | Perfil do Jogador | `core/player-profile/` | modal — prateleira de troféus, 6 barras HLTV, abas Visão Geral / Partidas / Carreira |
 | Perfil do Time | `core/team-profile/` | modal — troféus, dropdown Ano/Split, roster strip, info bar, map pool, últimas partidas, `Comparar lines` |
 | Match Center | `features/schedule/containers/match-center/` | rota `schedule/match/:id` — placar, veto numerado, scoreboard, H2H |
-| Torneio | `features/event/` | rota `event/:id` — visão geral, chaveamento, Pick'em |
+| Torneio | `features/event/` | rota `event/:id` — info bar + 6 abas: Overview, Matches, Standings, Bracket (upper/lower/final com conectores), Stats e Pick'em |
 
 Jogador e Time são **modal**; Match Center, Torneio e `compare` são **rota**. O critério é
 largura: chaveamento e scoreboard não cabem numa camada, perfil cabe. Os modais vivem numa
@@ -241,6 +241,19 @@ time padrão; vindo de `Comparar lines`, a Line A é o time/split do perfil e a 
 recorte do mesmo time. Cada coluna tem seus dois seletores (Time e Ano / Split) e a URL
 **semeia** o estado em vez de governá-lo — cada troca de dropdown empurrando uma entrada no
 histórico do Host encheria o "voltar" de passos que ninguém quer desfazer.
+
+### Chaveamento: o alinhamento é da grade
+
+`event-bracket` dá a cada confronto `2^rodada` faixas da grade da seção, e ele se centra
+nelas. É isso que faz a Upper Final nascer no meio exato das duas Upper Semifinals — e é o
+que permite desenhar os conectores em 25% e 75% da faixa, onde os dois confrontos
+anteriores estão. Centralizar com `margin` ou `space-around` funciona só para a chave do
+fixture de hoje; na primeira chave de 16 desalinha.
+
+O card tem **dois destinos**: o nome do time abre o perfil do time, e o resto do card abre o
+Match Center por um link de cobertura (`position: absolute; inset: 0`) com os botões de time
+por cima. `<button>` dentro de `<a>` é HTML inválido — o navegador desfaz o aninhamento e um
+dos dois cliques para de funcionar.
 
 ### Um jogador, uma lista
 

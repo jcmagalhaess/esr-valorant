@@ -90,6 +90,18 @@ function vetoFor(match: IMatch): IVetoStep[] {
   return steps.map((step, index) => ({ ...step, order: index + 1, map: pool[index] }));
 }
 
+/**
+ * Os mapas jogados de uma partida, para quem precisa deles fora do Match
+ * Center — o saldo de rounds do quadro de posições sai daqui.
+ *
+ * Exportado em vez de recalculado lá: duas derivações do mesmo placar
+ * divergiriam, e a tabela do torneio passaria a contradizer o placar por mapa
+ * que o Match Center mostra para a mesma série.
+ */
+export function playedMaps(match: IMatch): IMapResult[] {
+  return mapsFor(match, vetoFor(match));
+}
+
 /** Os mapas jogados saem do veto: os dois `pick` e o `decider`, nessa ordem. */
 function mapsFor(match: IMatch, veto: readonly IVetoStep[]): IMapResult[] {
   if (match.status === 'upcoming') return [];

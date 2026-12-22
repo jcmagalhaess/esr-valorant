@@ -128,8 +128,15 @@ describe('CompareComponent', () => {
 
   describe('vindo do botão "Comparar lines"', () => {
     it('pré-preenche a Line A com o time e o split pedidos', async () => {
+      // O `catalog` só existe depois do `build`, que é quem monta o TestBed.
+      // Lê-lo antes funcionava por acidente — o valor sobrava da montagem do
+      // teste anterior —, e falhava quando o Jasmine sorteava este primeiro.
+      await build();
+
       const team = catalog.team('leviatan')!;
       const split = team.splits[1];
+
+      TestBed.resetTestingModule();
 
       const compare = await build({ teams: team.id, split: split.id });
 

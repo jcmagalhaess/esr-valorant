@@ -115,7 +115,7 @@ describe('StatisticsComponent', () => {
     expect(linhas().length).toBeLessThan(total);
   });
 
-  it('responde ao filtro de região do shell', () => {
+  it('responde ao filtro de região do shell, que recorta por **clube**', () => {
     const total = linhas().length;
 
     shell.setRegion('emea');
@@ -125,8 +125,53 @@ describe('StatisticsComponent', () => {
 
     expect(recortadas.length).toBeGreaterThan(0);
     expect(recortadas.length).toBeLessThan(total);
+
+    // Os times de EMEA no fixture são FNATIC e Team Heretics.
     for (const linha of recortadas) {
-      expect(linha.querySelector('.stats__region')?.textContent?.trim()).toBe('EMEA');
+      expect(['FNC', 'TH'])
+        .withContext('time fora de EMEA passou pelo filtro')
+        .toContain(linha.querySelector('.stats__team-name')!.textContent!.trim());
+    }
+  });
+
+  it('a coluna mostra nacionalidade, e não a região do clube', () => {
+    // Região é do clube: um brasileiro que assina com a FNATIC passaria a ser
+    // "EMEA" nesta coluna sem deixar de ser brasileiro, e o valor mudaria
+    // sozinho na primeira janela de transferências.
+    const cabecalhos = Array.from(el.querySelectorAll('.stats__sort')).map(
+      (botao) => botao.textContent!.trim().replace(/[▲▼]\s*$/, '').trim()
+    );
+
+    expect(cabecalhos).toContain('País');
+    expect(cabecalhos).not.toContain('Região');
+  });
+
+  it('o país do jogador não acompanha a região do clube dele', () => {
+    // `Sacy` é brasileiro jogando nos Sentinels, que competem em Americas;
+    // `johnqt` é marroquino no mesmo time. Se a coluna estivesse lendo a região
+    // do clube, os dois diriam a mesma coisa.
+    shell.setSearchQuery('Sentinels');
+    fixture.detectChanges();
+
+    const porNick = new Map(
+      linhas().map((linha) => [
+        linha.querySelector('.stats__nickname')!.textContent!.trim(),
+        linha.querySelector('.stats__country')!.textContent!.trim(),
+      ])
+    );
+
+    expect(porNick.get('Sacy')).toBe('Brasil');
+    expect(porNick.get('johnqt')).toBe('Marrocos');
+    expect(porNick.get('TenZ')).toBe('Canadá');
+  });
+
+  it('nacionalidade desconhecida vira travessão, e não célula em branco', () => {
+    // Célula vazia numa tabela lê como erro de render; o travessão diz "não
+    // sabemos", que é o que é.
+    for (const linha of linhas()) {
+      expect(linha.querySelector('.stats__country')!.textContent!.trim())
+        .withContext('célula de país vazia')
+        .not.toBe('');
     }
   });
 

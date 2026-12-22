@@ -55,8 +55,18 @@ export interface IRankedPlayer extends IPlayerProfile {
   teamName: string;
   /** Arquivo em `assets/img/teams`, sem extensão. */
   teamLogo: string;
-  /** Região competitiva do jogador, herdada do time. É o que o filtro do shell recorta. */
+  /**
+   * A região do **clube**, e não a do jogador.
+   *
+   * Serve ao filtro (os chips do shell recortam por circuito, que é atributo do
+   * clube) e **não deve ser exibida como fato da pessoa** — para isso há
+   * `country`. A diferença aparece sozinha na primeira transferência: um
+   * brasileiro que assina com a FNATIC vira "EMEA" sem deixar de ser
+   * brasileiro.
+   */
   region: MatchRegion;
+  /** Nacionalidade — da pessoa, e por isso estável. `''` quando a origem não sabe. */
+  country: string;
   /** Agente mais jogado na semana. */
   agent: string;
   /**
@@ -117,8 +127,13 @@ export interface IPlayerDetail {
   nickname: string;
   /** Nome civil, sob o nick, como no HLTV. */
   realName: string;
+  /**
+   * Nacionalidade. **Não há `region` aqui**, de propósito: região é do clube, e
+   * o clube já está em `team`, clicável. Um campo de região no perfil da pessoa
+   * dizia que um brasileiro na FNATIC é "EMEA", e mudava sozinho na primeira
+   * transferência sem nada sobre ele ter mudado.
+   */
   country: string;
-  region: string;
   /** Agente mais jogado. */
   agent: string;
   agentAvatar: string;

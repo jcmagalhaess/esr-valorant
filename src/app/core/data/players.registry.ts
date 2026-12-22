@@ -3,6 +3,7 @@ import { IMatchPlayer, ITeam, MatchRegion } from '../../features/schedule/models
 import { IPlayerStats } from '../../shared/models/stats.model';
 import { ITeamRef, teamShort } from '../../shared/models/team.model';
 import { clamp } from '../../shared/utils/guards';
+import { nationalityOf } from './nationalities';
 
 /**
  * **A lista única de jogadores.** Weekly Ranking, perfil e Match Center leem
@@ -40,13 +41,26 @@ export interface IPlayerSeason {
   /** Sigla do time, para a lista compacta do ranking: `LEV`, `SEN`. */
   teamShort: string;
   /**
-   * Região competitiva, herdada da última partida disputada.
+   * A região do **clube** em que o jogador está hoje — não a dele.
+   *
+   * A distinção não é preciosismo: um brasileiro que assina com a FNATIC passa
+   * a competir em EMEA sem deixar de ser brasileiro. Este campo serve ao
+   * **filtro** (os chips do shell recortam por circuito, que é um atributo do
+   * clube) e nunca deve ser exibido como se descrevesse a pessoa. Para isso há
+   * `country`.
    *
    * Sai da agenda, e não do catálogo de times: `teams.fixture` já importa este
    * arquivo, e ler o time de lá fecharia um ciclo de módulos. A partida é a
    * origem dos dois, então a resposta é a mesma.
    */
   region: MatchRegion;
+  /**
+   * Nacionalidade — **da pessoa**, e estável por isso.
+   *
+   * É o que a tabela mostra ao lado do nick. Vazio para quem não está em
+   * `nationalities.ts`, e aí a tela escreve um travessão em vez de inventar.
+   */
+  country: string;
   /** Rating 2.1, derivado de ACS e K/D por `ratingFrom`. */
   rating: number;
   /** Average Combat Score, média das partidas do fixture. */
@@ -212,6 +226,7 @@ function seasonOf(appearances: readonly IAppearance[]): IPlayerSeason {
     team,
     teamShort: teamShort(team),
     region: last.region,
+    country: nationalityOf(last.player.id),
     rating: ratingFrom(acs, kd),
     acs,
     kd,
@@ -278,6 +293,7 @@ export function rankingPayload(limit: number = PLAYER_SEASONS.length): unknown {
     teamName: season.team.name,
     teamLogo: season.team.logo,
     region: season.region,
+    country: season.country,
     agent: season.agent,
     agentAvatar: season.agentAvatar,
     rating: season.rating,

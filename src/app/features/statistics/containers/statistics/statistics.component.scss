@@ -251,8 +251,11 @@
     color: var(--val-text-muted);
   }
 
-  &__region {
-    width: 6rem;
+  // 8rem porque `Estados Unidos` e `Coreia do Sul` são os nomes longos que
+  // existem de verdade no dado: com 6rem eles quebravam em duas linhas e
+  // engordavam a linha inteira da tabela.
+  &__country {
+    width: 8rem;
     font-size: 0.75rem;
     color: var(--val-text-muted);
   }

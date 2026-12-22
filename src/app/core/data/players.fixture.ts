@@ -39,12 +39,17 @@ const trophy = (id: string, event: string, year: number, kind: ITrophy['kind'], 
 
 const CHAMPIONS_24 = 'valorant-champions-2024';
 
-/** O que a agenda não sabe sobre um jogador: quem ele é fora do placar. */
+/**
+ * O que a agenda não sabe sobre um jogador: quem ele é fora do placar.
+ *
+ * **Sem `country` aqui.** A nacionalidade mora em `nationalities.ts`, que é a
+ * lista única — a tabela de Statistics e este perfil leem de lá. Declará-la nos
+ * dois lugares é exatamente como `aspas` abriu com rating 1.21 no modal e 1.31
+ * no ranking: duas fontes para o mesmo fato, divergindo em silêncio.
+ */
 interface IPlayerBio {
   id: string;
   realName: string;
-  country: string;
-  region: string;
   age: number;
   trophies: readonly ITrophy[];
   /** Passagens anteriores. A atual é derivada do time em que ele joga hoje. */
@@ -55,8 +60,6 @@ const BIOS: readonly IPlayerBio[] = [
   {
     id: 'aspas',
     realName: 'Erick Santos',
-    country: 'Brasil',
-    region: 'Americas',
     age: 22,
     trophies: [
       trophy('aspas-champions-2022', 'Valorant Champions', 2022, 'champion', CHAMPIONS_24),
@@ -68,8 +71,6 @@ const BIOS: readonly IPlayerBio[] = [
   {
     id: 'tenz',
     realName: 'Tyson Ngo',
-    country: 'Canadá',
-    region: 'Americas',
     age: 24,
     trophies: [
       trophy('tenz-masters-2021', 'Masters Reykjavík', 2021, 'champion', CHAMPIONS_24),
@@ -80,8 +81,6 @@ const BIOS: readonly IPlayerBio[] = [
   {
     id: 'derke',
     realName: 'Nikita Sirmitev',
-    country: 'Finlândia',
-    region: 'EMEA',
     age: 23,
     trophies: [
       trophy('derke-lock-in-2023', 'LOCK//IN São Paulo', 2023, 'champion', CHAMPIONS_24),
@@ -92,8 +91,6 @@ const BIOS: readonly IPlayerBio[] = [
   {
     id: 'f0rsaken',
     realName: 'Jason Susanto',
-    country: 'Indonésia',
-    region: 'Pacific',
     age: 22,
     trophies: [
       trophy('forsaken-champions-2024', 'Valorant Champions', 2024, 'runner-up', CHAMPIONS_24),
@@ -104,8 +101,6 @@ const BIOS: readonly IPlayerBio[] = [
   {
     id: 'zekken',
     realName: 'Zachary Patrone',
-    country: 'Estados Unidos',
-    region: 'Americas',
     age: 21,
     trophies: [
       trophy('zekken-madrid-2024', 'Masters Madrid', 2024, 'champion', CHAMPIONS_24),
@@ -115,8 +110,6 @@ const BIOS: readonly IPlayerBio[] = [
   {
     id: 'cauanzin',
     realName: 'Cauan Pereira',
-    country: 'Brasil',
-    region: 'Americas',
     age: 20,
     trophies: [
       trophy('cauanzin-gc-2024', 'Game Changers Brazil', 2024, 'champion', 'game-changers-2024-brazil'),
@@ -191,8 +184,9 @@ export function findPlayerDetail(id: string): IPlayerDetail | null {
     id: season.id,
     nickname: season.nickname,
     realName: bio?.realName ?? '',
-    country: bio?.country ?? '',
-    region: bio?.region ?? '',
+    // Da lista única, e não da biografia: é o mesmo país que a tabela de
+    // Statistics mostra para este jogador.
+    country: season.country,
     agent: season.agent,
     agentAvatar: season.agentAvatar,
     age: bio?.age ?? 0,

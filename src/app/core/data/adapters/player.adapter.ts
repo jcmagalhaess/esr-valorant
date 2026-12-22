@@ -101,8 +101,13 @@ export function toRankedPlayer(value: unknown): IRankedPlayer | null {
     teamName: asString(get(value, 'teamName'), asString(get(value, 'team'), '—')),
     teamLogo: asId(get(value, 'teamLogo')) ?? '',
     // Região fora da lista fechada cai em `americas`, mesma política do perfil
-    // de time: um valor novo da API não pode sumir da tabela filtrada.
+    // de time: um valor novo da API não pode sumir da tabela filtrada. O custo
+    // de errar o balde aqui é só de filtro — a região **não é exibida** como
+    // fato do jogador, e por isso o fallback não escreve nada falso na tela.
     region: asOneOf(get(value, 'region'), REGIONS, 'americas'),
+    // Texto livre: não há lista fechada de países, e inventar uma recusaria o
+    // primeiro jogador de um país que ninguém previu. Vazio vira travessão.
+    country: asString(get(value, 'country')),
     agent: asString(get(value, 'agent'), '—'),
     agentAvatar: asId(get(value, 'agentAvatar')) ?? '',
     rating: clamp(asNumber(get(value, 'rating')), 0, 3),
@@ -133,7 +138,6 @@ export function toPlayerDetail(value: unknown): IPlayerDetail | null {
     nickname,
     realName: asString(get(value, 'realName')),
     country: asString(get(value, 'country')),
-    region: asString(get(value, 'region')),
     agent,
     // Nome de agente fora da forma segura cai em string vazia e o avatar
     // mostra iniciais — nunca uma URL torta num `[src]`.

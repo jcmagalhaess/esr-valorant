@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 // Os tokens vivem aqui, no host do layout, e não em `styles.scss`.
 //
 // Esse arquivo global só é carregado quando o remote roda sozinho; federado, o
@@ -99,21 +101,24 @@
   --val-rating: #4ade80;
 }
 
+// **Mobile-first aqui**: uma coluna é o padrão, e a segunda só entra em `xl`.
+//
+// A sidebar tem 290px fixos e a área principal carrega tabela de oito colunas:
+// abaixo de 1280px as duas juntas espremem a principal a ponto de o placar de
+// um card quebrar em duas linhas. Empilhado, o conteúdo principal fica na
+// largura inteira e a sidebar vira o rodapé de navegação — que é onde ela já
+// está, na prática, quando se rola a página no celular.
 .shell {
   display: grid;
-  // 290px fixos e `minmax(0, 1fr)` no resto: sem o `minmax`, uma tabela larga
-  // na área principal empurraria a grade e estouraria a página na horizontal.
-  grid-template-columns: 290px minmax(0, 1fr);
-  gap: 1.25rem;
-  padding: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1rem;
   align-items: start;
 
   &__sidebar {
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    position: sticky;
-    top: 1.25rem;
   }
 
   &__main {
@@ -138,13 +143,20 @@
   }
 }
 
-@media (max-width: 1024px) {
+// Duas colunas a partir de `xl`. O `minmax(0, 1fr)` na direita não é enfeite:
+// sem ele, uma tabela larga empurra a grade e estoura a página na horizontal —
+// `1fr` sozinho tem `min-width: auto`, que é o tamanho do conteúdo.
+@include bp.above(bp.$xl) {
   .shell {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 1rem;
+    grid-template-columns: 290px minmax(0, 1fr);
+    gap: 1.25rem;
+    padding: 1.25rem;
 
+    // `sticky` só com duas colunas: empilhada, a sidebar grudaria no topo e
+    // cobriria o conteúdo que a pessoa está rolando.
     &__sidebar {
-      position: static;
+      position: sticky;
+      top: 1.25rem;
     }
   }
 }

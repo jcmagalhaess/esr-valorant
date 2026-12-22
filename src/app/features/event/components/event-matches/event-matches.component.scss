@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: block;
 }
@@ -181,7 +183,7 @@
 
 // Numa coluna só, as três faixas viram três linhas — espremer a cauda ao lado
 // do nome do time transformaria os dois em reticências.
-@media (max-width: 760px) {
+@include bp.below(bp.$md) {
   .series__item {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;

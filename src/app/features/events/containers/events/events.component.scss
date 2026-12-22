@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 // Card próprio: o outlet do layout é contêiner, e cada tela desenha a própria
 // moldura. `border-box` porque não há reset global neste remote — ver CLAUDE.md.
 :host {
@@ -41,16 +43,31 @@
     color: var(--val-text-muted);
   }
 
+  // Rola em vez de quebrar, como os chips de região: os quatro filtros com
+  // contagem somam ~330px e caíam numa segunda fileira em 375px.
   &__filters {
     display: flex;
-    flex-wrap: wrap;
     gap: 0.375rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding: 2px;
+    margin: -2px;
+
+    @include bp.no-scrollbar;
   }
 
   &__filter {
     display: inline-flex;
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    white-space: nowrap;
     align-items: center;
     gap: 0.375rem;
+
+    @include bp.touch-target;
+
     padding: 0.3125rem 0.625rem;
     border: 1px solid var(--val-border);
     border-radius: 999px;
@@ -247,7 +264,7 @@
 
 // Numa coluna só, dois cards lado a lado espremeriam o nome do torneio até a
 // reticência engolir o ano.
-@media (max-width: 900px) {
+@include bp.below(bp.$xl) {
   .events__grid { grid-template-columns: minmax(0, 1fr); }
 }
 

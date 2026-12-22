@@ -21,13 +21,17 @@
       (input)="onSearch($event)" />
   </label>
 
-  <span class="filter-bar__badge">Valorant</span>
+  <!-- Badge e botão num invólucro: empilhados, eles dividem a linha de baixo
+       em vez de cada um ocupar uma própria. -->
+  <span class="filter-bar__meta">
+    <span class="filter-bar__badge">Valorant</span>
 
-  <button
-    type="button"
-    class="filter-bar__clear"
-    [disabled]="!hasActiveFilters()"
-    (click)="clear()">
-    Limpar filtros
-  </button>
+    <button
+      type="button"
+      class="filter-bar__clear"
+      [disabled]="!hasActiveFilters()"
+      (click)="clear()">
+      Limpar filtros
+    </button>
+  </span>
 </div>

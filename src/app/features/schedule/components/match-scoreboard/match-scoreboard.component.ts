@@ -35,6 +35,15 @@ export class MatchScoreboardComponent {
 
   public readonly logo = computed(() => teamLogo(this.team().logo));
 
+  /**
+   * Nome do contêiner de rolagem da tabela.
+   *
+   * Nomeia o **time**, porque o Match Center monta dois scoreboards lado a
+   * lado: dois grupos focáveis chamados "Scoreboard" deixariam quem navega por
+   * teclado sem saber em qual dos dois entrou.
+   */
+  public readonly scrollLabel = computed(() => `Scoreboard de ${ this.team().name }`);
+
   /** Ordem do HLTV: quem decidiu a partida no topo, não quem veio primeiro no roster. */
   public readonly sorted = computed(() => byRating(this.rows()));
 

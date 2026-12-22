@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 // O host não desenha nada: quem posiciona a camada, escurece o fundo e segura
 // o foco é a `val-modal-shell`. `display: contents` evita uma caixa a mais
 // entre o layout e o diálogo, que só serviria para herdar margem por engano.
@@ -129,16 +131,22 @@
     text-transform: uppercase;
   }
 
-  // Tira horizontal: cinco titulares cabem no diálogo largo e rolam no
-  // estreito, sem quebrar em duas linhas desiguais.
+  // **Grade no celular, tira no desktop.**
+  //
+  // Rolando, os cinco titulares no celular escondiam três atrás da borda — e o
+  // elenco é a informação que a pessoa abre o perfil para ver, não um detalhe
+  // secundário que se alcança rolando. Em duas colunas todos aparecem de uma
+  // vez, ao custo de três fileiras que a rolagem **vertical** do modal já
+  // resolve.
+  //
+  // A partir de `sm` volta a ser a tira de cinco, que é como se lê um elenco.
   &__roster {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
     margin: 0;
     padding: 0 0 0.25rem;
-    overflow-x: auto;
     list-style: none;
-    scrollbar-width: thin;
   }
 
   &__slot {
@@ -146,7 +154,7 @@
     flex-direction: column;
     align-items: center;
     gap: 0.25rem;
-    width: 7.5rem;
+    width: 100%;
     padding: 0.75rem 0.5rem;
     border: 1px solid var(--val-border);
     border-radius: var(--val-radius-md);
@@ -413,7 +421,14 @@
   }
 }
 
-@media (max-width: 640px) {
+// A tira de elenco volta a ser tira a partir de `sm`.
+@include bp.above(bp.$sm) {
+  .team-profile__roster {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@include bp.below(bp.$sm) {
   .team-profile {
     padding: 1rem;
 

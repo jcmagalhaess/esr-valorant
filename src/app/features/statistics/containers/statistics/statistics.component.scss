@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 // Card próprio: o outlet do layout é contêiner, e cada tela desenha a própria
 // moldura. `border-box` porque não há reset global neste remote.
 :host {

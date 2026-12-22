@@ -2,16 +2,44 @@
 // e os chips: quem usa isto põe o componente dentro de um flex já montado
 // (a faixa de ferramentas da agenda, a barra da tabela), e um bloco no meio
 // quebraria o alinhamento com o botão ao lado.
+@use 'breakpoints' as bp;
+
 :host {
   display: contents;
 }
 
+// **Rola na horizontal em vez de quebrar.**
+//
+// Cinco chips somam ~310px; num 375px com o padding do card sobra menos que
+// isso, e com `flex-wrap` o `CN` caía sozinho numa segunda fileira — que deixa
+// de parecer um grupo de filtros e passa a parecer um botão solto. Rolando, a
+// fileira continua sendo uma fileira, e o chip cortado na borda é a pista de
+// que há mais.
+//
+// `min-width: 0` no host de um `display: contents` não funciona (ele não tem
+// caixa), então quem precisa segurar a largura é este contêiner.
 .regions {
   display: flex;
-  flex-wrap: wrap;
   gap: 0.375rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  // Um toque de rolagem para na pílula, e não no meio dela.
+  scroll-snap-type: x proximity;
+  // Sem isto o `overflow` recorta o anel de foco do primeiro e do último chip.
+  padding: 2px;
+  margin: -2px;
+
+  @include bp.no-scrollbar;
 
   &__chip {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    white-space: nowrap;
+    // O alvo de toque cresce para 44px sem engordar a pílula, que tem 26px por
+    // decisão do DS — ver o mixin.
+    @include bp.touch-target;
+
     padding: 0.3125rem 0.625rem;
     border: 1px solid var(--val-border);
     border-radius: 999px;

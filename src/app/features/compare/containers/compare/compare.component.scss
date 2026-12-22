@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 // Card próprio: o outlet do layout é só contêiner, e cada tela desenha a
 // própria moldura.
 :host {
@@ -366,7 +368,7 @@
 
 // Numa coluna só, o comparativo de cinco colunas não cabe: vira rótulo em cima
 // e as duas barras embaixo, uma sobre a outra.
-@media (max-width: 640px) {
+@include bp.below(bp.$sm) {
   .compare__metric {
     grid-template-columns: 3.25rem minmax(0, 1fr) 3.25rem;
     grid-template-areas:

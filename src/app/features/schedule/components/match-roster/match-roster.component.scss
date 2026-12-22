@@ -48,11 +48,21 @@
     }
   }
 
-  // Cinco colunas iguais: a tira de retratos é lida de uma vez, e colunas de
-  // larguras diferentes fariam o olho parar em cada uma.
+  // Colunas iguais, **quantas couberem**: a tira é lida de uma vez, e colunas
+  // de larguras diferentes fariam o olho parar em cada uma.
+  //
+  // `auto-fit` + `minmax` em vez de `repeat(5, …)` com breakpoint: dá o
+  // comportamento de quebra que o pedido descreve, mas mantendo o alinhamento
+  // em grade — e, principalmente, **mede o contêiner e não a janela**. Esta
+  // tira aparece em três larguras diferentes na mesma página (card fechado,
+  // card expandido atravessando as duas colunas, e dentro de modal), e um
+  // `@media` responde pela janela, que é a mesma nos três.
+  //
+  // 3.5rem é o piso: o retrato tem 2.75rem e abaixo disso o nome do agente
+  // vira reticência antes da terceira letra.
   &__list {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr));
     gap: 0.375rem;
     margin: 0;
     padding: 0;
@@ -115,8 +125,6 @@
   }
 }
 
-// Abaixo disto cinco retratos de 2.75rem não cabem lado a lado sem encolher o
-// nome do agente até sumir; a tira passa a ter duas fileiras.
-@media (max-width: 520px) {
-  .roster__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+// Sem `@media` aqui, de propósito: o `auto-fit` acima já quebra a tira pela
+// largura do **contêiner**, que é o que importa quando o mesmo componente
+// aparece em três larguras na mesma página.

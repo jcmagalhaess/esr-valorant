@@ -417,6 +417,63 @@ guard de forma não cobre isto.
 Match Center não discordarem — e `MATCHES` vira resposta de API quando a agenda tiver
 endpoint.
 
+### Responsividade: uma escala só, em `src/styles/_breakpoints.scss`
+
+Havia **nove** breakpoints no repositório, inventados um a um dentro de cada componente —
+520, 560, 600, 640, 700, 760, 900, 1024 e 1100. Cada arquivo estava certo sozinho e errado em
+conjunto: a agenda caía para uma coluna em 900px enquanto o layout só empilhava em 1024px,
+então entre 900 e 1024 a grade ficava com uma coluna espremida ao lado de uma sidebar de
+290px.
+
+Agora há `$sm: 640px`, `$md: 768px`, `$lg: 1024px` e `$xl: 1280px`, com `below()` e `above()`.
+Chega por `includePaths` no `angular.json` (`@use 'breakpoints' as bp;`), e não por caminho
+relativo — isso é compilação, não runtime, então nada disso entra no bundle federado e o
+problema do `styles.scss` não se aplica.
+
+**As decisões de forma, por faixa:**
+
+| O quê | `< sm` | `md` | `xl` |
+| --- | --- | --- | --- |
+| Layout | 1 coluna | 1 coluna | `290px minmax(0,1fr)`, sidebar `sticky` |
+| Barra de filtros | empilhada | em linha | em linha |
+| Carrossel de transferências | 1 card | 2 cards | 3 cards |
+| Grade de partidas / Live Play | 1 coluna | 1 coluna | 2 colunas, card aberto atravessa |
+| Roster strip do time | 2 colunas | tira de 5 | tira de 5 |
+
+Três coisas que não são óbvias e têm motivo:
+
+- **`xl` é o corte das grades de duas colunas** porque é onde o layout abre a segunda coluna.
+  Antes disso a área principal divide espaço com a sidebar, e dois cards ali espremiam o
+  placar até `LEV` virar `LE…`.
+- **A composição de agentes usa `auto-fit`, e não `@media`.** Ela aparece em três larguras na
+  mesma página — card fechado, card expandido atravessando duas colunas e dentro de modal — e
+  `@media` responde pela **janela**, que é a mesma nas três.
+- **O input de busca tem 16px no celular.** O Safari do iOS dá zoom automático em campo com
+  fonte menor que isso ao receber foco, e a página volta desenquadrada. Não é escolha
+  estética.
+
+**Fileira que não cabe rola, não quebra** (`bp.no-scrollbar` + `scroll-snap`): chips de
+região, filtros de estado, abas de modal e tira de elenco. Quebrar põe o último item sozinho
+numa segunda fileira, que deixa de parecer um grupo. Quem usa `no-scrollbar` precisa de outra
+pista de que há mais conteúdo — um item cortado na borda serve.
+
+**Alvo de toque:** `bp.touch-target` estende a área clicável para 44px por um `::after`, sem
+mexer no desenho. Vários controles do DS são pílulas de 26px, e engordar todos quebraria a
+densidade. Como o alvo mora num pseudo-elemento, medi-lo exige `getComputedStyle(el,
+'::after')` — ver `shared/testing/viewport.ts`.
+
+**Modal:** `max-height` em `dvh` com `vh` de reserva na linha anterior. Em celular, `100vh` é
+a altura *sem* as barras do navegador; a versão com `height: 100vh` punha o rodapé do diálogo
+atrás da barra de endereço, inalcançável.
+
+**O que o teste de responsividade cobre, e o que não cobre.** `shared/testing/responsive.spec.ts`
+monta cada tela num contêiner de largura fixa e mede `scrollWidth`. As regras de `@media`
+continuam avaliadas contra a janela do Karma, então o que se mede é o layout **desktop
+espremido** na largura alvo — mais severo que o real, e por isso útil como piso. Não dá para
+afirmar "responsivo" só com ele; viewport de verdade é verificação manual. Há teste que prova
+que a medição sabe reprovar, porque um teste de transbordo que nunca acusa transbordo é pior
+que nenhum.
+
 ### Navegação relativa — leia antes de escrever um `routerLink`
 
 `..` sobe **um** segmento e para no teto da rota atual. `['..','..','x']` não sobe dois

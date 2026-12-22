@@ -2,9 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
-  inject,
   input,
   output,
   viewChild,
@@ -46,29 +44,14 @@ export class ModalShellComponent {
 
   private readonly _dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
 
-  /**
-   * Quem abriu a camada, para o foco voltar para lá ao fechar.
-   *
-   * Lido no construtor, que é quando o clique que abriu o modal ainda é o
-   * último evento: um quadro depois o `activeElement` já é o diálogo.
-   */
-  private readonly _opener =
-    typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null);
-
   constructor() {
     // O foco entra no diálogo assim que ele existe. Sem isso o teclado continua
     // na lista atrás da camada, e o `Esc` fecharia algo que nunca foi focado.
+    //
+    // Devolver o foco ao fechar **não** é daqui: quem guarda o gatilho é o
+    // `LayoutComponent`, e ele guarda o **primeiro** da sequência. Jogador →
+    // Time → Jogador troca o conteúdo da camada sem fechá-la, e um restore por
+    // casca devolveria o foco a um botão que já saiu do DOM.
     afterNextRender(() => this._dialog().nativeElement.focus());
-
-    inject(DestroyRef).onDestroy(() => {
-      // Sem isto, fechar o modal devolve o foco ao `<body>` e quem navega por
-      // teclado recomeça do topo da página — depois de ter chegado, com Tab,
-      // até o card que abriu a camada.
-      //
-      // `isConnected` porque o botão que abriu pode ter sumido junto: é o caso
-      // de Jogador → Time, em que o alvo do clique estava dentro do modal
-      // anterior. Aí o diálogo novo assume o foco um quadro depois.
-      if (this._opener?.isConnected) this._opener.focus();
-    });
   }
 }

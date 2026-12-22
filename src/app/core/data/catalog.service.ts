@@ -2,14 +2,14 @@ import { Injectable } from '@angular/core';
 import { matchDetailPayload } from '../../features/schedule/data/match-detail.fixture';
 import { MATCHES } from '../../features/schedule/data/schedule.fixture';
 import { IMatchDetail } from '../../features/schedule/models/match-detail.model';
-import { IEventDetail } from '../../shared/models/event.model';
+import { IEventDetail, IEventSummary } from '../../shared/models/event.model';
 import { IPlayerDetail, IRankedPlayer } from '../../shared/models/player.model';
 import { ITeamDetail } from '../../shared/models/team.model';
-import { toEventDetail } from './adapters/event.adapter';
+import { toEventDetail, toEventSummaries } from './adapters/event.adapter';
 import { toMatchDetail } from './adapters/match-detail.adapter';
 import { toPlayerDetail, toRanking } from './adapters/player.adapter';
 import { toTeamDetail } from './adapters/team.adapter';
-import { findEventDetail } from './events.fixture';
+import { eventsPayload, findEventDetail } from './events.fixture';
 import { findPlayerDetail } from './players.fixture';
 import { rankingPayload } from './players.registry';
 import { findTeamDetail } from './teams.fixture';
@@ -60,6 +60,11 @@ export class CatalogService {
 
   public event(id: string): IEventDetail | null {
     return toEventDetail(findEventDetail(id));
+  }
+
+  /** Os torneios conhecidos, no recorte que uma lista mostra. */
+  public events(): IEventSummary[] {
+    return toEventSummaries(eventsPayload());
   }
 
   /**

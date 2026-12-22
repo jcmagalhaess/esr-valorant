@@ -7,6 +7,7 @@ import { PlayerProfileComponent } from '../player-profile/player-profile.compone
 import { provideRemoteRootRoute } from './remote-root-route';
 import { ShellStateService } from '../state/shell-state.service';
 import { TeamProfileComponent } from '../team-profile/team-profile.component';
+import { TournamentsComponent } from '../tournaments/tournaments.component';
 import { WeeklyRankingComponent } from '../weekly-ranking/weekly-ranking.component';
 
 /**
@@ -24,6 +25,7 @@ import { WeeklyRankingComponent } from '../weekly-ranking/weekly-ranking.compone
     RouterOutlet,
     PlayNowComponent,
     WeeklyRankingComponent,
+    TournamentsComponent,
     LeaguesComponent,
     FilterBarComponent,
     PlayerProfileComponent,

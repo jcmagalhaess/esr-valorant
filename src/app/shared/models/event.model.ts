@@ -116,6 +116,24 @@ export interface IEventTeam extends ITeamRef {
   placement: number | null;
 }
 
+/**
+ * O torneio como uma lista o mostra: o suficiente para navegar até ele.
+ *
+ * Tipo próprio, e não `IEventDetail` recortado: a sidebar monta quatro desses
+ * em toda tela do remote, e carregar chaveamento, tabela e líderes para
+ * escrever um nome seria pagar o detalhe inteiro quatro vezes. Com API, é a
+ * diferença entre `GET /events` e quatro `GET /events/:id`.
+ */
+export interface IEventSummary {
+  id: string;
+  name: string;
+  /** Arquivo em `assets/img/events`, sem extensão. */
+  logo: string;
+  region: string;
+  startDate: string;
+  endDate: string;
+}
+
 export interface IEventDetail {
   id: string;
   name: string;

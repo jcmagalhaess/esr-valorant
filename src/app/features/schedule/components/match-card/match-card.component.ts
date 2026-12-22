@@ -4,11 +4,21 @@ import { REMOTE_ROOT_ROUTE } from '../../../../core/layout/remote-root-route';
 import { ClockService } from '../../../../core/state/clock.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
-import { eventLogo, teamLogo } from '../../../../shared/configs/assets.config';
+import { agentAvatar, eventLogo, teamLogo } from '../../../../shared/configs/assets.config';
+import { teamShort } from '../../../../shared/models/team.model';
 import { formatDay, formatTime } from '../../../../shared/utils/format-date';
-import { IMatch } from '../../models/match.model';
+import { IMatch, IMatchPlayer } from '../../models/match.model';
 import { CountdownComponent } from '../countdown/countdown.component';
 import { MatchRosterComponent } from '../match-roster/match-roster.component';
+
+/** Quantos nomes a faixa de destaques mostra. Três cabem numa linha nos dois temas. */
+const HIGHLIGHT_COUNT = 3;
+
+/** Um nome em destaque: quem jogou, por qual time, com que números. */
+export interface IHighlight {
+  player: IMatchPlayer;
+  teamShort: string;
+}
 
 @Component({
   selector: 'app-match-card',
@@ -34,6 +44,26 @@ export class MatchCardComponent {
   public readonly eventLogo = eventLogo;
 
   public readonly panelId = computed(() => `match-panel-${ this.match().id }`);
+
+  public readonly agentAvatar = agentAvatar;
+
+  /**
+   * Os três maiores ACS da partida, dos dois times juntos.
+   *
+   * Juntos de propósito: a pergunta é "quem decidiu este jogo", e separar por
+   * time responderia "quem decidiu cada lado", que é outra — e que a tira de
+   * composição logo acima já deixa clicável, jogador por jogador.
+   */
+  public readonly highlights = computed<IHighlight[]>(() => {
+    const match = this.match();
+
+    return [
+      ...match.team1.roster.map((player) => ({ player, teamShort: teamShort(match.team1) })),
+      ...match.team2.roster.map((player) => ({ player, teamShort: teamShort(match.team2) })),
+    ]
+      .sort((a, b) => b.player.acs - a.player.acs)
+      .slice(0, HIGHLIGHT_COUNT);
+  });
 
   /**
    * Partida que ainda não começou mostra contagem, não placar — e um 0 a 0 de
@@ -87,4 +117,15 @@ export class MatchCardComponent {
   public readonly eventLink = computed(() => ['event', this.match().event.logo]);
 
   protected readonly remoteRoot = inject(REMOTE_ROOT_ROUTE);
+
+  /**
+   * Só o `id` sobe para o shell.
+   *
+   * O destaque conhece ACS e K/D daquela partida, mas não o perfil inteiro;
+   * mandar esse recorte faria o mesmo jogador abrir completo vindo da busca e
+   * pela metade vindo daqui.
+   */
+  public openPlayer(highlight: IHighlight): void {
+    this._shell.openPlayerProfile(highlight.player.id);
+  }
 }

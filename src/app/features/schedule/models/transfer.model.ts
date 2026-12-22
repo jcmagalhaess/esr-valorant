@@ -17,7 +17,7 @@ export interface ITransferPlayer {
   id: string;
   nickname: string;
   agent: string;
-  /** Arquivo em `assets/img/agents`, sem extensão. */
+  /** Chave do agente para `agentAvatar()` — o nome em minúsculas. */
   agentAvatar: string;
 }
 

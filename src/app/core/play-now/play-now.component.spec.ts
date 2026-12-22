@@ -15,12 +15,15 @@ describe('PlayNowComponent', () => {
     fixture.detectChanges();
   });
 
-  it('mostra a partida ao vivo com liga e placar', () => {
+  it('mostra a partida ao vivo com liga, mapa e placar', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
 
+    // Siglas, e não os nomes inteiros: na coluna de 290px da sidebar,
+    // "LEVIATÁN vs SENTINELS" com dois escudos ocupava metade do card.
+    expect(text).toContain('LEV vs SEN');
     expect(text).toContain('VCT Americas');
-    expect(text).toContain('LEVIATÁN');
-    expect(text).toContain('SENTINELS');
+    expect(text).toContain('Ascent');
+    expect(text).toContain('1–0');
   });
 
   it('leva ao Match Center por rota relativa, para não escapar do mount point', () => {

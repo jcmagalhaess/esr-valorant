@@ -1,14 +1,14 @@
 // O card de partida ficou com estilo próprio, em `match-card`. O que resta
-// aqui é a lista: espaçamento, zebra e o estado vazio.
+// aqui é a lista: espaçamento e o estado vazio.
 .matches-view {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 
-  // Zebra pelo índice, e não pelas classes `.odd`/`.even` que o template
-  // antigo calculava em TS: `:nth-child` faz isso sem o componente saber a
-  // posição de cada card.
-  app-match-card:nth-child(even) {
-    background-color: var(--val-surface-2);
-  }
+  // A zebra saiu junto com a lista-tabela: agora cada partida é um card com
+  // borda e fundo próprios, e alternar a cor de fundo entre eles só sujava a
+  // pilha.
+  app-match-card { display: block; }
 
   &__empty {
     margin: 0;

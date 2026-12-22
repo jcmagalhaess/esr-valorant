@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { teamLogo } from '../../shared/configs/assets.config';
 import { LIVE_MATCH } from '../data/shell.fixture';
 import { ILiveMatch } from '../../shared/models/player.model';
+import { teamShort } from '../../shared/models/team.model';
 
 /**
  * Card de destaque da partida ao vivo.
@@ -22,7 +22,26 @@ import { ILiveMatch } from '../../shared/models/player.model';
 export class PlayNowComponent {
   public readonly match: ILiveMatch = LIVE_MATCH;
 
-  public readonly teamLogo = teamLogo;
+  /**
+   * `LEV vs SEN`.
+   *
+   * A sigla vem do `id` do time, e não do nome: `teamShort` é a mesma tabela
+   * que o ranking e o card de transferência usam, então os três escrevem
+   * LEVIATÁN do mesmo jeito.
+   */
+  public readonly title = computed(() => {
+    const home = teamShort({ id: this.match.home.logo, name: this.match.home.name });
+    const away = teamShort({ id: this.match.away.logo, name: this.match.away.name });
+
+    return `${ home } vs ${ away }`;
+  });
+
+  /** `VCT Americas • Map 2 (Ascent 1–0)`. */
+  public readonly meta = computed(() => {
+    const { league, mapNumber, map, home, away } = this.match;
+
+    return `${ league } • Map ${ mapNumber } (${ map } ${ home.score }–${ away.score })`;
+  });
 
   /**
    * O Match Center ainda não existe como tela própria; a aba "Live now" da

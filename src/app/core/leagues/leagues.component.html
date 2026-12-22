@@ -11,7 +11,8 @@
           [attr.aria-pressed]="isActive(league.id)"
           (click)="toggle(league.id)">
           <span class="leagues__dot" aria-hidden="true"></span>
-          {{ league.label }}
+          <span class="leagues__label">{{ league.label }}</span>
+          <span class="leagues__region">{{ league.region }}</span>
         </button>
       </li>
     }

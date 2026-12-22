@@ -230,12 +230,15 @@ describe('ViewMatchesComponent', () => {
       expect(card.querySelector('.match__panel')).toBeTruthy();
       expect(card.querySelectorAll('app-match-roster').length).toBe(2);
 
-      // Cinco retratos de agente por lado, e os dois números em destaque.
+      // Cinco retratos de agente por lado.
       expect(card.querySelectorAll('.roster__player val-avatar').length).toBe(10);
-      expect(card.querySelectorAll('.roster__stat').length).toBe(20);
 
-      // Um destaque de ACS por time, não um por partida.
-      expect(card.querySelectorAll('.roster__player--top').length).toBe(2);
+      // Destaques: os três maiores ACS da partida, dos dois times juntos.
+      const destaques = Array.from(card.querySelectorAll('.match__highlight'));
+
+      expect(destaques.length).toBe(3);
+      expect(destaques[0].textContent).toContain('K/D');
+      expect(destaques[0].textContent).toContain('ACS');
 
       expect(card.querySelector('.match__cta')?.textContent)
         .toContain('Abrir Match Center completo');

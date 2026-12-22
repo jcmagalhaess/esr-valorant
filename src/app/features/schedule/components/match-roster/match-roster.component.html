@@ -2,34 +2,26 @@
   <button type="button" class="roster__team" (click)="openTeam()">
     <val-avatar variant="square" [src]="teamLogo()" [label]="team().name" />
     <span class="roster__team-name">{{ team().name }}</span>
+    <span class="roster__team-label">Composição</span>
   </button>
 
   @if (team().roster.length > 0) {
+    <!-- Retrato por agente, nome do agente embaixo e o nick embaixo dele: é a
+         leitura de uma composição, em que o agente importa tanto quanto quem
+         o joga. Os números do jogo saíram daqui para os Destaques, logo
+         abaixo — cinco linhas de K/D e ACS por time competiam com o próprio
+         placar da partida. -->
     <ul class="roster__list">
       @for (player of team().roster; track player.id) {
         <li>
           <button
             type="button"
             class="roster__player"
-            [class.roster__player--top]="player.acs === topAcs()"
+            [attr.aria-label]="'Abrir perfil de ' + player.nickname"
             (click)="openPlayer(player)">
-            <val-avatar [src]="agentAvatar(player)" [label]="player.nickname" />
-
-            <span class="roster__identity">
-              <span class="roster__nickname">{{ player.nickname }}</span>
-              <span class="roster__agent">{{ player.agent }}</span>
-            </span>
-
-            <span class="roster__stats">
-              <span class="roster__stat">
-                <span class="roster__stat-value">{{ player.kd.toFixed(2) }}</span>
-                <span class="roster__stat-label">K/D</span>
-              </span>
-              <span class="roster__stat">
-                <span class="roster__stat-value">{{ player.acs }}</span>
-                <span class="roster__stat-label">ACS</span>
-              </span>
-            </span>
+            <val-avatar variant="square" [src]="agentAvatar(player)" [label]="player.agent" />
+            <span class="roster__agent">{{ player.agent }}</span>
+            <span class="roster__nickname">{{ player.nickname }}</span>
           </button>
         </li>
       }

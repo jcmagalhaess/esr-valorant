@@ -5,6 +5,14 @@ export interface ILeague {
    */
   id: string;
   label: string;
+  /**
+   * Região da liga, à direita do nome.
+   *
+   * Campo próprio, e não um pedaço do `label`: "VCT Americas" e "Americas" são
+   * duas informações, e quebrar a string para separá-las erraria em "Masters",
+   * que é global.
+   */
+  region: string;
 }
 
 /**
@@ -14,11 +22,11 @@ export interface ILeague {
  * virar filtro, em vez de indexar um objeto com o valor recebido.
  */
 export const LEAGUES: readonly ILeague[] = [
-  { id: 'vct-americas', label: 'VCT Americas' },
-  { id: 'vct-emea', label: 'VCT EMEA' },
-  { id: 'vct-pacific', label: 'VCT Pacific' },
-  { id: 'vct-china', label: 'VCT China' },
-  { id: 'masters', label: 'Masters' },
+  { id: 'vct-americas', label: 'VCT Americas', region: 'Americas' },
+  { id: 'vct-emea', label: 'VCT EMEA', region: 'EMEA' },
+  { id: 'vct-pacific', label: 'VCT Pacific', region: 'Pacific' },
+  { id: 'vct-china', label: 'VCT China', region: 'CN' },
+  { id: 'masters', label: 'Masters', region: 'Global' },
 ] as const;
 
 export function isLeagueId(value: string): boolean {

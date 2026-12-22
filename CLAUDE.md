@@ -410,14 +410,16 @@ Formate data **sempre** por `shared/utils/format-date.ts`, que exige o fuso por 
 # Agentes e ordem de revisão
 
 Instruções completas em `.claude/agents/`. Cada agente tem Escopo, Regras de Ouro, Checklist
-de Review e Entregáveis. Os mesmos seis papéis existem no repositório do Host — um PR que
-mexe nos dois lados passa pelo agente equivalente lá também.
+de Review e Entregáveis. **Seis** desses papéis existem também no repositório do Host — um PR
+que mexe nos dois lados passa pelo agente equivalente lá também. O sétimo, `i18n`, é só
+daqui por enquanto: o Host ainda não expõe `locale` no contrato, e acrescentá-lo é PR de lá.
 
 | Agente | Dono de |
 | --- | --- |
 | [`backend`](.claude/agents/backend.md) | DTOs, serviços de API, cache, Zod, `./manifest` |
 | [`frontend`](.claude/agents/frontend.md) | Exposes, consumo de `ESR_HOST_CONTEXT`, layout, carrossel, accordion, countdown, modais |
 | [`ui-ux`](.claude/agents/ui-ux.md) | Fidelidade ao DS do Host, light/dark, tipografia, perfis HLTV, responsivo |
+| [`i18n`](.claude/agents/i18n.md) | Dicionários `pt-BR`/`en`/`es`, troca de idioma em runtime, `locale` na fronteira, `Intl` de data e número |
 | [`qa`](.claude/agents/qa.md) | Unitários, testes de contrato, loading/empty/error, fallback de imagem, fluxos entre modais |
 | [`redteam`](.claude/agents/redteam.md) | Fuzzing da busca, bypass de Sem Spoilers, Pick'em, race em contadores, payload hostil |
 | [`cybersecurity`](.claude/agents/cybersecurity.md) | XSS, validação de schema, segredos, `npm audit` |
@@ -425,9 +427,11 @@ mexe nos dois lados passa pelo agente equivalente lá também.
 ## Ordem
 
 ```
-backend ──► frontend ──► ui-ux ──► qa ──► redteam ──► cybersecurity
-   │            │                         ▲              │
-   └── DTOs ────┘                         └── regressão ──┘
+backend ──► frontend ──► ui-ux ──► i18n ──► qa ──► redteam ──► cybersecurity
+   │            │                     │             ▲              │
+   └── DTOs ────┘                     └── layout ───┘              │
+                                          quebrado                 │
+                                                  └── regressão ───┘
 ```
 
 1. **backend** fecha DTOs, schemas e o `./manifest` antes de qualquer tela. Nada de `any`
@@ -436,9 +440,13 @@ backend ──► frontend ──► ui-ux ──► qa ──► redteam ──
    tipos. Não inventa campo que o `backend` não declarou.
 3. **ui-ux** veste as telas com os tokens do Host; não altera lógica de federação nem de
    dados.
-4. **qa** cobre contrato e estados, incluindo API fora do ar e imagem 404.
-5. **redteam** ataca o que os três construíram e entrega PoCs reproduzíveis.
-6. **cybersecurity** endurece o que o redteam achou e o que é preventivo. Toda correção volta
+4. **i18n** entra com a tela já montada — traduzir o que ainda vai mudar de forma é
+   retrabalho —, e devolve ao **ui-ux** o que a tradução estourou: é em espanhol que a
+   pílula deixa de caber, não em inglês.
+5. **qa** cobre contrato e estados, incluindo API fora do ar, imagem 404 e paridade de
+   chaves entre os idiomas.
+6. **redteam** ataca o que os quatro construíram e entrega PoCs reproduzíveis.
+7. **cybersecurity** endurece o que o redteam achou e o que é preventivo. Toda correção volta
    para **qa** como teste de regressão.
 
 Mudança no contrato (`@esr/host-contract`) é **sempre** um PR no repositório do Host

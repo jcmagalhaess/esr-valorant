@@ -1,51 +1,78 @@
-<article class="match" [class.match--expanded]="expanded()">
+<article class="match" [class.match--expanded]="expanded()" [class.match--live]="match().status === 'live'">
+  <!-- O cabeçalho inteiro é o botão do accordion: estado, formato e seta são a
+       área de clique, e os destinos que precisam de `<a>` ficam no painel —
+       `<a>` dentro de `<button>` é HTML inválido e o navegador desfaz o
+       aninhamento. -->
   <button
     type="button"
     class="match__summary"
     [attr.aria-expanded]="expanded()"
     [attr.aria-controls]="panelId()"
     (click)="toggle.emit()">
-    <span class="match__when">
-      <span class="match__hour">{{ hour() }}</span>
-      <span class="match__day">{{ day() }}</span>
+    <span class="match__head">
+      <span class="match__status" [class]="'match__status--' + match().status">
+        @if (isUpcoming()) {
+          <span class="match__clock" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="11" height="11" focusable="false">
+              <circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2" />
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                d="M12 9.5V13l2.5 1.5M9 2h6" />
+            </svg>
+          </span>
+          Começa em <app-countdown [targetDate]="match().date" />
+        } @else {
+          @if (match().status === 'live') {
+            <span class="match__pulse" aria-hidden="true"></span>
+          }
+          {{ statusLabel() }}
+        }
+      </span>
+
+      <span class="match__format">{{ format() }}</span>
+
+      <span class="match__chevron" [class.match__chevron--open]="expanded()" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" focusable="false">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="m6 9 6 6 6-6" />
+        </svg>
+      </span>
     </span>
 
-    <span class="match__teams">
+    <!-- Placar centralizado, com a sigla de cada lado: `LEVIATÁN vs SENTINELS`
+         por extenso não cabe em dois cards por linha sem virar reticências. -->
+    <span class="match__board">
       <span class="match__team">
-        <span class="match__team-name">{{ match().team1.name }}</span>
+        <span class="match__team-name">{{ shortA() }}</span>
         <val-avatar
           variant="square"
           [src]="teamLogo(match().team1.logo)"
           [label]="match().team1.name" />
       </span>
 
-      <span class="match__center">
+      <span class="match__score">
         @if (isUpcoming()) {
-          <app-countdown [targetDate]="match().date" />
+          <span class="match__vs">VS</span>
         } @else if (showScore()) {
-          <span class="match__score">
-            <span [class.match__won]="match().team1.winner" [class.match__lost]="!match().team1.winner">
-              {{ match().team1.score }}
-            </span>
-            <span class="match__score-sep" aria-hidden="true">–</span>
-            <span [class.match__won]="match().team2.winner" [class.match__lost]="!match().team2.winner">
-              {{ match().team2.score }}
-            </span>
+          <span class="match__points" [class.match__won]="match().team1.winner">
+            {{ match().team1.score }}
+          </span>
+          <span class="match__score-sep" aria-hidden="true">:</span>
+          <span class="match__points" [class.match__won]="match().team2.winner">
+            {{ match().team2.score }}
           </span>
         } @else {
-          <!-- Nada de placar no DOM: nem o número, nem a classe que diria
-               quem venceu pela cor. -->
-          <span class="match__hidden">
-            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
-              <path
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12v10H6V10Z" />
-            </svg>
-            Oculto
-          </span>
+          <!-- Nada de placar no DOM: nem o número, nem a classe que diria quem
+               venceu pela cor. -->
+          <span class="match__hidden">Oculto</span>
         }
       </span>
 
@@ -54,89 +81,93 @@
           variant="square"
           [src]="teamLogo(match().team2.logo)"
           [label]="match().team2.name" />
-        <span class="match__team-name">{{ match().team2.name }}</span>
+        <span class="match__team-name">{{ shortB() }}</span>
       </span>
     </span>
 
-    <span class="match__status" [class]="'match__status--' + match().status">
-      {{ statusLabel() }}
-    </span>
-
-    <span class="match__event">
-      <val-avatar
-        variant="square"
-        [src]="eventLogo(match().event.logo)"
-        [label]="match().event.name" />
-      <span class="match__event-name">{{ match().event.name }}</span>
-    </span>
-
-    <span class="match__chevron" [class.match__chevron--open]="expanded()" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="16" height="16" focusable="false">
-        <path
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          d="m6 9 6 6 6-6" />
-      </svg>
-    </span>
+    <span class="match__subline">{{ subline() }}</span>
   </button>
 
   @if (expanded()) {
     <div class="match__panel" [id]="panelId()">
-      <div class="match__rosters">
-        <app-match-roster [team]="match().team1" />
-        <app-match-roster [team]="match().team2" />
-      </div>
-
-      @if (highlights().length > 0) {
-        <section class="match__highlights" aria-label="Destaques da partida">
-          <h4 class="match__highlights-title">Destaques (K/D &amp; ACS)</h4>
-
-          <ul class="match__highlights-list">
-            @for (highlight of highlights(); track highlight.player.id) {
-              <li>
-                <button
-                  type="button"
-                  class="match__highlight"
-                  [attr.aria-label]="'Abrir perfil de ' + highlight.player.nickname"
-                  (click)="openPlayer(highlight)">
-                  <val-avatar
-                    [src]="agentAvatar(highlight.player.agentAvatar)"
-                    [label]="highlight.player.nickname" />
-
-                  <span class="match__highlight-text">
-                    <span class="match__highlight-name">
-                      {{ highlight.player.nickname }}
-                      <span class="match__highlight-team">({{ highlight.teamShort }})</span>
-                    </span>
-                    <span class="match__highlight-stats">
-                      K/D {{ highlight.player.kd.toFixed(2) }} • ACS {{ highlight.player.acs }}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            }
-          </ul>
-        </section>
+      @if (maps().length > 1) {
+        <!-- A composição é **por mapa**: o mesmo jogador muda de agente entre
+             Bind e Icebox, e uma tira só por série mostraria o agente errado
+             em metade dos mapas. -->
+        <div class="match__maps" role="group" aria-label="Mapa da composição">
+          @for (map of maps(); track map.map; let index = $index) {
+            <button
+              type="button"
+              class="match__map"
+              [class.match__map--active]="index === mapIndex()"
+              [attr.aria-pressed]="index === mapIndex()"
+              (click)="selectMap(index)">
+              <span class="match__map-label">{{ mapLabel(index) }}</span>
+              <span class="match__map-name">{{ map.map }}</span>
+            </button>
+          }
+        </div>
       }
 
-      <!-- Os dois links vivem aqui, e não no cabeçalho: o resumo inteiro é um
-           `<button>` de accordion, e `<a>` dentro de `<button>` é HTML
-           inválido — o navegador desfaz o aninhamento e o accordion para de
-           abrir no teclado. -->
-      <div class="match__links">
-        <a class="match__cta" [routerLink]="matchCenterLink()">
-          Abrir Match Center completo
-        </a>
+      @if (selectedMap(); as map) {
+        <div class="match__rosters">
+          <app-match-roster [team]="match().team1" [players]="map.composition1" />
+          <app-match-roster [team]="match().team2" [players]="map.composition2" />
+        </div>
 
-        <a
-          class="match__cta match__cta--ghost"
-          [routerLink]="eventLink()"
-          [relativeTo]="remoteRoot">
-          {{ match().event.name }}
-        </a>
+        @if (highlights().length > 0) {
+          <section class="match__highlights" aria-label="Destaques do mapa">
+            <h4 class="match__highlights-title">Destaques (K/D &amp; ACS)</h4>
+
+            <ul class="match__highlights-list">
+              @for (highlight of highlights(); track highlight.player.playerId) {
+                <li>
+                  <button
+                    type="button"
+                    class="match__highlight"
+                    [attr.aria-label]="'Abrir perfil de ' + highlight.player.nickname"
+                    (click)="openPlayer(highlight)">
+                    <val-avatar
+                      [src]="agentAvatar(highlight.player.agentAvatar)"
+                      [label]="highlight.player.nickname" />
+
+                    <span class="match__highlight-text">
+                      <span class="match__highlight-name">
+                        {{ highlight.player.nickname }}
+                        <span class="match__highlight-team">({{ highlight.teamShort }})</span>
+                      </span>
+                      <span class="match__highlight-stats">
+                        K/D {{ highlight.player.kills }}-{{ highlight.player.deaths }}
+                        • ACS {{ highlight.player.acs }}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      } @else {
+        <p class="match__pending">
+          Composição sai quando a partida começar.
+        </p>
+      }
+
+      <div class="match__links">
+        <button type="button" class="match__collapse" (click)="toggle.emit()">Recolher</button>
+
+        <span class="match__ctas">
+          <a
+            class="match__cta match__cta--ghost"
+            [routerLink]="eventLink()"
+            [relativeTo]="remoteRoot">
+            {{ match().event.name }}
+          </a>
+
+          <a class="match__cta" [routerLink]="matchCenterLink()">
+            Abrir Match Center completo (Head-to-Head &amp; Veto)
+          </a>
+        </span>
       </div>
     </div>
   }

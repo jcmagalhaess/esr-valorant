@@ -1,6 +1,7 @@
 import {
   IHeadToHead,
   IHeadToHeadMatch,
+  IMapPlayer,
   IMapResult,
   IMatchDetail,
   IScoreboardRow,
@@ -57,6 +58,24 @@ function toBestOf(value: unknown): number {
   return raw === 1 || raw === 5 ? raw : 3;
 }
 
+/** Um jogador na composição de um mapa. Sem `playerId` não há perfil para abrir. */
+function toMapPlayer(value: unknown): IMapPlayer | null {
+  const playerId = asId(get(value, 'playerId'));
+  const nickname = asString(get(value, 'nickname'));
+
+  if (playerId === null || nickname === '') return null;
+
+  return {
+    playerId,
+    nickname,
+    agent: asString(get(value, 'agent'), '—'),
+    agentAvatar: asId(get(value, 'agentAvatar')) ?? '',
+    kills: Math.max(Math.trunc(asNumber(get(value, 'kills'))), 0),
+    deaths: Math.max(Math.trunc(asNumber(get(value, 'deaths'))), 0),
+    acs: clamp(Math.round(asNumber(get(value, 'acs'))), 0, 600),
+  };
+}
+
 function toMapResult(value: unknown): IMapResult | null {
   const map = asString(get(value, 'map'));
 
@@ -66,6 +85,8 @@ function toMapResult(value: unknown): IMapResult | null {
     map,
     score1: Math.max(Math.trunc(asNumber(get(value, 'score1'))), 0),
     score2: Math.max(Math.trunc(asNumber(get(value, 'score2'))), 0),
+    composition1: asArray(get(value, 'composition1'), toMapPlayer),
+    composition2: asArray(get(value, 'composition2'), toMapPlayer),
   };
 }
 

@@ -1,4 +1,4 @@
-import { playedMaps } from '../../features/schedule/data/match-detail.fixture';
+import { playedMaps } from '../../features/schedule/data/maps.fixture';
 import { EVENTS, MATCHES } from '../../features/schedule/data/schedule.fixture';
 import { IMatch, ITeam } from '../../features/schedule/models/match.model';
 import {

@@ -218,11 +218,13 @@ state, actions }`:
 Boa parte do que os agentes abaixo governam **ainda não existe**. As seções acima descrevem o
 contrato em construção, não o código de hoje.
 
-**Existe hoje:** layout em 2 colunas (sidebar com Play Now / Weekly Ranking / Leagues, barra
-de filtros), agenda com 4 abas por rota (`all` / `live-now` / `upcoming` / `results`), cada
-partida num card que expande em composição por retrato de agente + Destaques (K/D & ACS),
-carrossel de transferências, countdown, `AvatarComponent` com fallback, `ranking` como
-esqueleto do scaffold, `assets.config.ts`, e as quatro telas de detalhe navegáveis entre si:
+**Existe hoje:** layout em 2 colunas (sidebar com Play Now / Weekly Ranking / Tournaments /
+Leagues, barra de filtros), agenda com 4 abas por rota (`all` / `live-now` / `upcoming` /
+`results`) numa **grade de dois cards por linha**, cada partida expandindo para a linha
+inteira com seletor de mapa, composição **por mapa** em retratos de agente e Destaques
+(K/D & ACS), carrossel de transferências, countdown, `AvatarComponent` com fallback,
+`ranking` como esqueleto do scaffold, `assets.config.ts`, e as quatro telas de detalhe
+navegáveis entre si:
 
 | Tela | Onde | Forma |
 | --- | --- | --- |
@@ -241,6 +243,30 @@ time padrão; vindo de `Comparar lines`, a Line A é o time/split do perfil e a 
 recorte do mesmo time. Cada coluna tem seus dois seletores (Time e Ano / Split) e a URL
 **semeia** o estado em vez de governá-lo — cada troca de dropdown empurrando uma entrada no
 histórico do Host encheria o "voltar" de passos que ninguém quer desfazer.
+
+### Composição é **por mapa**, e sai de um lugar só
+
+`features/schedule/data/maps.fixture.ts` é a única derivação de veto, placar por mapa e
+escalação de mapa. Três consumidores dependem dela: o Match Center (veto e mapas), o card da
+agenda (o `Bind • 11-9` do card fechado e a composição do mapa aberto) e o quadro de posições
+do torneio (saldo de rounds). Escrita em dois lugares, a linha do card discordaria do Match
+Center da mesma partida — e isso não aparece num `git diff`.
+
+Duas regras do domínio moram lá, com teste: agente é escolha **por mapa** (a mesma pessoa
+joga de Jett num e de Raze no outro, e uma tira por série mostra o agente errado em metade
+dos mapas), e **agente é único por time num mapa** — sortear por jogador independentemente
+colocava dois Razes do mesmo lado, erro que passa batido porque cada jogador, sozinho, está
+plausível.
+
+O card fechado não busca o detalhe: `IMatch` carrega `bestOf` e `currentMap`, e o
+`CatalogService.match()` só é chamado quando o accordion abre.
+
+### O outlet é contêiner, não card
+
+`.shell__outlet` não tem borda nem superfície: quem desenha a própria moldura é cada tela
+(`:host` da agenda, do torneio, do compare, do Match Center e do ranking). Enquanto ele era
+um card, a agenda virava um card só com dois blocos dentro — o carrossel, que tem card, e a
+grade de partidas, que não tinha — e os dois encostavam sem divisão visível.
 
 ### Chaveamento: o alinhamento é da grade
 

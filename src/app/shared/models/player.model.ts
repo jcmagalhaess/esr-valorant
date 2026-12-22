@@ -140,6 +140,18 @@ export function roleForAgent(agent: string): string {
   return ROLE_BY_AGENT[agent] ?? 'Flex';
 }
 
+/**
+ * Os agentes de uma função, derivados do mesmo mapa.
+ *
+ * Derivado, e não uma segunda tabela: duas listas da mesma relação divergem no
+ * primeiro agente novo, e aí "Duelista" passaria a oferecer um controlador.
+ * Função desconhecida devolve lista vazia, e quem chama fica com o agente que
+ * já tinha.
+ */
+export function agentsForRole(role: string): string[] {
+  return Object.keys(ROLE_BY_AGENT).filter((agent) => ROLE_BY_AGENT[agent] === role);
+}
+
 /** Partida em destaque no card Play Now. */
 export interface ILiveMatch {
   id: string;

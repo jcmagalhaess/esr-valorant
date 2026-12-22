@@ -1,4 +1,5 @@
 import { IEvent, IMatch, IMatchPlayer, ITeam, MatchRegion, MatchStatus } from '../models/match.model';
+import { currentMapOf } from './maps.fixture';
 
 // Dados fixos: ainda não há API por trás da agenda. Os logos ficam em
 // `public/assets/img` em vez de apontarem para o CDN do VLR, que era de onde
@@ -63,6 +64,13 @@ const team = (
   lineup: IMatchPlayer[]
 ): ITeam => ({ id, name, logo: id, score, winner, roster: lineup });
 
+/**
+ * A partida, com o mapa atual **derivado** do próprio placar.
+ *
+ * `currentMap` sai de `currentMapOf`, a mesma derivação que o Match Center
+ * usa para listar os mapas — escrevê-lo à mão aqui faria o card fechado dizer
+ * `Bind • 11-9` enquanto o Match Center da mesma partida abre em Ascent.
+ */
 const match = (
   id: string,
   offset: number,
@@ -70,8 +78,23 @@ const match = (
   region: MatchRegion,
   event: IEvent,
   team1: ITeam,
-  team2: ITeam
-): IMatch => ({ id, date: from(offset), status, region, event, team1, team2 });
+  team2: ITeam,
+  bestOf = 3
+): IMatch => {
+  const base: IMatch = {
+    id,
+    date: from(offset),
+    status,
+    region,
+    event,
+    bestOf,
+    currentMap: null,
+    team1,
+    team2,
+  };
+
+  return { ...base, currentMap: currentMapOf(base) };
+};
 
 export const MATCHES: IMatch[] = [
   match(

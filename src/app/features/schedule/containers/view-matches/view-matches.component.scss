@@ -1,20 +1,38 @@
-// O card de partida ficou com estilo próprio, em `match-card`. O que resta
-// aqui é a lista: espaçamento e o estado vazio.
+// A grade: dois cards por linha, e o card aberto ocupando a linha inteira.
+//
+// Dois por linha porque o card fechado é compacto — estado, placar e mapa —, e
+// um por linha deixava metade da largura vazia. Aberto ele vira o oposto: duas
+// composições de cinco retratos e três destaques não cabem em meia largura, e
+// por isso ele atravessa as duas colunas.
 .matches-view {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: start;
 
-  // A zebra saiu junto com a lista-tabela: agora cada partida é um card com
-  // borda e fundo próprios, e alternar a cor de fundo entre eles só sujava a
-  // pilha.
-  app-match-card { display: block; }
+  app-match-card {
+    display: block;
+    min-width: 0;
+  }
+
+  // `:has()` em vez de uma classe no container: quem sabe se o card está
+  // aberto é o próprio card, e passar isso de volta para a grade seria um
+  // segundo estado para manter em sincronia com o primeiro.
+  app-match-card:has(.match--expanded) {
+    grid-column: 1 / -1;
+  }
 
   &__empty {
+    grid-column: 1 / -1;
     margin: 0;
     padding: 2.5rem 1rem;
     text-align: center;
     font-size: 0.875rem;
     color: var(--val-text-muted);
   }
+}
+
+// Numa coluna só, dois cards lado a lado espremeriam a sigla e o placar.
+@media (max-width: 900px) {
+  .matches-view { grid-template-columns: minmax(0, 1fr); }
 }

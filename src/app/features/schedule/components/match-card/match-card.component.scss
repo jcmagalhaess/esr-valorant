@@ -1,29 +1,43 @@
-// Cada partida é um card, e não uma linha de tabela: aberta, ela ganha
-// moldura de acento e passa a ser o único objeto em foco na lista.
+// Sem reset global neste remote: componente que soma `padding` com largura
+// declara o próprio `border-box`. Ver `CLAUDE.md`, em Convenções.
+:host {
+  display: block;
+  box-sizing: border-box;
+  height: 100%;
+}
+
 .match {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   overflow: hidden;
   border: 1px solid var(--val-border);
   border-radius: var(--val-radius-md);
   background-color: var(--val-surface);
   transition: border-color 120ms ease, box-shadow 120ms ease;
 
+  &--live { border-color: color-mix(in srgb, var(--val-live) 55%, var(--val-border)); }
+
+  // Aberta, a partida é o único objeto em foco na grade.
   &--expanded {
     border-color: var(--val-accent);
     box-shadow: 0 0 0 1px var(--val-accent-soft);
   }
 
+  // O resumo inteiro é o botão do accordion: cabeçalho, placar e a linha do
+  // mapa. Três faixas empilhadas, como no card de transmissão.
   &__summary {
-    display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr) 5.5rem minmax(0, 11rem) 1.5rem;
-    align-items: center;
-    gap: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
     width: 100%;
     padding: 0.75rem 0.875rem;
     border: none;
     background-color: transparent;
     color: var(--val-text);
     font: inherit;
-    text-align: start;
+    text-align: center;
     cursor: pointer;
 
     &:hover { background-color: var(--val-surface-2); }
@@ -34,99 +48,30 @@
     }
   }
 
-  &__when {
-    display: flex;
-    flex-direction: column;
-  }
-
-  &__hour {
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
-
-  &__day {
-    font-size: 0.75rem;
-    color: var(--val-text-muted);
-  }
-
-  &__teams {
+  &__head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.75rem;
-  }
-
-  &__team {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
     gap: 0.5rem;
-    min-width: 0;
-
-    --val-avatar-size: 2rem;
-
-    &--away { justify-content: flex-start; }
   }
 
-  &__team-name {
-    overflow: hidden;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__center {
-    display: grid;
-    place-items: center;
-    // Largura reservada para os três estados — placar, contagem e "Oculto" —
-    // terem a mesma caixa. Sem isso as colunas dos times dançam conforme o
-    // estado da partida, e ligar Sem Spoilers remexeria a lista inteira.
-    min-width: 6.5rem;
-  }
-
-  &__score {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    font-size: 1.125rem;
-    font-weight: 700;
-  }
-
-  &__score-sep { color: var(--val-text-muted); }
-  &__won { color: var(--val-win); }
-  &__lost { color: var(--val-text-muted); }
-
-  &__hidden {
+  &__status {
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
-    padding: 0.1875rem 0.5rem;
-    border-radius: 999px;
-    background-color: var(--val-surface-2);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    color: var(--val-text-muted);
-  }
-
-  // Pílula, e não texto solto: o estado é a primeira coisa que se procura num
-  // card de partida, e a forma o separa do nome do torneio ao lado.
-  &__status {
-    justify-self: start;
+    gap: 0.3125rem;
     padding: 0.1875rem 0.5rem;
     border-radius: 999px;
     background-color: var(--val-surface-2);
     font-size: 0.625rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    color: var(--val-text-muted);
 
     &--live {
       background-color: color-mix(in srgb, var(--val-live) 16%, transparent);
       color: var(--val-live);
     }
-
-    &--finished { color: var(--val-text-muted); }
 
     &--upcoming {
       background-color: var(--val-accent-soft);
@@ -134,21 +79,26 @@
     }
   }
 
-  &__event {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-
-    --val-avatar-size: 1.75rem;
+  &__clock {
+    display: grid;
+    place-items: center;
   }
 
-  &__event-name {
+  &__pulse {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background-color: currentcolor;
+    animation: match-pulse 1.6s ease-in-out infinite;
+  }
+
+  &__format {
     overflow: hidden;
     font-size: 0.6875rem;
-    color: var(--val-text-muted);
+    text-align: start;
     text-overflow: ellipsis;
     white-space: nowrap;
+    color: var(--val-text-muted);
   }
 
   &__chevron {
@@ -160,14 +110,138 @@
     &--open { transform: rotate(180deg); }
   }
 
+  // Placar ao centro: sigla, escudo, número, escudo, sigla. As duas colunas de
+  // time têm a mesma largura para o número ficar no eixo do card.
+  &__board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.125rem 0;
+  }
+
+  &__team {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    min-width: 0;
+
+    --val-avatar-size: 1.75rem;
+
+    &--away { justify-content: flex-start; }
+  }
+
+  &__team-name {
+    overflow: hidden;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__score {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 4.5rem;
+    padding: 0.25rem 0.625rem;
+    border: 1px solid var(--val-border);
+    border-radius: var(--val-radius-sm);
+    background-color: var(--val-surface-2);
+    font-size: 1.0625rem;
+    font-weight: 800;
+    // Herdado da raiz, repetido aqui porque é o número mais visível do card:
+    // sem largura fixa de dígito, `1 : 0` e `11 : 9` deslocam os dois times.
+    font-variant-numeric: tabular-nums;
+    justify-content: center;
+  }
+
+  &__score-sep { color: var(--val-text-muted); }
+
+  &__won { color: var(--val-accent-strong); }
+
+  &__vs {
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+    color: var(--val-text-muted);
+  }
+
+  &__hidden {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--val-text-muted);
+  }
+
+  &__subline {
+    font-size: 0.6875rem;
+    color: var(--val-text-muted);
+  }
+
   &__panel {
     padding: 0 0.875rem 0.875rem;
+    border-top: 1px solid var(--val-border);
+    padding-top: 0.875rem;
+  }
+
+  &__maps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-bottom: 0.75rem;
+  }
+
+  &__map {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0.3125rem 0.625rem;
+    border: 1px solid var(--val-border);
+    border-radius: var(--val-radius-sm);
+    background-color: transparent;
+    color: var(--val-text-muted);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover { background-color: var(--val-surface-2); }
+
+    &:focus-visible {
+      outline: 2px solid var(--val-accent);
+      outline-offset: 2px;
+    }
+
+    &--active {
+      border-color: var(--val-accent);
+      background-color: var(--val-accent-soft);
+      color: var(--val-accent-strong);
+    }
+  }
+
+  &__map-label {
+    font-size: 0.5625rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  &__map-name {
+    font-size: 0.75rem;
+    font-weight: 700;
   }
 
   &__rosters {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
+  }
+
+  &__pending {
+    margin: 0;
+    padding: 1.5rem 0;
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--val-text-muted);
   }
 
   &__highlights {
@@ -237,6 +311,7 @@
 
   &__highlight-stats {
     font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
     color: var(--val-text-muted);
   }
 
@@ -244,8 +319,34 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
     gap: 0.5rem;
-    margin-top: 0.75rem;
+    margin-top: 0.875rem;
+  }
+
+  &__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  &__collapse {
+    padding: 0.4375rem 0.25rem;
+    border: none;
+    background: none;
+    color: var(--val-text-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover { color: var(--val-text); }
+
+    &:focus-visible {
+      outline: 2px solid var(--val-accent);
+      outline-offset: 2px;
+      border-radius: var(--val-radius-sm);
+    }
   }
 
   &__cta {
@@ -280,22 +381,18 @@
   }
 }
 
-@media (max-width: 1100px) {
-  .match__summary {
-    grid-template-columns: 4rem minmax(0, 1fr) 1.5rem;
-  }
-
-  .match__status,
-  .match__event { display: none; }
+@keyframes match-pulse {
+  0%,
+  100% { opacity: 1; }
+  50% { opacity: 0.25; }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .match__rosters,
   .match__highlights-list { grid-template-columns: minmax(0, 1fr); }
-
-  .match__team-name { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .match__chevron { transition: none; }
+  .match__pulse { animation: none; }
 }

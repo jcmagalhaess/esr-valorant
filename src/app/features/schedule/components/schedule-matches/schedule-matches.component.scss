@@ -1,5 +1,11 @@
+// Card próprio, como o do Mercado ao lado: os dois blocos da agenda são
+// irmãos, e sem a moldura a grade de partidas parecia continuação do
+// carrossel.
 .matches {
   display: block;
+  border: 1px solid var(--val-border);
+  border-radius: var(--val-radius-lg);
+  background-color: var(--val-surface);
 
   &__head {
     display: flex;

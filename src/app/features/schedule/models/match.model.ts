@@ -47,6 +47,21 @@ export const REGION_LABELS: Record<RegionFilter, string> = {
   cn: 'CN',
 };
 
+/**
+ * O mapa que está em jogo, ou o último decidido.
+ *
+ * Mora no `IMatch`, e não só no detalhe, porque o card **fechado** o mostra:
+ * `Bind • 11-9` é a linha que diz em que pé está a série. Carregar o detalhe
+ * inteiro — veto, scoreboard e H2H — para escrever três palavras em cada um
+ * dos sete cards da grade seria o oposto do que o detalhe existe para evitar.
+ */
+export interface IMatchMapSummary {
+  map: string;
+  /** Rounds, na ordem `team1`–`team2`. */
+  score1: number;
+  score2: number;
+}
+
 export interface IMatch {
   id: string;
   /** ISO local, sem offset: o horário é o do fuso do evento. */
@@ -54,6 +69,10 @@ export interface IMatch {
   status: MatchStatus;
   region: MatchRegion;
   event: IEvent;
+  /** Melhor de 1, 3 ou 5 — o `MD3` do cabeçalho do card. */
+  bestOf: number;
+  /** `null` antes de começar: não há mapa em jogo numa partida que não começou. */
+  currentMap: IMatchMapSummary | null;
   team1: ITeam;
   team2: ITeam;
 }

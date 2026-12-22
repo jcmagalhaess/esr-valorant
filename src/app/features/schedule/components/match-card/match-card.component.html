@@ -90,6 +90,38 @@
         <app-match-roster [team]="match().team2" />
       </div>
 
+      @if (highlights().length > 0) {
+        <section class="match__highlights" aria-label="Destaques da partida">
+          <h4 class="match__highlights-title">Destaques (K/D &amp; ACS)</h4>
+
+          <ul class="match__highlights-list">
+            @for (highlight of highlights(); track highlight.player.id) {
+              <li>
+                <button
+                  type="button"
+                  class="match__highlight"
+                  [attr.aria-label]="'Abrir perfil de ' + highlight.player.nickname"
+                  (click)="openPlayer(highlight)">
+                  <val-avatar
+                    [src]="agentAvatar(highlight.player.agentAvatar)"
+                    [label]="highlight.player.nickname" />
+
+                  <span class="match__highlight-text">
+                    <span class="match__highlight-name">
+                      {{ highlight.player.nickname }}
+                      <span class="match__highlight-team">({{ highlight.teamShort }})</span>
+                    </span>
+                    <span class="match__highlight-stats">
+                      K/D {{ highlight.player.kd.toFixed(2) }} • ACS {{ highlight.player.acs }}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
       <!-- Os dois links vivem aqui, e não no cabeçalho: o resumo inteiro é um
            `<button>` de accordion, e `<a>` dentro de `<button>` é HTML
            inválido — o navegador desfaz o aninhamento e o accordion para de

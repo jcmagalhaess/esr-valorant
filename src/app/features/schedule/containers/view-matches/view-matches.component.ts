@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { MATCHES } from '../../data/schedule.fixture';
-import { filterByRegion, filterMatches, IMatch, searchMatches } from '../../models/match.model';
+import { IMatch, visibleMatches } from '../../models/match.model';
 import { MatchCardComponent } from '../../components/match-card/match-card.component';
 
 @Component({
@@ -33,14 +33,17 @@ export class ViewMatchesComponent {
 
   /**
    * Três filtros compostos, cada um uma função pura testável à parte: estado
-   * pela rota, região e busca pelo shell.
+   * pela rota, região e busca pelo shell. A composição mora no modelo porque o
+   * cabeçalho da grade conta a mesma lista.
    */
-  public readonly matches = computed<IMatch[]>(() => {
-    const byStatus = filterMatches(MATCHES, this._filter().get('filter') ?? 'all');
-    const byRegion = filterByRegion(byStatus, this._shell.region());
-
-    return searchMatches(byRegion, this._shell.searchQuery());
-  });
+  public readonly matches = computed<IMatch[]>(() =>
+    visibleMatches(
+      MATCHES,
+      this._filter().get('filter') ?? 'all',
+      this._shell.region(),
+      this._shell.searchQuery()
+    )
+  );
 
   /** Separa "esta aba está vazia" de "os filtros zeraram a lista". */
   public readonly filteredOut = computed(

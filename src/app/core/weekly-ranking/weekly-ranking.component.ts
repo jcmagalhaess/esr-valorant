@@ -40,6 +40,9 @@ export class WeeklyRankingComponent {
 
   public readonly rest = computed<readonly IRankedPlayer[]>(() => this._players.slice(1, 5));
 
+  /** `TOP 5` no cabeçalho sai da lista, e não de um 5 digitado no template. */
+  public readonly size = computed(() => this._players.length);
+
   public readonly teamLogo = teamLogo;
 
   public avatar(player: IRankedPlayer): string {

@@ -1,39 +1,23 @@
 <section class="play-now" aria-labelledby="play-now-title">
   <header class="play-now__head">
-    <h2 class="play-now__title" id="play-now-title">Play Now</h2>
     <span class="play-now__live">
       <span class="play-now__pulse" aria-hidden="true"></span>
-      LIVE
+      LIVE NOW
+    </span>
+
+    <span class="play-now__bolt" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" focusable="false">
+        <path fill="currentColor" d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z" />
+      </svg>
     </span>
   </header>
 
-  <p class="play-now__league">{{ match.league }}</p>
+  <!-- Siglas, e não os nomes inteiros com logo: a coluna da sidebar tem 290px,
+       e "LEVIATÁN vs SENTINELS" com dois escudos ocupava metade do card para
+       dizer o que `LEV vs SEN` diz numa linha. -->
+  <h2 class="play-now__title" id="play-now-title">{{ title() }}</h2>
 
-  <div class="play-now__board">
-    <figure class="play-now__team">
-      @if (teamLogo(match.home.logo); as logo) {
-        <img [src]="logo" [alt]="match.home.name + ' logo'" class="play-now__logo" />
-      }
-      <figcaption class="play-now__team-name">{{ match.home.name }}</figcaption>
-    </figure>
-
-    <p class="play-now__score">
-      <span>{{ match.home.score }}</span>
-      <span class="play-now__score-sep" aria-hidden="true">–</span>
-      <span>{{ match.away.score }}</span>
-    </p>
-
-    <figure class="play-now__team">
-      @if (teamLogo(match.away.logo); as logo) {
-        <img [src]="logo" [alt]="match.away.name + ' logo'" class="play-now__logo" />
-      }
-      <figcaption class="play-now__team-name">{{ match.away.name }}</figcaption>
-    </figure>
-  </div>
-
-  <p class="play-now__map">
-    Map <span>{{ match.mapNumber }}</span> · {{ match.map }}
-  </p>
+  <p class="play-now__meta">{{ meta() }}</p>
 
   <a class="play-now__cta" [routerLink]="matchCenterLink">
     Open Match Center

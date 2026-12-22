@@ -35,6 +35,10 @@
   // `--val-gold` é fundo (a coroa do #1). Como texto sobre superfície clara
   // ele não alcança AA, então o tom de tinta é separado.
   --val-gold-ink: #b45309;
+  // Tinta dos números de desempenho — rating, ACS, K/D. Separado de
+  // `--val-win` de propósito: ali verde significa "venceu a partida", e aqui
+  // significa "número alto". Mesmo tom hoje, motivos diferentes amanhã.
+  --val-rating: #15803d;
 
   // Ponte para os tokens antigos da agenda, que viviam no `:host` de
   // `ScheduleComponent`. Mantidos como alias para que os componentes já
@@ -70,24 +74,29 @@
 // semeia o atributo é o `AppComponent`, que não existe no bundle federado.
 :host-context(.dark),
 :host-context([data-theme='dark']) {
-  --val-bg: #0b1220;
-  --val-surface: #111a2e;
-  --val-surface-2: #172039;
-  --val-text: #e6edf7;
-  --val-text-muted: #94a3b8;
-  --val-border: #1f2b45;
-  --val-border-strong: #334155;
-  --val-accent: #60a5fa;
-  --val-accent-strong: #93c5fd;
-  --val-accent-soft: #15306080;
-  --val-accent-contrast: #0b1220;
+  // Azul-marinho quase preto, com as superfícies um degrau acima dele. A
+  // separação entre `surface` e `surface-2` é o que desenha a hierarquia de
+  // card dentro de card sem precisar de sombra, que no escuro não aparece.
+  --val-bg: #070b16;
+  --val-surface: #0f1626;
+  --val-surface-2: #161f33;
+  --val-text: #e8edf7;
+  --val-text-muted: #8b97b1;
+  --val-border: #1e2941;
+  --val-border-strong: #2d3a5c;
+  --val-accent: #5b86ff;
+  --val-accent-strong: #93b0ff;
+  --val-accent-soft: #5b86ff29;
+  --val-accent-contrast: #070b16;
 
   // Vermelho e verde escuros não alcançam AA sobre fundo escuro; as versões
   // claras das mesmas famílias alcançam.
   --val-live: #f87171;
   --val-win: #4ade80;
   --val-loss: #f87171;
+  --val-gold: #f5b73a;
   --val-gold-ink: #fcd34d;
+  --val-rating: #4ade80;
 }
 
 .shell {

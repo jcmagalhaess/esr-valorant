@@ -214,10 +214,10 @@ Boa parte do que os agentes abaixo governam **ainda não existe**. As seções a
 contrato em construção, não o código de hoje.
 
 **Existe hoje:** layout em 2 colunas (sidebar com Play Now / Weekly Ranking / Leagues, barra
-de filtros), agenda com 4 abas por rota (`all` / `live-now` / `upcoming` / `results`), card de
-partida com accordion de composições, carrossel de transferências, countdown,
-`AvatarComponent` com fallback, `ranking` como esqueleto do scaffold, `assets.config.ts`, e
-as quatro telas de detalhe navegáveis entre si:
+de filtros), agenda com 4 abas por rota (`all` / `live-now` / `upcoming` / `results`), cada
+partida num card que expande em composição por retrato de agente + Destaques (K/D & ACS),
+carrossel de transferências, countdown, `AvatarComponent` com fallback, `ranking` como
+esqueleto do scaffold, `assets.config.ts`, e as quatro telas de detalhe navegáveis entre si:
 
 | Tela | Onde | Forma |
 | --- | --- | --- |
@@ -290,7 +290,11 @@ Formate data **sempre** por `shared/utils/format-date.ts`, que exige o fuso por 
   num remote federado entra em `dependencies`, é avaliado pelo `fromPackageJson` e vira mais
   um módulo compartilhado cuja versão tem que casar com a do Host. Se a camada de API
   crescer, a decisão se reabre — em PR próprio.
-- Tema: `src/styles.scss` está vazio. Sem tokens, sem dark mode, sem Inter/`tabular-nums`.
+- Tema **vindo do Host**. Os tokens, o dark mode, Inter e `tabular-nums` existem, mas no
+  `:host` de `LayoutComponent` — e quem marca `data-theme` hoje é o `AppComponent`, que só
+  roda standalone (e semeia **escuro**, que é o DS de referência). Sob o contrato quem manda
+  é `state.theme()`; `src/styles.scss` continua só com o fundo do documento, porque federado
+  ele não é carregado.
 - Estados de loading / error de verdade (há `@empty` na lista de partidas, separando "aba
   vazia" de "os filtros zeraram a lista").
 

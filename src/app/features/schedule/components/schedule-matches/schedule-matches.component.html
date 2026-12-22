@@ -1,23 +1,47 @@
 <section class="matches" aria-labelledby="matches-title">
   <header class="matches__head">
-    <h2 class="matches__title" id="matches-title">Matches</h2>
+    <h2 class="matches__title" id="matches-title">
+      Matches
+      <!-- Quantas a aba mostra agora, com os filtros ligados. `aria-label`
+           porque "Matches 4" lido em voz alta não diz o que o 4 é. -->
+      <span class="matches__count" [attr.aria-label]="count() + ' partidas nesta aba'">
+        {{ count() }}
+      </span>
+    </h2>
 
-    <button
-      type="button"
-      class="matches__spoilers"
-      [class.matches__spoilers--on]="spoilerFree()"
-      [attr.aria-pressed]="spoilerFree()"
-      (click)="toggleSpoilers()">
-      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
-        <path
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12v10H6V10Z" />
-      </svg>
-      Sem Spoilers
-    </button>
+    <div class="matches__tools">
+      <div class="matches__regions" role="group" aria-label="Filtrar por região">
+        @for (region of regions; track region) {
+          <button
+            type="button"
+            class="matches__region"
+            [class.matches__region--active]="isRegion(region)"
+            [attr.aria-pressed]="isRegion(region)"
+            (click)="selectRegion(region)">
+            {{ regionLabels[region] }}
+          </button>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="matches__spoilers"
+        [class.matches__spoilers--on]="spoilerFree()"
+        [attr.aria-pressed]="spoilerFree()"
+        (click)="toggleSpoilers()">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z" />
+          <circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2" />
+        </svg>
+        Sem Spoilers
+      </button>
+    </div>
   </header>
 
   <ul class="matches__tabs">
@@ -29,19 +53,6 @@
       </li>
     }
   </ul>
-
-  <div class="matches__regions" role="group" aria-label="Filtrar por região">
-    @for (region of regions; track region) {
-      <button
-        type="button"
-        class="matches__region"
-        [class.matches__region--active]="isRegion(region)"
-        [attr.aria-pressed]="isRegion(region)"
-        (click)="selectRegion(region)">
-        {{ regionLabels[region] }}
-      </button>
-    }
-  </div>
 
   <div class="matches__list">
     <router-outlet />

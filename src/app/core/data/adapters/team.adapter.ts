@@ -3,6 +3,7 @@ import {
   IMapStat,
   IRosterSlot,
   ITeamDetail,
+  ITeamRankingRow,
   ITeamRecentMatch,
   ITeamSplit,
 } from '../../../shared/models/team.model';
@@ -89,6 +90,53 @@ function toSplit(value: unknown): ITeamSplit | null {
     averageAge: clamp(Math.round(asNumber(get(value, 'averageAge')) * 10) / 10, 0, 99),
     recent: asArray(get(value, 'recent'), toTeamRecentMatch),
   };
+}
+
+/**
+ * Uma linha do Global Ranking.
+ *
+ * `previousPosition` ausente **é** "entrou agora", e não "manteve": tratar como
+ * zero faria `positionMove` desenhar `▲ +N` gigante para todo time sem recorte
+ * anterior. É a mesma regra do quadro de posições do torneio, pela mesma razão.
+ */
+function toTeamRankingRow(value: unknown): ITeamRankingRow | null {
+  const team = toTeamRef(get(value, 'team'));
+
+  // Sem time a linha não tem sujeito: nem nome para mostrar, nem perfil para
+  // abrir no clique.
+  if (team === null) return null;
+
+  const previous = get(value, 'previousPosition');
+
+  return {
+    team,
+    short: asString(get(value, 'short'), team.name.slice(0, 4).toUpperCase()),
+    position: toRank(get(value, 'position')),
+    previousPosition:
+      typeof previous === 'number' && Number.isFinite(previous)
+        ? Math.max(Math.trunc(previous), 1)
+        : null,
+    region: asOneOf(get(value, 'region'), REGIONS, 'americas'),
+    winRate: toPercent(get(value, 'winRate')),
+    rating: clamp(asNumber(get(value, 'rating')), 0, 3),
+    // `splitId` vira o recorte que o perfil abre. Sem ele, `resolveSplit` cai
+    // no mais recente, que é o padrão correto — e não um 404.
+    splitId: asId(get(value, 'splitId')) ?? '',
+    roster: asArray(get(value, 'roster'), toRosterSlot),
+  };
+}
+
+/**
+ * Ordenado **aqui**, e não na tela.
+ *
+ * Depender da ordem em que a origem mandou faria o ranking abrir com o lanterna
+ * no topo no dia em que a API mudasse de humor — e a posição exibida ao lado do
+ * nome continuaria certa, o que esconderia o erro por semanas.
+ */
+export function toTeamRanking(value: unknown): ITeamRankingRow[] {
+  return asArray(value, toTeamRankingRow).sort(
+    (a, b) => a.position - b.position || b.rating - a.rating
+  );
 }
 
 export function toTeamDetail(value: unknown): ITeamDetail | null {

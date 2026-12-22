@@ -46,11 +46,16 @@ colateral de outra tarefa.
 | `src/main.ts` + `src/bootstrap.ts` | Caminho **standalone apenas**. O Host nunca os executa |
 | `src/app/app.config.ts` | Providers do modo standalone. Lugar do dublê de Host em dev |
 | `src/app/features/schedule/` | Agenda: container, abas, countdown, fixture, `match.model.ts` |
-| `src/app/features/ranking/` | Ranking do jogo (hoje só o esqueleto do scaffold) |
-| `src/app/core/data/players.registry.ts` | **A lista única de jogadores** e a aritmética de rating/ADR/KAST. Ranking, perfil, elenco e scoreboard leem daqui |
+| `src/app/features/live/` | Live Play: só as séries ao vivo, a primeira já aberta. Reusa `app-match-card` |
+| `src/app/features/events/` | Eventos: grade de torneios com filtro por estado |
+| `src/app/features/statistics/` | Statistics: tabela de jogadores, ordenável por coluna |
+| `src/app/features/ranking/` | Ranking: Global Ranking de times, com variação e elenco clicável |
+| `src/app/core/primary-nav/` | **As abas do jogo** (`MENU_MAIN`). Sob o contrato viram `manifest.tabs` |
+| `src/app/core/region-filter/`, `src/app/core/spoiler-toggle/` | Os chips de região e o botão Sem Spoilers, num lugar só — quatro telas os usam |
+| `src/app/core/data/players.registry.ts` | **A lista única de jogadores** e a aritmética de rating/ADR/KAST. Ranking, perfil, elenco, scoreboard e Statistics leem daqui |
 | `src/app/shared/configs/assets.config.ts` | `teamLogo` / `eventLogo` resolvidos por `import.meta.url`; `agentAvatar` é o **fallback local** do serviço de assets |
 | `src/app/core/data/valorant-assets.service.ts` | Agentes, mapas e tiers da `valorant-api.com`: cache de 24h, timeout de 5s e fallback |
-| `src/app/shared/configs/menu.config.ts` | `MENU_SCHEDULE` — abas, hoje locais; sob o contrato viram `manifest.tabs` |
+| `src/app/shared/configs/menu.config.ts` | `MENU_MAIN` (abas do jogo) e `MENU_SCHEDULE` (abas da agenda) — hoje locais; sob o contrato viram `manifest.tabs` |
 | `federation.config.mjs` | Exposes, pacotes compartilhados, `denseExternals`, `skip` |
 | `vercel.json` | Build, output e o header `Access-Control-Allow-Origin` |
 
@@ -220,12 +225,36 @@ Boa parte do que os agentes abaixo governam **ainda não existe**. As seções a
 contrato em construção, não o código de hoje.
 
 **Existe hoje:** layout em 2 colunas (sidebar com Play Now / Weekly Ranking / Tournaments /
-Leagues, barra de filtros), agenda com 4 abas por rota (`all` / `live-now` / `upcoming` /
-`results`) numa **grade de dois cards por linha**, cada partida expandindo para a linha
-inteira com seletor de mapa, composição **por mapa** em retratos de agente e Destaques
-(K/D & ACS), carrossel de transferências, countdown, `AvatarComponent` com fallback,
-`ranking` como esqueleto do scaffold, `assets.config.ts`, e as quatro telas de detalhe
-navegáveis entre si:
+Leagues, **barra de abas do jogo** e barra de filtros), agenda com 4 abas por rota
+(`all` / `live-now` / `upcoming` / `results`) numa **grade de dois cards por linha**, cada
+partida expandindo para a linha inteira com seletor de mapa, composição **por mapa** em
+retratos de agente e Destaques (K/D & ACS), carrossel de transferências, countdown,
+`AvatarComponent` com fallback, `assets.config.ts`, as **cinco telas da navegação
+principal** e as quatro telas de detalhe navegáveis entre si.
+
+As cinco abas, em `MENU_MAIN`:
+
+| Aba | Rota | O que é |
+| --- | --- | --- |
+| Schedule | `schedule` | a agenda, com as 4 sub-abas por estado |
+| Live Play | `live` | só `status === 'live'`, a primeira já expandida; **reusa `app-match-card`** |
+| Eventos | `event` | grade de torneios, filtro `Todos`/`Em andamento`/`Em breve`/`Finalizado` |
+| Statistics | `stats` | uma linha por jogador, ordenável por Rating 2.1 / ACS / K/D / ADR / KAST |
+| Ranking | `ranking` | Global Ranking de times: posição, variação, região, elenco e métricas |
+
+`event` é o mesmo segmento da lista e do detalhe (`event/:id`), de propósito: é o que mantém
+a aba Eventos marcada enquanto se navega dentro de um torneio, porque `routerLinkActive` sem
+`exact` casa o prefixo. Com `events` para a lista, abrir um torneio apagaria a aba de onde a
+pessoa veio.
+
+**O estado de um torneio é derivado, nunca armazenado** (`eventStatus`, em `event.model.ts`):
+gravado na origem ele venceria sozinho — um torneio marcado "em breve" continuaria em breve
+durante a final. Duas armadilhas moram lá, com teste: `endDate` é um **dia**, então o dia
+inteiro conta; e `new Date('2026-08-25')` é meia-noite em **UTC** enquanto
+`new Date('2026-08-25T00:00')` é local, que é a forma que o resto do remote produz — misturar
+as duas fazia o card dizer "Finalizado" às 21h do dia anterior.
+
+As quatro telas de detalhe:
 
 | Tela | Onde | Forma |
 | --- | --- | --- |
@@ -324,9 +353,11 @@ dos dois cliques para de funcionar.
 
 ### Um jogador, uma lista
 
-`core/data/players.registry.ts` é a fonte única: Weekly Ranking, perfil, tira de elenco do
-time e scoreboard do Match Center derivam todos dela, e as fórmulas (`ratingFrom`, `adrFrom`,
-`kastFrom`, …) vivem lá. Antes cada tela tinha a sua — `aspas` aparecia com rating 1.31 no
+`core/data/players.registry.ts` é a fonte única: Weekly Ranking, **tabela de Statistics**,
+perfil, tira de elenco do time e scoreboard do Match Center derivam todos dela, e as fórmulas
+(`ratingFrom`, `adrFrom`, `kastFrom`, …) vivem lá. A tabela cheia entra por
+`CatalogService.playerStats()`, que é o mesmo `rankingPayload` sem corte — e não uma segunda
+origem "só para a tela grande", que é exatamente como a divergência voltaria. Antes cada tela tinha a sua — `aspas` aparecia com rating 1.31 no
 ranking e 1.21 no modal. **Não declare estatística de jogador em outro arquivo**:
 `players.fixture.ts` guarda só biografia (nome civil, país, idade, troféus, passagens
 anteriores), que é o que não dá para derivar. O ranking passa por `CatalogService.ranking()`,
@@ -382,10 +413,15 @@ Formate data **sempre** por `shared/utils/format-date.ts`, que exige o fuso por 
 
 **Violações conhecidas do contrato, já no código:**
 
-- `MENU_SCHEDULE` declara abas localmente, enquanto o contrato as quer em `manifest.tabs` com
-  `activeTab` possuída pelo Host (regra 4).
-- `ranking.component.ts` ainda declara `ChangeDetectionStrategy.Eager` (o antigo `Default`),
-  resto do scaffold. Código novo usa `OnPush`.
+- `MENU_MAIN` e `MENU_SCHEDULE` declaram abas localmente, enquanto o contrato as quer em
+  `manifest.tabs` com `activeTab` possuída pelo Host (regra 4). `MENU_MAIN` é a lista que
+  vira `manifest.tabs` no dia do PR do contrato: `route` já tem a forma segura que
+  `isSafeRouteSegment` exige, e `label` cabe em `titleMaxLength`.
+- **Texto de UI em dois idiomas.** As abas e os rótulos novos misturam inglês
+  (`Schedule`, `Statistics`, `Ranking`) e português (`Eventos`, `Em andamento`, `Em breve`,
+  `Finalizado`), seguindo o que o pedido nomeou e o que `match-card` já fazia
+  (`AO VIVO`, `FINAL`). A convenção escrita é "textos de UI em inglês" — resolver isso é do
+  agente `i18n`, com dicionário, e não um `replace` no meio de outra tarefa.
 
 ## Convenções de código
 

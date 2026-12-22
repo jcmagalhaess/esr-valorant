@@ -1,7 +1,7 @@
 import { toTeamRef, toTrophy } from './common.adapter';
-import { toEventDetail } from './event.adapter';
-import { toPlayerDetail } from './player.adapter';
-import { toTeamDetail } from './team.adapter';
+import { toEventDetail, toEventSummaries } from './event.adapter';
+import { toPlayerDetail, toRanking } from './player.adapter';
+import { toTeamDetail, toTeamRanking } from './team.adapter';
 
 /**
  * Os adapters leem fixture hoje, e fixture não mente. Estes testes os
@@ -285,6 +285,110 @@ describe('adapters', () => {
 
         expect(event?.leaders.map((leader) => leader.playerId)).toEqual(['aspas', 'tex']);
       });
+    });
+  });
+
+  describe('toEventSummaries', () => {
+    it('não lança e descarta o que não é endereçável', () => {
+      expect(() => toEventSummaries(null)).not.toThrow();
+      expect(toEventSummaries([{ name: 'sem id' }, { id: 'champions' }])).toEqual([]);
+    });
+
+    it('campo ausente vira travessão, e não `undefined` escrito no card', () => {
+      const [event] = toEventSummaries([{ id: 'champions', name: 'Champions' }]);
+
+      expect(event.prizePool).toBe('—');
+      expect(event.location).toBe('—');
+      expect(event.teamCount).toBe(0);
+    });
+
+    it('número de equipes negativo ou absurdo não chega ao card', () => {
+      // `−8 equipes` é pior que `0`, e `1e9 equipes` é dado corrompido.
+      const rows = toEventSummaries([
+        { id: 'a', name: 'A', teamCount: -8 },
+        { id: 'b', name: 'B', teamCount: 1e9 },
+        { id: 'c', name: 'C', teamCount: '12' },
+      ]);
+
+      expect(rows.map((row) => row.teamCount)).toEqual([0, 999, 0]);
+    });
+  });
+
+  describe('toRanking', () => {
+    it('time sem id vira célula não clicável, e não um botão morto', () => {
+      const [player] = toRanking([
+        { id: 'aspas', nickname: 'aspas', team: 'LEV', teamId: '../../etc' },
+      ]);
+
+      expect(player.teamId).toBe('');
+      // O nome continua: o que some é o clique.
+      expect(player.teamName).toBe('LEV');
+    });
+
+    it('região fora da lista fechada cai em `americas`, e não some da tabela', () => {
+      const [player] = toRanking([
+        { id: 'aspas', nickname: 'aspas', region: 'constructor' },
+      ]);
+
+      expect(player.region).toBe('americas');
+    });
+
+    it('prende ADR e KAST ao que o jogo permite', () => {
+      const [player] = toRanking([
+        { id: 'aspas', nickname: 'aspas', adr: 10_000, kast: 450 },
+      ]);
+
+      expect(player.adr).toBe(400);
+      expect(player.kast).toBe(100);
+    });
+  });
+
+  describe('toTeamRanking', () => {
+    it('não lança com lixo e descarta linha sem time', () => {
+      expect(() => toTeamRanking(null)).not.toThrow();
+      expect(toTeamRanking([{ position: 1 }])).toEqual([]);
+    });
+
+    it('ordena por posição, e não pela ordem que a origem mandou', () => {
+      // Depender da ordem recebida faria o ranking abrir com o lanterna no
+      // topo — e a posição ao lado do nome continuaria certa, o que esconderia
+      // o erro por semanas.
+      const rows = toTeamRanking([
+        { team: { id: 'drx', name: 'DRX' }, position: 3 },
+        { team: { id: 'loud', name: 'LOUD' }, position: 1 },
+        { team: { id: 'sentinels', name: 'SEN' }, position: 2 },
+      ]);
+
+      expect(rows.map((row) => row.team.id)).toEqual(['loud', 'sentinels', 'drx']);
+    });
+
+    it('posição anterior ausente fica nula — "novo", e não "manteve"', () => {
+      // Tratar como zero desenharia `▲ +N` gigante para todo time sem recorte
+      // anterior.
+      const [row] = toTeamRanking([{ team: { id: 'loud', name: 'LOUD' }, position: 1 }]);
+
+      expect(row.previousPosition).toBeNull();
+    });
+
+    it('prende aproveitamento e rating à faixa possível', () => {
+      const [row] = toTeamRanking([
+        { team: { id: 'loud', name: 'LOUD' }, position: 1, winRate: 420, rating: 99 },
+      ]);
+
+      expect(row.winRate).toBe(100);
+      expect(row.rating).toBe(3);
+    });
+
+    it('descarta o jogador sem id do elenco em vez de deixar buraco na tira', () => {
+      const [row] = toTeamRanking([
+        {
+          team: { id: 'loud', name: 'LOUD' },
+          position: 1,
+          roster: [{ nickname: 'sem id' }, { playerId: 'aspas', nickname: 'aspas' }],
+        },
+      ]);
+
+      expect(row.roster.map((slot) => slot.playerId)).toEqual(['aspas']);
     });
   });
 });

@@ -1,5 +1,5 @@
 import { MATCHES } from '../../features/schedule/data/schedule.fixture';
-import { IMatchPlayer, ITeam } from '../../features/schedule/models/match.model';
+import { IMatchPlayer, ITeam, MatchRegion } from '../../features/schedule/models/match.model';
 import { IPlayerStats } from '../../shared/models/stats.model';
 import { ITeamRef, teamShort } from '../../shared/models/team.model';
 import { clamp } from '../../shared/utils/guards';
@@ -39,11 +39,23 @@ export interface IPlayerSeason {
   team: ITeamRef;
   /** Sigla do time, para a lista compacta do ranking: `LEV`, `SEN`. */
   teamShort: string;
+  /**
+   * Região competitiva, herdada da última partida disputada.
+   *
+   * Sai da agenda, e não do catálogo de times: `teams.fixture` já importa este
+   * arquivo, e ler o time de lá fecharia um ciclo de módulos. A partida é a
+   * origem dos dois, então a resposta é a mesma.
+   */
+  region: MatchRegion;
   /** Rating 2.1, derivado de ACS e K/D por `ratingFrom`. */
   rating: number;
   /** Average Combat Score, média das partidas do fixture. */
   acs: number;
   kd: number;
+  /** Average Damage per Round, derivado do ACS por `adrFrom`. */
+  adr: number;
+  /** KAST %, inteiro, derivado do K/D por `kastFrom`. */
+  kast: number;
   /** Headshot %, inteiro. */
   hs: number;
   /** Quantas partidas entraram na média — o perfil não promete amostra que não tem. */
@@ -135,6 +147,8 @@ export interface IAppearance {
   matchId: string;
   /** A data da partida, para o perfil não precisar voltar à agenda para achá-la. */
   date: string;
+  /** Região da partida — é daqui que sai a região do jogador na tela de Statistics. */
+  region: MatchRegion;
   player: IMatchPlayer;
   side: ITeam;
   opponent: ITeam;
@@ -146,6 +160,7 @@ const APPEARANCES: readonly IAppearance[] = MATCHES.flatMap((match) => [
   ...match.team1.roster.map((player) => ({
     matchId: match.id,
     date: match.date,
+    region: match.region,
     player,
     side: match.team1,
     opponent: match.team2,
@@ -154,6 +169,7 @@ const APPEARANCES: readonly IAppearance[] = MATCHES.flatMap((match) => [
   ...match.team2.roster.map((player) => ({
     matchId: match.id,
     date: match.date,
+    region: match.region,
     player,
     side: match.team2,
     opponent: match.team1,
@@ -195,9 +211,16 @@ function seasonOf(appearances: readonly IAppearance[]): IPlayerSeason {
     agentAvatar: last.player.agentAvatar,
     team,
     teamShort: teamShort(team),
+    region: last.region,
     rating: ratingFrom(acs, kd),
     acs,
     kd,
+    // Derivados pelas mesmas funções que o perfil usa. Declarar ADR e KAST aqui
+    // à mão era o caminho para a tabela de Statistics mostrar um ADR e o modal
+    // do mesmo jogador mostrar outro — o bug que este arquivo existe para
+    // fechar, repetido em duas colunas novas.
+    adr: adrFrom(acs),
+    kast: kastFrom(kd),
     hs: hsFrom(acs),
     played: appearances.length,
   };
@@ -234,19 +257,34 @@ export function findPerformance(matchId: string, playerId: string): IMatchPlayer
   return appearancesOf(playerId).find((entry) => entry.matchId === matchId)?.player ?? null;
 }
 
-/** Forma crua do ranking, como um endpoint devolveria — é o que o adapter valida. */
-export function rankingPayload(limit: number): unknown {
+/**
+ * Forma crua do ranking, como um endpoint devolveria — é o que o adapter valida.
+ *
+ * Sem `limit` devolve a lista inteira: é assim que a tela de Statistics pede a
+ * tabela completa, enquanto a sidebar continua pedindo cinco. Uma segunda
+ * origem só para a tabela grande recriaria a divergência que este arquivo
+ * fechou.
+ *
+ * `teamId` e `teamName` vão junto da sigla porque a linha é **clicável**: a
+ * sigla cabe na coluna, mas não abre perfil nenhum — `LEV` não é um id.
+ */
+export function rankingPayload(limit: number = PLAYER_SEASONS.length): unknown {
   return PLAYER_SEASONS.slice(0, Math.max(limit, 0)).map((season, index) => ({
     id: season.id,
     rank: index + 1,
     nickname: season.nickname,
     team: season.teamShort,
+    teamId: season.team.id,
+    teamName: season.team.name,
     teamLogo: season.team.logo,
+    region: season.region,
     agent: season.agent,
     agentAvatar: season.agentAvatar,
     rating: season.rating,
     acs: season.acs,
     kd: season.kd,
+    adr: season.adr,
+    kast: season.kast,
     hs: season.hs,
   }));
 }

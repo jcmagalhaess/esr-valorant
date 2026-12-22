@@ -156,5 +156,92 @@ describe('CatalogService', () => {
       expect(event!.bracket.length).toBe(0);
       expect(event!.teams.length).toBeGreaterThan(0);
     });
+
+    it('a lista traz o que a grade escreve: premiação, sede e tamanho', () => {
+      // Sem isso a aba Eventos abre com três cards em branco — e o filtro por
+      // estado não consegue classificar ninguém, porque falta calendário.
+      const events = catalog.events();
+
+      expect(events.length).toBeGreaterThan(0);
+
+      for (const event of events) {
+        expect(event.prizePool).withContext(`${ event.id } sem premiação`).not.toBe('');
+        expect(event.location).withContext(`${ event.id } sem sede`).not.toBe('');
+        expect(event.teamCount).withContext(`${ event.id } sem equipes`).toBeGreaterThan(0);
+        expect(event.startDate).withContext(`${ event.id } sem calendário`).not.toBe('');
+      }
+    });
+  });
+
+  describe('estatísticas de jogador', () => {
+    it('a tabela cheia é a lista inteira, e o ranking semanal é um recorte dela', () => {
+      const todos = catalog.playerStats();
+      const semanal = catalog.ranking();
+
+      expect(todos.length).toBeGreaterThan(semanal.length);
+      expect(todos.slice(0, semanal.length).map((player) => player.id))
+        .toEqual(semanal.map((player) => player.id));
+    });
+
+    it('cada linha sabe de que time é — a sigla desenha, o id navega', () => {
+      // `LEV` cabe na coluna e não abre perfil nenhum: sem `teamId`, a célula
+      // de time viraria um botão que não leva a lugar algum.
+      for (const player of catalog.playerStats()) {
+        expect(player.teamId).withContext(`${ player.nickname } sem time`).not.toBe('');
+        expect(catalog.team(player.teamId))
+          .withContext(`time ${ player.teamId } não abre`)
+          .not.toBeNull();
+      }
+    });
+
+    it('ADR e KAST saem da mesma aritmética do perfil', () => {
+      for (const id of ['aspas', 'zekken', 'Derke'.toLowerCase()]) {
+        const linha = catalog.playerStats().find((player) => player.id === id)!;
+        const perfil = catalog.player(id)!;
+
+        expect(linha.adr).withContext(`ADR de ${ id }`).toBe(perfil.stats.adr);
+        expect(linha.kast).withContext(`KAST de ${ id }`).toBe(perfil.stats.kast);
+        expect(linha.rating).withContext(`rating de ${ id }`).toBe(perfil.stats.rating);
+      }
+    });
+  });
+
+  describe('ranking de times', () => {
+    it('numera as posições em sequência, a partir de 1', () => {
+      const ranking = catalog.teamRanking();
+
+      expect(ranking.length).toBeGreaterThan(1);
+      expect(ranking.map((row) => row.position))
+        .toEqual(ranking.map((_, index) => index + 1));
+    });
+
+    it('todo time do ranking abre um perfil, no recorte que a linha mostrou', () => {
+      for (const row of catalog.teamRanking()) {
+        const team = catalog.team(row.team.id);
+
+        expect(team).withContext(`${ row.team.id } não abre`).not.toBeNull();
+        expect(team!.splits.some((split) => split.id === row.splitId))
+          .withContext(`recorte ${ row.splitId } não existe em ${ row.team.id }`)
+          .toBeTrue();
+      }
+    });
+
+    it('o aproveitamento da linha é o do recorte que ela aponta', () => {
+      // Clicar e ver outro número no modal é a divergência que a lista única
+      // de jogadores fechou do lado dos jogadores.
+      for (const row of catalog.teamRanking()) {
+        const split = catalog.team(row.team.id)!.splits.find((item) => item.id === row.splitId)!;
+
+        expect(row.winRate).withContext(row.team.id).toBe(split.winRate);
+      }
+    });
+
+    it('há variação de verdade entre os dois recortes', () => {
+      // Sem nenhum time mudando de posição, a coluna de variação seria uma
+      // fileira de bolinhas — e um bug de inversão passaria despercebido.
+      const ranking = catalog.teamRanking();
+
+      expect(ranking.some((row) => row.previousPosition !== row.position)).toBeTrue();
+    });
   });
 });

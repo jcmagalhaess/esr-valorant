@@ -1,3 +1,4 @@
+import { MatchRegion } from '../../features/schedule/models/match.model';
 import { IPlayerStats } from './stats.model';
 import { ITeamRef } from './team.model';
 import { ITrophy } from './trophy.model';
@@ -41,8 +42,21 @@ export interface IRankedPlayer extends IPlayerProfile {
   nickname: string;
   /** Sigla exibida na lista compacta. */
   team: string;
+  /**
+   * O id do time, que é o que abre o perfil dele.
+   *
+   * Separado da sigla de propósito: `LEV` cabe na coluna e não identifica nada
+   * — a tabela de Statistics precisa dos dois, um para desenhar e outro para
+   * navegar. Vazio quando a origem não disse de que time o jogador é, e aí a
+   * célula não vira botão.
+   */
+  teamId: string;
+  /** Nome por extenso, para a coluna larga e para o rótulo acessível do botão. */
+  teamName: string;
   /** Arquivo em `assets/img/teams`, sem extensão. */
   teamLogo: string;
+  /** Região competitiva do jogador, herdada do time. É o que o filtro do shell recorta. */
+  region: MatchRegion;
   /** Agente mais jogado na semana. */
   agent: string;
   /**
@@ -59,6 +73,10 @@ export interface IRankedPlayer extends IPlayerProfile {
   /** Average Combat Score. */
   acs: number;
   kd: number;
+  /** Average Damage per Round, inteiro. */
+  adr: number;
+  /** KAST %, inteiro. */
+  kast: number;
   /** Headshot %, inteiro. */
   hs: number;
 }

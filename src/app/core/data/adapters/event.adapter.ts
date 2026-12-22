@@ -181,6 +181,11 @@ export function toEventSummary(value: unknown): IEventSummary | null {
     region: asString(get(value, 'region'), '—'),
     startDate: asString(get(value, 'startDate')),
     endDate: asString(get(value, 'endDate')),
+    prizePool: asString(get(value, 'prizePool'), '—'),
+    location: asString(get(value, 'location'), '—'),
+    // Mesmo teto dos outros contadores de torneio: acima disso não é um evento
+    // grande, é dado corrompido — e `−8 equipes` num card é pior que `0`.
+    teamCount: clamp(Math.trunc(asNumber(get(value, 'teamCount'))), 0, MAX_SERIES),
   };
 }
 

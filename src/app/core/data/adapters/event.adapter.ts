@@ -5,6 +5,7 @@ import {
   IBracketRound,
   IEventDetail,
   IEventLeader,
+  IEventSummary,
   IEventTeam,
   IStandingRow,
   SeriesOutcome,
@@ -164,6 +165,27 @@ function toEventLeader(value: unknown): IEventLeader | null {
     kd: clamp(asNumber(get(value, 'kd')), 0, 10),
     series: toSeriesCount(get(value, 'series')),
   };
+}
+
+/** A linha de uma lista de torneios. Mesmo mínimo do detalhe: sem `id` e nome não há link. */
+export function toEventSummary(value: unknown): IEventSummary | null {
+  const id = asId(get(value, 'id'));
+  const name = asString(get(value, 'name'));
+
+  if (id === null || name === '') return null;
+
+  return {
+    id,
+    name,
+    logo: asId(get(value, 'logo')) ?? '',
+    region: asString(get(value, 'region'), '—'),
+    startDate: asString(get(value, 'startDate')),
+    endDate: asString(get(value, 'endDate')),
+  };
+}
+
+export function toEventSummaries(value: unknown): IEventSummary[] {
+  return asArray(value, toEventSummary);
 }
 
 export function toEventDetail(value: unknown): IEventDetail | null {

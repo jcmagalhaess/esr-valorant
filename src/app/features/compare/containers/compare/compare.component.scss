@@ -1,6 +1,11 @@
+// Card próprio: o outlet do layout é só contêiner, e cada tela desenha a
+// própria moldura.
 :host {
   display: block;
   padding: 1.25rem;
+  border: 1px solid var(--val-border);
+  border-radius: var(--val-radius-lg);
+  background-color: var(--val-surface);
 }
 
 .compare {

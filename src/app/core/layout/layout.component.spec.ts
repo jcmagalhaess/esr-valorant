@@ -25,12 +25,28 @@ describe('LayoutComponent', () => {
     expect(el.querySelector('.shell__main')).toBeTruthy();
   });
 
-  it('põe os três cards na sidebar', () => {
+  it('põe os quatro cards na sidebar', () => {
     const sidebar = el.querySelector('.shell__sidebar');
 
     expect(sidebar?.querySelector('val-play-now')).toBeTruthy();
     expect(sidebar?.querySelector('val-weekly-ranking')).toBeTruthy();
+    expect(sidebar?.querySelector('val-tournaments')).toBeTruthy();
     expect(sidebar?.querySelector('val-leagues')).toBeTruthy();
+  });
+
+  it('lista os torneios com link relativo ao mount point', () => {
+    // Absoluto funcionaria rodando sozinho e, dentro do Host, navegaria para
+    // fora do Valorant.
+    const links = Array.from(
+      el.querySelectorAll<HTMLAnchorElement>('.tournaments__item')
+    );
+
+    expect(links.length).toBeGreaterThan(0);
+
+    for (const link of links) {
+      expect(link.getAttribute('href')?.startsWith('//')).toBeFalse();
+      expect(link.getAttribute('href')).toContain('/event/');
+    }
   });
 
   it('põe a barra de filtros acima do outlet, e não na sidebar', () => {

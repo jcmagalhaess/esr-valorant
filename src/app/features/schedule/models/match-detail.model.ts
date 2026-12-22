@@ -35,11 +35,49 @@ export interface IScoreboardRow {
   rating: number;
 }
 
+/**
+ * O mínimo para desenhar um retrato de agente clicável.
+ *
+ * Existe para a tira de composição aceitar tanto o elenco da série quanto a
+ * escalação de um mapa sem duas versões do mesmo componente.
+ */
+export interface IAgentPick {
+  playerId: string;
+  nickname: string;
+  agent: string;
+  /** Chave do agente para `agentAvatar()` — o nome em minúsculas. */
+  agentAvatar: string;
+}
+
+/**
+ * Um jogador na composição de **um mapa**.
+ *
+ * Separado de `IScoreboardRow`: a linha do scoreboard é o acumulado da série,
+ * e esta é a de um mapa só. O agente é a diferença que importa — ele é escolha
+ * **por mapa**, e uma composição de série mostraria Jett em Icebox para quem
+ * só joga Jett em Ascent.
+ */
+export interface IMapPlayer extends IAgentPick {
+  kills: number;
+  deaths: number;
+  acs: number;
+}
+
 export interface IMapResult {
   map: string;
   /** Placar de rounds daquele mapa. */
   score1: number;
   score2: number;
+  /** As cinco escolhas de cada lado **naquele** mapa. */
+  composition1: readonly IMapPlayer[];
+  composition2: readonly IMapPlayer[];
+}
+
+/** Os três maiores ACS de um mapa, dos dois lados juntos. */
+export function mapHighlights(map: IMapResult, limit = 3): IMapPlayer[] {
+  return [...map.composition1, ...map.composition2]
+    .sort((a, b) => b.acs - a.acs)
+    .slice(0, limit);
 }
 
 /** Uma partida anterior entre os mesmos dois times. */

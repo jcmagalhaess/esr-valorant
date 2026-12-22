@@ -1,11 +1,7 @@
 import { adrFrom, kastFrom, ratingFrom } from '../../../core/data/players.registry';
-import {
-  IHeadToHeadMatch,
-  IMapResult,
-  IScoreboardRow,
-  IVetoStep,
-} from '../models/match-detail.model';
+import { IHeadToHeadMatch, IScoreboardRow } from '../models/match-detail.model';
 import { IMatch, IMatchPlayer, ITeam } from '../models/match.model';
+import { playedMaps, seed, vetoFor } from './maps.fixture';
 import { MATCHES } from './schedule.fixture';
 
 /**
@@ -16,22 +12,14 @@ import { MATCHES } from './schedule.fixture';
  * partidas × dez jogadores × seis colunas: escrever à mão seria quatrocentos
  * números inventados, que ninguém revisa e que divergem do placar da partida
  * no primeiro `git merge`. Derivando, o scoreboard **fecha** com o resultado.
+ *
+ * Veto, placar por mapa e composição por mapa saíram para `maps.fixture`: a
+ * própria agenda precisa deles para escrever `Bind • 11-9` no card fechado, e
+ * duas derivações do mesmo placar discordariam.
  */
 
 /** Um mapa de Valorant costuma terminar perto disso. Base para converter ACS em abates. */
 const ROUNDS = 22;
-
-const MAP_NAMES = ['Ascent', 'Bind', 'Haven', 'Lotus', 'Split', 'Sunset', 'Icebox'] as const;
-
-function seed(value: string): number {
-  let hash = 0;
-
-  for (let index = 0; index < value.length; index += 1) {
-    hash = (hash * 31 + value.charCodeAt(index)) % 100_000;
-  }
-
-  return hash;
-}
 
 /**
  * Linha do scoreboard a partir do ACS e do K/D que a composição já tem.
@@ -61,64 +49,6 @@ function toRow(player: IMatchPlayer): IScoreboardRow {
     kast: kastFrom(kd),
     rating: ratingFrom(player.acs, kd),
   };
-}
-
-/**
- * Log de veto de um Bo3: ban, ban, pick, pick, ban, ban e o que sobra.
- *
- * A sequência é a real do formato, e não uma lista bonita: é ela que explica
- * por que o mapa 3 não foi escolhido por ninguém — e o passo `decider` existe
- * no modelo justamente para não escrever "LOUD escolheu" onde LOUD não
- * escolheu nada.
- */
-function vetoFor(match: IMatch): IVetoStep[] {
-  const base = seed(match.id);
-  const pool = [...MAP_NAMES].sort(
-    (a, b) => ((seed(a) + base) % 97) - ((seed(b) + base) % 97)
-  );
-
-  const steps: Omit<IVetoStep, 'order' | 'map'>[] = [
-    { side: 'team1', action: 'ban' },
-    { side: 'team2', action: 'ban' },
-    { side: 'team1', action: 'pick' },
-    { side: 'team2', action: 'pick' },
-    { side: 'team1', action: 'ban' },
-    { side: 'team2', action: 'ban' },
-    { side: 'server', action: 'decider' },
-  ];
-
-  return steps.map((step, index) => ({ ...step, order: index + 1, map: pool[index] }));
-}
-
-/**
- * Os mapas jogados de uma partida, para quem precisa deles fora do Match
- * Center — o saldo de rounds do quadro de posições sai daqui.
- *
- * Exportado em vez de recalculado lá: duas derivações do mesmo placar
- * divergiriam, e a tabela do torneio passaria a contradizer o placar por mapa
- * que o Match Center mostra para a mesma série.
- */
-export function playedMaps(match: IMatch): IMapResult[] {
-  return mapsFor(match, vetoFor(match));
-}
-
-/** Os mapas jogados saem do veto: os dois `pick` e o `decider`, nessa ordem. */
-function mapsFor(match: IMatch, veto: readonly IVetoStep[]): IMapResult[] {
-  if (match.status === 'upcoming') return [];
-
-  const played = veto
-    .filter((step) => step.action !== 'ban')
-    .slice(0, match.team1.score + match.team2.score || 1);
-
-  return played.map((step, index) => {
-    const team1Wins = index < match.team1.score;
-
-    return {
-      map: step.map,
-      score1: team1Wins ? 13 : 8 + ((seed(step.map) + index) % 4),
-      score2: team1Wins ? 8 + ((seed(step.map) + index) % 4) : 13,
-    };
-  });
 }
 
 /**
@@ -157,13 +87,12 @@ function h2hFor(match: IMatch): IHeadToHeadMatch[] {
 
 /** Forma crua, como um endpoint de detalhe devolveria — é o que o adapter valida. */
 export function matchDetailPayload(match: IMatch): unknown {
-  const veto = vetoFor(match);
   const started = match.status !== 'upcoming';
 
   return {
-    bestOf: 3,
-    veto,
-    maps: mapsFor(match, veto),
+    bestOf: match.bestOf,
+    veto: vetoFor(match),
+    maps: playedMaps(match),
     // Sem estatística de jogo que não houve: partida futura abre o scoreboard
     // vazio, e a aba mostra o estado em vez de uma tabela de zeros.
     scoreboard1: started ? match.team1.roster.map(toRow) : [],

@@ -123,11 +123,18 @@
     min-width: 0;
   }
 
+  // O outlet é **contêiner**, e não card.
+  //
+  // Enquanto ele tinha borda e superfície próprias, a agenda virava um card só
+  // com dois blocos dentro: o carrossel, que tem card, e a grade de partidas,
+  // que não tinha — e os dois encostavam sem divisão visível. Quem desenha o
+  // próprio card agora é cada tela, que é o que permite a agenda ser uma pilha
+  // de cards, como no resto do produto.
   &__outlet {
-    border: 1px solid var(--val-border);
-    border-radius: var(--val-radius-lg);
-    background-color: var(--val-surface);
-    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
   }
 }
 

@@ -1,0 +1,32 @@
+<section class="tournaments" aria-labelledby="tournaments-title">
+  <header class="tournaments__head">
+    <h2 class="tournaments__title" id="tournaments-title">Tournaments</h2>
+    <span class="tournaments__tag">{{ tournaments().length }}</span>
+  </header>
+
+  @if (tournaments().length === 0) {
+    <p class="tournaments__empty">Nenhum torneio no calendário.</p>
+  } @else {
+    <ul class="tournaments__list">
+      @for (tournament of tournaments(); track tournament.id) {
+        <li>
+          <!-- `routerLinkActive` com `exact`: sem ele, estar em `event/x` deixa
+               todos os irmãos marcados quando um id for prefixo do outro. -->
+          <a
+            class="tournaments__item"
+            routerLinkActive="tournaments__item--active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            [routerLink]="tournament.link"
+            [relativeTo]="remoteRoot">
+            <val-avatar variant="square" [src]="tournament.logo" [label]="tournament.name" />
+
+            <span class="tournaments__text">
+              <span class="tournaments__name">{{ tournament.name }}</span>
+              <span class="tournaments__meta">{{ tournament.meta }}</span>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</section>

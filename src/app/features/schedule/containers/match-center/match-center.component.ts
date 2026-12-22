@@ -15,7 +15,18 @@ import { MatchMapsComponent } from '../../components/match-maps/match-maps.compo
 import { MatchRosterComponent } from '../../components/match-roster/match-roster.component';
 import { MatchScoreboardComponent } from '../../components/match-scoreboard/match-scoreboard.component';
 import { MatchVetoComponent } from '../../components/match-veto/match-veto.component';
-import { IMatchDetail } from '../../models/match-detail.model';
+import { IAgentPick, IMatchDetail } from '../../models/match-detail.model';
+import { IMatchPlayer } from '../../models/match.model';
+
+/** `id` na agenda, `playerId` no detalhe: o mesmo valor com dois nomes. */
+function toLineup(roster: readonly IMatchPlayer[] | undefined): IAgentPick[] {
+  return (roster ?? []).map((player) => ({
+    playerId: player.id,
+    nickname: player.nickname,
+    agent: player.agent,
+    agentAvatar: player.agentAvatar,
+  }));
+}
 
 /**
  * Abas internas desta tela.
@@ -88,6 +99,17 @@ export class MatchCenterComponent {
   });
 
   public readonly spoilerFree = this._shell.spoilerFree;
+
+  /**
+   * O elenco da **série**, no formato que a tira de composição aceita.
+   *
+   * O `id` do jogador na agenda e o `playerId` do detalhe são o mesmo valor
+   * com nomes diferentes; converter aqui é o que permite a mesma tira servir
+   * ao elenco da série e à escalação de um mapa, sem dois componentes.
+   */
+  public readonly lineup1 = computed<IAgentPick[]>(() => toLineup(this.match()?.team1.roster));
+
+  public readonly lineup2 = computed<IAgentPick[]>(() => toLineup(this.match()?.team2.roster));
 
   public readonly isUpcoming = computed(() => this.match()?.status === 'upcoming');
 

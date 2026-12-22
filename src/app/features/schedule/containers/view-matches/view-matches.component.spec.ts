@@ -149,9 +149,11 @@ describe('ViewMatchesComponent', () => {
 
       const vencedores = el().querySelectorAll('.match__won');
 
-      // Duas partidas encerradas no fixture, um vencedor em cada.
+      // Duas partidas encerradas no fixture, um vencedor em cada — e dois
+      // números por partida. `.match__score` é a caixa, que existe sempre;
+      // quem some com Sem Spoilers são os números dentro dela.
       expect(vencedores.length).toBe(2);
-      expect(el().querySelectorAll('.match__score').length).toBe(2);
+      expect(el().querySelectorAll('.match__points').length).toBe(4);
     });
 
     it('não renderiza o placar — não apenas o esconde', async () => {
@@ -162,7 +164,7 @@ describe('ViewMatchesComponent', () => {
 
       // O ponto do modo: um `display: none` deixaria o número no DOM, ao
       // alcance do inspetor, do copiar-e-colar e do leitor de tela.
-      expect(el().querySelectorAll('.match__score').length).toBe(0);
+      expect(el().querySelectorAll('.match__points').length).toBe(0);
       expect(el().querySelectorAll('.match__hidden').length).toBe(2);
     });
 
@@ -195,7 +197,7 @@ describe('ViewMatchesComponent', () => {
       // Limpar filtros revelando placar seria o dano que o modo evita,
       // disparado por um botão que promete outra coisa.
       expect(shell.spoilerFree()).toBeTrue();
-      expect(el().querySelectorAll('.match__score').length).toBe(0);
+      expect(el().querySelectorAll('.match__points').length).toBe(0);
     });
   });
 
@@ -240,8 +242,34 @@ describe('ViewMatchesComponent', () => {
       expect(destaques[0].textContent).toContain('K/D');
       expect(destaques[0].textContent).toContain('ACS');
 
-      expect(card.querySelector('.match__cta')?.textContent)
+      // O CTA cheio é o do Match Center; o de contorno é o do torneio.
+      expect(card.querySelector('.match__cta:not(.match__cta--ghost)')?.textContent)
         .toContain('Abrir Match Center completo');
+    });
+
+    it('troca a composição ao trocar de mapa', async () => {
+      // Agente é escolha **por mapa**: a mesma pessoa joga de Jett num e de
+      // Raze no outro, e uma tira por série mostraria o agente errado em
+      // metade dos mapas.
+      await build('results');
+
+      el().querySelector<HTMLButtonElement>('.match__summary')!.click();
+      fixture.detectChanges();
+
+      const agents = () => Array.from(el().querySelectorAll('.roster__agent'))
+        .map((cell) => cell.textContent?.trim())
+        .join('|');
+
+      const maps = Array.from(el().querySelectorAll<HTMLButtonElement>('.match__map'));
+
+      expect(maps.length).toBeGreaterThan(1);
+
+      const noSegundoMapa = agents();
+
+      maps[0].click();
+      fixture.detectChanges();
+
+      expect(agents()).not.toBe(noSegundoMapa);
     });
 
     it('abre as duas composições no card clicado', async () => {

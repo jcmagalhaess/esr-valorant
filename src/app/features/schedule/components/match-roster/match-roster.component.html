@@ -5,14 +5,9 @@
     <span class="roster__team-label">Composição</span>
   </button>
 
-  @if (team().roster.length > 0) {
-    <!-- Retrato por agente, nome do agente embaixo e o nick embaixo dele: é a
-         leitura de uma composição, em que o agente importa tanto quanto quem
-         o joga. Os números do jogo saíram daqui para os Destaques, logo
-         abaixo — cinco linhas de K/D e ACS por time competiam com o próprio
-         placar da partida. -->
+  @if (players().length > 0) {
     <ul class="roster__list">
-      @for (player of team().roster; track player.id) {
+      @for (player of players(); track player.playerId) {
         <li>
           <button
             type="button"

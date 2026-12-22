@@ -1,4 +1,4 @@
-import { playedMaps } from '../../features/schedule/data/match-detail.fixture';
+import { playedMaps } from '../../features/schedule/data/maps.fixture';
 import { EVENTS, MATCHES } from '../../features/schedule/data/schedule.fixture';
 import { IMatch, ITeam } from '../../features/schedule/models/match.model';
 import {
@@ -395,4 +395,22 @@ const BY_ID = new Map<string, IEventDetail>(
 
 export function findEventDetail(id: string): IEventDetail | null {
   return BY_ID.get(id) ?? null;
+}
+
+/**
+ * A lista de torneios, na forma crua que um `GET /events` devolveria.
+ *
+ * Só o que uma lista mostra. Hoje sai do mesmo mapa do detalhe porque a origem
+ * é um fixture; quando a API existir, são dois endpoints, e é o adapter que
+ * continua igual dos dois lados.
+ */
+export function eventsPayload(): unknown {
+  return [...BY_ID.values()].map((event) => ({
+    id: event.id,
+    name: event.name,
+    logo: event.logo,
+    region: event.region,
+    startDate: event.startDate,
+    endDate: event.endDate,
+  }));
 }

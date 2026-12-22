@@ -88,10 +88,12 @@
           </section>
         </div>
 
-        <!-- Line-up não é spoiler: quem joga pode aparecer antes do resultado. -->
+        <!-- Line-up não é spoiler: quem joga pode aparecer antes do resultado.
+             Aqui a tira é a da **série** — o agente por mapa fica no card da
+             agenda, que tem o seletor de mapa ao lado. -->
         <div class="center__rosters">
-          <app-match-roster [team]="m.team1" />
-          <app-match-roster [team]="m.team2" />
+          <app-match-roster [team]="m.team1" [players]="lineup1()" />
+          <app-match-roster [team]="m.team2" [players]="lineup2()" />
         </div>
       </section>
     }

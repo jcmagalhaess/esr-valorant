@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { ValorantAssetsService } from '../data/valorant-assets.service';
 import { FilterBarComponent } from '../filter-bar/filter-bar.component';
 import { LeaguesComponent } from '../leagues/leagues.component';
 import { PlayNowComponent } from '../play-now/play-now.component';
@@ -42,6 +43,15 @@ import { WeeklyRankingComponent } from '../weekly-ranking/weekly-ranking.compone
 export class LayoutComponent {
   private readonly _shell = inject(ShellStateService);
 
+  /**
+   * Os assets oficiais começam a carregar aqui, na raiz do remote.
+   *
+   * Não num `APP_INITIALIZER`: federado ele não existe — o Host importa
+   * `app.routes.ts`, e `app.config.ts` nunca roda. Este componente é a rota
+   * `''` do remote nos dois modos, então é o primeiro ponto que existe sempre.
+   */
+  private readonly _assets = inject(ValorantAssetsService);
+
   /** O topo da pilha — só ele é renderizado. */
   public readonly openProfile = this._shell.openProfile;
   public readonly canGoBack = this._shell.canGoBack;
@@ -52,6 +62,8 @@ export class LayoutComponent {
   private _trigger: HTMLElement | null = null;
 
   constructor() {
+    void this._assets.ensureLoaded();
+
     effect(() => {
       if (this._anyOpen()) {
         // Só guarda o primeiro: Jogador → Time → Jogador troca o conteúdo da

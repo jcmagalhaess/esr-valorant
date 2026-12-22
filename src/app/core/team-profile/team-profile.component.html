@@ -59,7 +59,7 @@
                     class="team-profile__slot"
                     [attr.aria-label]="'Abrir perfil de ' + slot.nickname"
                     (click)="openPlayer(slot)">
-                    <val-avatar [src]="agentAvatar(slot)" [label]="slot.nickname" />
+                    <val-agent-avatar [name]="slot.agent" [label]="slot.nickname" />
 
                     <span class="team-profile__slot-name">{{ slot.nickname }}</span>
                     <span class="team-profile__slot-role">{{ slot.role }}</span>
@@ -99,7 +99,18 @@
             <ul class="team-profile__maps">
               @for (map of split.mapPool; track map.map) {
                 <li class="team-profile__map">
-                  <span class="team-profile__map-name">{{ map.map }}</span>
+                  <span class="team-profile__map-name">
+                    @if (mapIcon(map); as art) {
+                      <!-- `alt` vazio: o nome do mapa vem escrito ao lado. -->
+                      <img
+                        class="team-profile__map-art"
+                        [src]="art"
+                        alt=""
+                        loading="lazy"
+                        decoding="async" />
+                    }
+                    {{ map.map }}
+                  </span>
 
                   <!-- `role="meter"` porque a informação está na largura, que é
                        exatamente o que não chega por áudio. -->

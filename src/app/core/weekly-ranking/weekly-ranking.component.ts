@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { agentAvatar, teamLogo } from '../../shared/configs/assets.config';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { AgentAvatarComponent } from '../../shared/components/agent-avatar/agent-avatar.component';
+import { teamLogo } from '../../shared/configs/assets.config';
 import { IRankedPlayer } from '../../shared/models/player.model';
 import { CatalogService } from '../data/catalog.service';
 import { ShellStateService } from '../state/shell-state.service';
@@ -18,7 +19,7 @@ import { ShellStateService } from '../state/shell-state.service';
 @Component({
   selector: 'val-weekly-ranking',
   standalone: true,
-  imports: [],
+  imports: [AgentAvatarComponent],
   templateUrl: './weekly-ranking.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './weekly-ranking.component.scss',
@@ -26,14 +27,6 @@ import { ShellStateService } from '../state/shell-state.service';
 export class WeeklyRankingComponent {
   private readonly _shell = inject(ShellStateService);
   private readonly _catalog = inject(CatalogService);
-
-  /**
-   * Ids cujo retrato falhou. Trocar o `<img>` por iniciais é melhor que deixar
-   * o ícone de imagem quebrada: o slot mantém o mesmo tamanho e a lista não
-   * muda de altura. O retrato vem da CDN oficial, então falha por rede, por
-   * CSP do Host ou por agente fora da tabela de `agentAvatar()`.
-   */
-  private readonly _brokenAvatars = signal<ReadonlySet<string>>(new Set());
 
   private readonly _players: readonly IRankedPlayer[] = this._catalog.ranking();
 
@@ -45,19 +38,6 @@ export class WeeklyRankingComponent {
   public readonly size = computed(() => this._players.length);
 
   public readonly teamLogo = teamLogo;
-
-  public avatar(player: IRankedPlayer): string {
-    return this._brokenAvatars().has(player.id) ? '' : agentAvatar(player.agentAvatar);
-  }
-
-  /** Duas letras bastam para distinguir os cinco do ranking. */
-  public initials(player: IRankedPlayer): string {
-    return player.nickname.slice(0, 2).toUpperCase();
-  }
-
-  public onAvatarError(player: IRankedPlayer): void {
-    this._brokenAvatars.update((current) => new Set(current).add(player.id));
-  }
 
   public open(player: IRankedPlayer): void {
     this._shell.openPlayerProfile(player.id);

@@ -87,10 +87,11 @@ describe('WeeklyRankingComponent', () => {
     expect(shell.openProfile()?.id).toBe(ranking[3].id);
   });
 
-  it('cai nas iniciais quando o avatar do agente não carrega', () => {
+  it('cai nas iniciais quando o retrato do agente não carrega', () => {
     // O retrato vem da CDN oficial: CSP do Host, rede fora do ar ou agente
     // novo fora da tabela caem todos aqui — e o slot precisa manter o tamanho
-    // para a lista não saltar.
+    // para a lista não saltar. Quem desenha é o `val-avatar`, dentro do
+    // `val-agent-avatar`; o fallback é dele.
     const img = el.querySelector<HTMLImageElement>('.ranking__hero img');
 
     expect(img).toBeTruthy();
@@ -101,7 +102,7 @@ describe('WeeklyRankingComponent', () => {
     const initials = catalog.ranking()[0].nickname.slice(0, 2).toUpperCase();
 
     expect(el.querySelector('.ranking__hero img')).toBeNull();
-    expect(el.querySelector('.ranking__hero .ranking__initials')?.textContent?.trim())
+    expect(el.querySelector('.ranking__hero .avatar__initials')?.textContent?.trim())
       .toBe(initials);
   });
 });

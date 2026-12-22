@@ -25,6 +25,7 @@
     "es-module-shims": "^1.5.12",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
+    "zod": "4.6.7",
     "zone.js": "~0.15.0"
   },
   "devDependencies": {

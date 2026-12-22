@@ -10,8 +10,9 @@ import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { CatalogService } from '../../../../core/data/catalog.service';
 import { ALL_TEAM_DETAILS } from '../../../../core/data/teams.fixture';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
+import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar/agent-avatar.component';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
-import { agentAvatar, teamLogo } from '../../../../shared/configs/assets.config';
+import { teamLogo } from '../../../../shared/configs/assets.config';
 import {
   ILineAverages,
   IRosterSlot,
@@ -112,7 +113,7 @@ const DEFAULT_TEAM_ID = 'loud-gc';
 @Component({
   selector: 'app-compare',
   standalone: true,
-  imports: [AvatarComponent],
+  imports: [AvatarComponent, AgentAvatarComponent],
   templateUrl: './compare.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './compare.component.scss',
@@ -192,10 +193,6 @@ export class CompareComponent {
       };
     });
   });
-
-  public agentAvatar(slot: IRosterSlot): string {
-    return agentAvatar(slot.agentAvatar);
-  }
 
   public rating(slot: IRosterSlot): string {
     return slot.rating.toFixed(2);

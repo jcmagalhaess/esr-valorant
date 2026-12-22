@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ClockService } from '../../../../core/state/clock.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
-import { agentAvatar } from '../../../../shared/configs/assets.config';
-import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
+import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar/agent-avatar.component';
 import { roleForAgent } from '../../../../shared/models/player.model';
 import { teamShort } from '../../../../shared/models/team.model';
 import { formatDay } from '../../../../shared/utils/format-date';
@@ -22,7 +21,7 @@ import { ITransfer, ITransferTeam, TRANSFER_STATUS_LABELS } from '../../models/t
 @Component({
   selector: 'app-transfer-card',
   standalone: true,
-  imports: [AvatarComponent],
+  imports: [AgentAvatarComponent],
   templateUrl: './transfer-card.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './transfer-card.component.scss',
@@ -34,8 +33,6 @@ export class TransferCardComponent {
   public readonly transfer = input.required<ITransfer>();
 
   public readonly statusLabel = computed(() => TRANSFER_STATUS_LABELS[this.transfer().status]);
-
-  public readonly avatar = computed(() => agentAvatar(this.transfer().player.agentAvatar));
 
   /** Função deduzida do agente, como no resto do remote. */
   public readonly role = computed(() => roleForAgent(this.transfer().player.agent));

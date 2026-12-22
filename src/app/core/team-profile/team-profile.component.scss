@@ -244,7 +244,20 @@
     gap: 0.75rem;
   }
 
+  // Miniatura da arte oficial. Dimensão reservada: sem ela, a linha salta
+  // quando a imagem chega da CDN — e ela chega depois do primeiro quadro.
+  &__map-art {
+    width: 2.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    border-radius: var(--val-radius-sm);
+    object-fit: cover;
+  }
+
   &__map-name {
+    display: flex;
+    align-items: center;
+    gap: 0.4375rem;
     overflow: hidden;
     font-size: 0.8125rem;
     font-weight: 600;

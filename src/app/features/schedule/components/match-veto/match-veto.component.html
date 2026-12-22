@@ -5,7 +5,15 @@
         <span class="veto__order">{{ entry.order }}</span>
         <span class="veto__actor">{{ entry.actor }}</span>
         <span class="veto__action">{{ entry.action }}</span>
-        <span class="veto__map">{{ entry.map }}</span>
+
+        <span class="veto__map">
+          @if (entry.image) {
+            <!-- `alt` vazio porque o nome do mapa vem escrito ao lado: o
+                 leitor de tela anunciaria "Ascent, Ascent". -->
+            <img class="veto__map-art" [src]="entry.image" alt="" loading="lazy" decoding="async" />
+          }
+          {{ entry.map }}
+        </span>
       </li>
     }
   </ol>

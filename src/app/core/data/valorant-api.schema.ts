@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 
 /**
  * Schemas da `valorant-api.com`. **A fronteira entre a API pública e a tela.**
@@ -8,6 +8,13 @@ import { z } from 'zod';
  * edita, API de terceiro muda sem avisar e volta `null` onde ontem vinha URL.
  * O `CLAUDE.md` já previa reabrir a decisão quando a camada de API existisse —
  * é esta. Os adapters internos continuam à mão: eles validam dado nosso.
+ *
+ * **`zod/mini`, e não `zod`.** Mesma biblioteca e mesma semântica de parse; o
+ * que muda é a forma — função em vez de método encadeado (`z.nullable(x)` no
+ * lugar de `x.nullable()`), que é o que permite ao bundler descartar o que não
+ * se usa. O peso disso num remote federado é a razão: o `zod` completo entrava
+ * como módulo compartilhado de 459KB, mais que o dobro do bundle próprio deste
+ * remote, para validar três endpoints.
  *
  * Nenhum schema atravessa a fronteira da federação: eles vivem dentro deste
  * remote e validam resposta de rede. É por isso que `zod` pôde ficar fora do
@@ -34,14 +41,20 @@ export function isOfficialMedia(value: string): boolean {
   }
 }
 
-const mediaUrl = z.string().refine(isOfficialMedia, {
-  message: `imagem fora de ${ MEDIA_ORIGIN }`,
-});
+const text = z.string().check(z.minLength(1));
 
-/** Campo de imagem que a API às vezes manda nulo — agente sem retrato existe. */
-const optionalMediaUrl = mediaUrl.nullable().catch(null);
+const mediaUrl = z.string().check(
+  z.refine(isOfficialMedia, { message: `imagem fora de ${ MEDIA_ORIGIN }` })
+);
 
-const uuid = z.string().min(1);
+/**
+ * Campo de imagem que a API às vezes manda nulo — agente sem retrato existe.
+ *
+ * `z.catch` em vez de só `nullable`: URL fora da CDN vira `null` em vez de
+ * invalidar o item inteiro. Um retrato ausente é uma falha menor que um agente
+ * que some da composição.
+ */
+const optionalMediaUrl = z.catch(z.nullable(mediaUrl), null);
 
 /**
  * Envelope da API: `{ status, data }`.
@@ -56,19 +69,16 @@ export const EnvelopeSchema = z.object({
 });
 
 export const AgentSchema = z.object({
-  uuid,
-  displayName: z.string().min(1),
+  uuid: text,
+  displayName: text,
   displayIcon: mediaUrl,
   fullPortrait: optionalMediaUrl,
-  role: z
-    .object({ displayName: z.string().min(1) })
-    .nullable()
-    .catch(null),
+  role: z.catch(z.nullable(z.object({ displayName: text })), null),
 });
 
 export const MapSchema = z.object({
-  uuid,
-  displayName: z.string().min(1),
+  uuid: text,
+  displayName: text,
   splash: mediaUrl,
   listViewIcon: optionalMediaUrl,
   displayIcon: optionalMediaUrl,
@@ -79,17 +89,16 @@ export const MapSchema = z.object({
  * CSS acontece no serviço, não aqui: schema valida forma, não formata.
  */
 export const TierSchema = z.object({
-  tier: z.number().int(),
-  tierName: z.string().min(1),
-  divisionName: z.string().min(1),
-  color: z.string().regex(/^[0-9a-fA-F]{6,8}$/),
+  tier: z.int(),
+  tierName: text,
+  divisionName: text,
+  color: z.string().check(z.regex(/^[0-9a-fA-F]{6,8}$/)),
   smallIcon: optionalMediaUrl,
   largeIcon: optionalMediaUrl,
 });
 
 export const TierEpisodeSchema = z.object({
-  uuid,
-  assetObjectName: z.string().optional(),
+  uuid: text,
   tiers: z.array(z.unknown()),
 });
 
@@ -127,31 +136,31 @@ export interface ITierAsset {
  * `isOfficialMedia` existe para impedir.
  */
 export const CacheSchema = z.object({
-  savedAt: z.number().int().nonnegative(),
+  savedAt: z.int().check(z.nonnegative()),
   agents: z.array(
     z.object({
-      uuid,
-      name: z.string().min(1),
+      uuid: text,
+      name: text,
       icon: mediaUrl,
-      portrait: mediaUrl.nullable(),
+      portrait: z.nullable(mediaUrl),
       role: z.string(),
     })
   ),
   maps: z.array(
     z.object({
-      uuid,
-      name: z.string().min(1),
+      uuid: text,
+      name: text,
       splash: mediaUrl,
-      icon: mediaUrl.nullable(),
+      icon: z.nullable(mediaUrl),
     })
   ),
   tiers: z.array(
     z.object({
-      tier: z.number().int(),
-      name: z.string().min(1),
+      tier: z.int(),
+      name: text,
       division: z.string(),
       color: z.string(),
-      icon: mediaUrl.nullable(),
+      icon: z.nullable(mediaUrl),
     })
   ),
 });

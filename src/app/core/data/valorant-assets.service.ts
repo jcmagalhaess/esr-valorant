@@ -1,5 +1,7 @@
-import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { agentAvatar } from '../../shared/configs/assets.config';
+import { I18nService } from '../i18n/i18n.service';
+import { API_LANGUAGES, Locale } from '../i18n/locale';
 import {
   AgentSchema,
   CacheSchema,
@@ -38,16 +40,28 @@ import {
 
 const BASE = 'https://valorant-api.com/v1';
 
-/** Português do Brasil: nome de agente e de mapa aparecem traduzidos na tela. */
-const LANGUAGE = 'pt-BR';
-
 /** 24h. Metadado de jogo muda a cada ato, não a cada reload. */
 const TTL = 24 * 60 * 60 * 1000;
 
 /** Acima disto a resposta não chega a tempo de servir ao primeiro quadro. */
 const TIMEOUT = 5_000;
 
-const CACHE_KEY = 'esr-valorant:assets:v1';
+/**
+ * A chave de cache inclui o **idioma**, e isso é o que fecha um bug de um dia
+ * inteiro.
+ *
+ * Nome de agente e de mapa chegam já traduzidos da API, pelo `language=`. Com
+ * uma chave única, trocar para espanhol encontrava o cache de português ainda
+ * fresco e servia `Ponta de Lança` por até 24h — sem erro nenhum, e sem
+ * ninguém conseguir forçar a atualização a não ser limpando o storage.
+ *
+ * O `v1` continua sendo a versão do **formato**: mudar a forma do objeto
+ * guardado exige subi-lo, senão o `CacheSchema` recusa o que está lá e a
+ * primeira visita de todo mundo vai à rede.
+ */
+function cacheKey(locale: Locale): string {
+  return `esr-valorant:assets:v1:${ locale }`;
+}
 
 /**
  * O `fetch` entra por DI.
@@ -69,6 +83,7 @@ function key(name: string): string {
 @Injectable({ providedIn: 'root' })
 export class ValorantAssetsService {
   private readonly _fetch = inject(VALORANT_FETCH);
+  private readonly _i18n = inject(I18nService);
 
   private readonly _agents = signal<readonly IAgentAsset[]>([]);
   private readonly _maps = signal<readonly IMapAsset[]>([]);
@@ -93,12 +108,37 @@ export class ValorantAssetsService {
     () => new Map(this._maps().map((map) => [key(map.name), map]))
   );
 
+  /** O idioma do conteúdo que está em memória. É ele que o `effect` compara. */
+  private _loadedLocale: Locale;
+
   constructor() {
+    this._loadedLocale = this._i18n.locale();
+
     // O cache entra **síncrono**, no construtor: a tela desenha o retrato certo
     // no primeiro quadro em vez de piscar iniciais até a rede responder.
     const cached = this._readCache();
 
     if (cached !== null) this._apply(cached);
+
+    // **Trocar de idioma invalida o que veio traduzido da API** (regra 7).
+    // O que está em memória é `Ponta de Lança`; em espanhol o mesmo agente é
+    // `Punta de Lanza`. Sem este efeito, a troca de idioma acertava toda a UI e
+    // deixava nome de agente e de mapa no idioma anterior — e, pior, por 24h,
+    // porque o cache ainda estava fresco.
+    effect(() => {
+      const locale = this._i18n.locale();
+
+      if (locale === this._loadedLocale) return;
+
+      this._loadedLocale = locale;
+      this._fresh.set(false);
+
+      const stored = this._readCache();
+
+      if (stored !== null) this._apply(stored);
+
+      void this.ensureLoaded();
+    });
   }
 
   /**
@@ -292,8 +332,12 @@ export class ValorantAssetsService {
 
     try {
       const separator = path.includes('?') ? '&' : '?';
+      // O `language=` sai da tabela fechada `API_LANGUAGES`, indexada pelo
+      // idioma — que já passou por `isLocale`. Interpolar o valor cru aqui
+      // deixaria a query string aberta a um `locale` forjado no `localStorage`.
+      const language = API_LANGUAGES[this._i18n.locale()];
       const response = await this._fetch(
-        `${ BASE }${ path }${ separator }language=${ LANGUAGE }`,
+        `${ BASE }${ path }${ separator }language=${ language }`,
         { signal: controller.signal, headers: { accept: 'application/json' } }
       );
 
@@ -320,7 +364,7 @@ export class ValorantAssetsService {
    */
   private _readCache(): ValorantAssetsCache | null {
     try {
-      const raw = globalThis.localStorage?.getItem(CACHE_KEY);
+      const raw = globalThis.localStorage?.getItem(cacheKey(this._i18n.locale()));
 
       if (!raw) return null;
 
@@ -335,7 +379,10 @@ export class ValorantAssetsService {
 
   private _writeCache(data: ValorantAssetsCache): void {
     try {
-      globalThis.localStorage?.setItem(CACHE_KEY, JSON.stringify(data));
+      globalThis.localStorage?.setItem(
+        cacheKey(this._i18n.locale()),
+        JSON.stringify(data)
+      );
     } catch {
       // Cota estourada ou armazenamento negado. A sessão continua com os
       // dados em memória; só a próxima visita volta a buscar na rede.

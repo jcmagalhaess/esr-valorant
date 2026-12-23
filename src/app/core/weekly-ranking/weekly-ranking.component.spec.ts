@@ -64,6 +64,10 @@ describe('WeeklyRankingComponent', () => {
     // fixas, os cinco ratings ficam alinhados.
     const ratings = Array.from(el.querySelectorAll('.ranking__row-rating'));
 
+    // Sem esta linha o laço abaixo passa com zero elementos — e um seletor
+    // renomeado deixaria o teste verde justamente quando ele deveria acusar.
+    expect(ratings.length).toBe(4);
+
     for (const rating of ratings) {
       expect(rating.textContent?.trim()).toMatch(/^\d\.\d{2}$/);
     }
@@ -92,7 +96,11 @@ describe('WeeklyRankingComponent', () => {
     // novo fora da tabela caem todos aqui — e o slot precisa manter o tamanho
     // para a lista não saltar. Quem desenha é o `val-avatar`, dentro do
     // `val-agent-avatar`; o fallback é dele.
-    const img = el.querySelector<HTMLImageElement>('.ranking__hero img');
+    const slot = el.querySelector<HTMLElement>('.ranking__hero val-avatar')!;
+    const img = slot.querySelector('img');
+    // O comentário acima prometia "manter o tamanho" e o teste não media nada:
+    // a caixa entra na asserção para a promessa valer.
+    const antes = slot.getBoundingClientRect();
 
     expect(img).toBeTruthy();
 
@@ -100,9 +108,12 @@ describe('WeeklyRankingComponent', () => {
     fixture.detectChanges();
 
     const initials = catalog.ranking()[0].nickname.slice(0, 2).toUpperCase();
+    const depois = slot.getBoundingClientRect();
 
     expect(el.querySelector('.ranking__hero img')).toBeNull();
     expect(el.querySelector('.ranking__hero .avatar__initials')?.textContent?.trim())
       .toBe(initials);
+    expect(depois.width).toBe(antes.width);
+    expect(depois.height).toBe(antes.height);
   });
 });

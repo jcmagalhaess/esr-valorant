@@ -150,8 +150,17 @@ describe('responsividade — sem transbordo horizontal', () => {
  */
 describe('responsividade — área de toque', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    TestBed.inject(ShellStateService).clearFilters();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: VALORANT_FETCH, useValue: () => Promise.reject(new Error('offline')) },
+      ],
+    });
+
+    const shell = TestBed.inject(ShellStateService);
+
+    shell.clearFilters();
+    shell.closeProfiles();
   });
 
   @Component({
@@ -182,5 +191,104 @@ describe('responsividade — área de toque', () => {
         .withContext(`chip "${ chip.textContent?.trim() }" estreito demais`)
         .toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
     }
+  });
+
+  /** Mede uma fileira inteira de controles de uma vez. */
+  function medirTodos(raiz: HTMLElement, selector: string, minimo: number): void {
+    const controles = Array.from(raiz.querySelectorAll(selector));
+
+    expect(controles.length).withContext(`nada casou com ${ selector }`).toBeGreaterThan(0);
+
+    for (const controle of controles) {
+      const { width, height } = touchSize(controle);
+      const nome = `${ selector } "${ controle.textContent?.trim() || controle.getAttribute('aria-label') }"`;
+
+      expect(height).withContext(`${ nome } baixo demais`).toBeGreaterThanOrEqual(minimo);
+      expect(width).withContext(`${ nome } estreito demais`).toBeGreaterThanOrEqual(minimo);
+    }
+  }
+
+  it('os chips de região têm alvo confortável — as quatro telas usam esta fileira', () => {
+    // O `::after` do mixin é o que estende o alvo sem engordar a pílula de
+    // 26px. A medida precisa do pseudo-elemento: `getBoundingClientRect`
+    // sozinho reprovaria todos eles sem que haja problema de toque.
+    const fixture = TestBed.createComponent(StatisticsComponent);
+
+    fixture.detectChanges();
+
+    medirTodos(fixture.nativeElement as HTMLElement, '.regions__chip', MIN_TOUCH_TARGET);
+  });
+
+  it('os chips de elenco do Ranking têm alvo confortável', () => {
+    const fixture = TestBed.createComponent(RankingComponent);
+
+    fixture.detectChanges();
+
+    medirTodos(fixture.nativeElement as HTMLElement, '.ranking__chip', MIN_TOUCH_TARGET);
+  });
+
+  it('fechar e voltar do modal são os controles mais caros de errar', () => {
+    // Errar o "fechar" num celular deixa a pessoa presa na camada: é o único
+    // controle cuja falha não tem segunda tentativa óbvia.
+    const shell = TestBed.inject(ShellStateService);
+
+    shell.openPlayerProfile('aspas');
+    shell.openTeamProfile('leviatan');
+
+    const fixture = TestBed.createComponent(LayoutComponent);
+
+    fixture.detectChanges();
+
+    const raiz = fixture.nativeElement as HTMLElement;
+
+    // Os dois: com a pilha em dois perfis, o de voltar também está na tela.
+    expect(raiz.querySelectorAll('.modal__btn').length).toBe(2);
+    medirTodos(raiz, '.modal__btn', MIN_TOUCH_TARGET);
+
+    shell.closeProfiles();
+  });
+
+  it('DÍVIDA: a aba do modal mede 43px, e não os 44 que o comentário promete', () => {
+    // Achado desta rodada, **não corrigido aqui**.
+    //
+    // `tab-nav.component.scss` diz, em comentário: "A aba já tem 44px de
+    // altura pelo `padding`". Ela não tem. `0.75rem` de padding em cima e
+    // embaixo (24px) mais a borda de 2px mais a linha de 13px dão **43px** —
+    // um pixel abaixo do mínimo do WCAG 2.5.5, e do único controle do remote
+    // que depende do próprio padding em vez do mixin `touch-target`.
+    //
+    // Um pixel não quebra ninguém; o que incomoda é o comentário afirmar o
+    // contrário do que o navegador mede, porque é com ele que a próxima pessoa
+    // vai decidir não mexer. A correção é `min-height: 2.75rem` no
+    // `&__tab`, e é do dono da camada.
+    //
+    // **Escrito para quebrar quando a correção entrar.**
+    TestBed.inject(ShellStateService).openPlayerProfile('aspas');
+
+    const fixture = TestBed.createComponent(LayoutComponent);
+
+    fixture.detectChanges();
+
+    const abas = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('[role="tab"]')
+    );
+
+    expect(abas.length).toBeGreaterThan(1);
+
+    for (const aba of abas) {
+      const altura = aba.getBoundingClientRect().height;
+
+      // O piso: não pode piorar. Uma "compactação" do padding cairia aqui.
+      expect(altura)
+        .withContext(`aba "${ aba.textContent?.trim() }" encolheu além dos 43px conhecidos`)
+        .toBeGreaterThanOrEqual(MIN_TOUCH_TARGET - 1);
+      // E o teto: quando a aba alcançar 44, este teste cai e deve ser trocado
+      // pela asserção de verdade (`>= MIN_TOUCH_TARGET`).
+      expect(altura)
+        .withContext('a aba chegou aos 44px: troque este teste pela asserção direta')
+        .toBeLessThan(MIN_TOUCH_TARGET);
+    }
+
+    TestBed.inject(ShellStateService).closeProfiles();
   });
 });

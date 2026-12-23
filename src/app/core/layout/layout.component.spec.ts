@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { CatalogService } from '../data/catalog.service';
 import { VALORANT_FETCH } from '../data/valorant-assets.service';
 import { ShellStateService } from '../state/shell-state.service';
 import { LayoutComponent } from './layout.component';
@@ -40,18 +41,23 @@ describe('LayoutComponent', () => {
     expect(sidebar?.querySelector('val-leagues')).toBeTruthy();
   });
 
-  it('lista os torneios com link relativo ao mount point', () => {
-    // Absoluto funcionaria rodando sozinho e, dentro do Host, navegaria para
-    // fora do Valorant.
-    const links = Array.from(
-      el.querySelectorAll<HTMLAnchorElement>('.tournaments__item')
-    );
+  it('lista um torneio por link, com destino escrito no `href`', () => {
+    // O **destino** não dá para provar aqui: com o remote na raiz,
+    // `routerLink="/event/x"` e o relativo produzem o mesmo `/event/x`, e o
+    // `toContain('/event/')` que estava aqui casava com os dois — passaria
+    // com o link que, federado, navega para fora do jogo. Quem guarda isso é
+    // `federated-mount.spec.ts`, que monta o remote sob um segmento.
+    //
+    // O que este teste ainda prova, e que o outro não vê, é que a sidebar
+    // desenha um link por torneio do catálogo.
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('.tournaments__item'));
 
-    expect(links.length).toBeGreaterThan(0);
+    expect(links.length).toBe(TestBed.inject(CatalogService).events().length);
 
     for (const link of links) {
-      expect(link.getAttribute('href')?.startsWith('//')).toBeFalse();
-      expect(link.getAttribute('href')).toContain('/event/');
+      // `//outro-dominio` é a forma de escapar da origem que não começa com
+      // `http`, e por isso passa despercebida.
+      expect(link.getAttribute('href')?.startsWith('//')).withContext(link.outerHTML).toBeFalse();
     }
   });
 
@@ -117,14 +123,22 @@ describe('LayoutComponent', () => {
 
     it('Esc fecha a camada inteira, e não um passo', () => {
       // Quem aperta `Esc` quer sair do modal, não navegar dentro dele.
+      //
+      // A versão anterior deste teste chamava `shell.closeProfiles()` e
+      // afirmava que a camada tinha sumido — isto é, testava o serviço, não a
+      // tecla. Ela passava com o `(document:keydown.escape)` apagado do
+      // `ModalShellComponent`, que é exatamente a regressão que ela promete
+      // guardar. Aqui o evento é disparado de verdade.
       shell.openPlayerProfile('aspas');
       shell.openTeamProfile('leviatan');
+      fixture.detectChanges();
 
-      shell.closeProfiles();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       fixture.detectChanges();
 
       expect(el.querySelector('val-player-profile')).toBeNull();
       expect(el.querySelector('val-team-profile')).toBeNull();
+      expect(shell.openProfile()).toBeNull();
     });
   });
 });

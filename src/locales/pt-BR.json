@@ -1,0 +1,474 @@
+{
+  "glossary": {
+    "acs": "ACS",
+    "adr": "ADR",
+    "ban": "BAN",
+    "bestOfLong": "Melhor de {count}",
+    "bestOfShort": "MD{count}",
+    "decider": "DECIDER",
+    "dpr": "DPR",
+    "freeAgent": "Agente livre",
+    "grandFinal": "Grand Final",
+    "headToHead": "Head-to-Head",
+    "impact": "Impact",
+    "kast": "KAST",
+    "kd": "K/D",
+    "kdShort": "K-D",
+    "kpr": "KPR",
+    "lineA": "Line A",
+    "lineB": "Line B",
+    "lowerBracket": "Lower Bracket",
+    "matchCenter": "Match Center",
+    "mvp": "MVP",
+    "peakRank": "Pico no ranking",
+    "pick": "PICK",
+    "pickem": "Pick'em",
+    "rating": "Rating 2.1",
+    "ratingShort": "Rating",
+    "scoreboard": "Scoreboard",
+    "seed": "Seed {number}",
+    "upperBracket": "Upper Bracket",
+    "valorant": "Valorant",
+    "veto": "Veto",
+    "winRate": "Win Rate",
+    "worldRank": "Ranking mundial"
+  },
+  "common": {
+    "all": "Todos",
+    "averageAge": "Idade média",
+    "back": "Voltar",
+    "backToSchedule": "Voltar para a agenda",
+    "close": "Fechar",
+    "emptyLineup": "Elenco indisponível neste recorte.",
+    "hidden": "Oculto",
+    "lineup": "Elenco",
+    "next": "Próximo",
+    "openProfile": "Abrir perfil de {name}",
+    "previous": "Anterior",
+    "profileTitle": "Perfil de {name}",
+    "regionsAria": "Filtrar por região",
+    "tabs": "Abas",
+    "tbd": "A definir",
+    "regions": {
+      "all": "Todos",
+      "americas": "Americas",
+      "cn": "CN",
+      "emea": "EMEA",
+      "pacific": "Pacific"
+    },
+    "result": {
+      "loss": "D",
+      "win": "V"
+    },
+    "status": {
+      "finished": "FINAL",
+      "live": "AO VIVO",
+      "upcoming": "EM BREVE"
+    }
+  },
+  "nav": {
+    "events": "Eventos",
+    "live": "Ao Vivo",
+    "ranking": "Ranking",
+    "schedule": "Agenda",
+    "statistics": "Estatísticas"
+  },
+  "dev": {
+    "theme": {
+      "dark": "Modo escuro",
+      "light": "Modo claro"
+    }
+  },
+  "filterBar": {
+    "badge": "Valorant",
+    "clear": "Limpar filtros",
+    "label": "Buscar jogador ou time",
+    "placeholder": "Buscar jogador ou time — aspas, LOUD, FNC"
+  },
+  "sidebar": {
+    "leagues": {
+      "title": "Ligas"
+    },
+    "playNow": {
+      "cta": "Abrir Match Center",
+      "liveNow": "AO VIVO",
+      "meta": "{league} • Mapa {number} ({map} {score1}–{score2})"
+    },
+    "tournaments": {
+      "empty": "Nenhum torneio no calendário.",
+      "title": "Torneios"
+    },
+    "weeklyRanking": {
+      "title": "Ranking da semana",
+      "top": "TOP {count}"
+    }
+  },
+  "schedule": {
+    "matches": {
+      "countAria": {
+        "one": "{count} partida nesta aba",
+        "other": "{count} partidas nesta aba"
+      },
+      "emptyFiltered": "Nenhuma partida com os filtros atuais.",
+      "emptyTab": "Nenhuma partida nesta aba.",
+      "title": "Partidas"
+    },
+    "tabs": {
+      "all": "Todas",
+      "liveNow": "Ao vivo",
+      "results": "Resultados",
+      "upcoming": "Em breve"
+    },
+    "card": {
+      "collapse": "Recolher",
+      "compositionAria": "Mapa da composição",
+      "format": "{event} • {bestOf}",
+      "highlights": "Destaques (K/D & ACS)",
+      "highlightsAria": "Destaques do mapa",
+      "highlightStats": "K/D {kills}-{deaths} • ACS {acs}",
+      "mapLabel": "Mapa {number}",
+      "openMatchCenter": "Abrir Match Center completo (Head-to-Head & Veto)",
+      "pending": "Composição sai quando a partida começar.",
+      "startsIn": "Começa em",
+      "versus": "VS"
+    },
+    "transfers": {
+      "empty": "Nenhuma movimentação neste filtro.",
+      "filtersAria": "Filtrar transferências",
+      "lead": "Movimentações de elenco em tempo real",
+      "pageAria": "Página {number}",
+      "pagesAria": "Páginas",
+      "title": "Mercado & Transferências",
+      "filters": {
+        "all": "Todos",
+        "freeAgent": "FREE AGENT",
+        "official": "OFICIAL",
+        "rumor": "RUMOR"
+      }
+    }
+  },
+  "live": {
+    "countAria": {
+      "one": "{count} série ao vivo",
+      "other": "{count} séries ao vivo"
+    },
+    "emptyCta": "Ver a agenda",
+    "emptyFiltered": "Nenhuma série ao vivo com os filtros atuais.",
+    "emptyFilteredHint": "Há partidas acontecendo agora em outra região ou fora da sua busca.",
+    "emptyNone": "Nenhuma série ao vivo agora.",
+    "emptyNoneHint": "As próximas partidas, com contagem regressiva, estão na agenda.",
+    "regionAria": "Filtrar séries ao vivo por região",
+    "title": "Ao Vivo"
+  },
+  "events": {
+    "countAria": {
+      "one": "{count} torneio nesta lista",
+      "other": "{count} torneios nesta lista"
+    },
+    "emptyFiltered": "Nenhum torneio para esta busca.",
+    "emptyState": "Nenhum torneio neste estado.",
+    "filtersAria": "Filtrar por estado do torneio",
+    "prize": "Premiação",
+    "title": "Eventos",
+    "unscheduled": "Data a confirmar",
+    "teams": {
+      "one": "{count} equipe",
+      "other": "{count} equipes"
+    },
+    "status": {
+      "all": "Todos",
+      "finished": "Finalizado",
+      "live": "Em andamento",
+      "upcoming": "Em breve"
+    }
+  },
+  "event": {
+    "missing": "Torneio não encontrado.",
+    "tabsAria": "Abas do torneio",
+    "bar": {
+      "dates": "Datas",
+      "format": "Formato",
+      "location": "Local",
+      "prize": "Premiação",
+      "teams": "Times"
+    },
+    "tabs": {
+      "bracket": "Chaveamento",
+      "matches": "Partidas",
+      "overview": "Visão Geral",
+      "standings": "Classificação",
+      "stats": "Estatísticas"
+    },
+    "overview": {
+      "alive": "Na disputa",
+      "empty": "Participantes ainda não anunciados.",
+      "title": "Times participantes",
+      "placement": {
+        "few": "{count}º",
+        "one": "{count}º",
+        "other": "{count}º",
+        "two": "{count}º"
+      }
+    },
+    "veil": {
+      "bracket": "O chaveamento mostra quem avançou de cada rodada. Com o modo Sem Spoilers ligado, ele fica oculto.",
+      "reveal": "Mostrar mesmo assim",
+      "standings": "O quadro de posições mostra vitórias, saldo e forma recente. Com o modo Sem Spoilers ligado, ele fica oculto."
+    },
+    "bracket": {
+      "empty": "Chaveamento ainda não publicado.",
+      "emptyHint": "Torneio em fase de grupos mostra a chave só quando os classificados saem.",
+      "openMatchCenter": "Abrir Match Center: {teams}"
+    },
+    "matches": {
+      "empty": "Nenhuma série publicada para este torneio."
+    },
+    "standings": {
+      "caption": "Quadro de posições. A faixa azul marca a zona de classificação.",
+      "empty": "Nenhuma tabela publicada para este torneio.",
+      "emptyHint": "Torneio de chave direta não tem fase de grupos para classificar.",
+      "scrollAria": "Quadro de posições",
+      "columns": {
+        "diff": "Saldo",
+        "form": "Forma",
+        "maps": "Mapas",
+        "position": "#",
+        "record": "V–D",
+        "team": "Time",
+        "variation": "Var."
+      },
+      "move": {
+        "new": "sem rodada anterior",
+        "same": "manteve a posição",
+        "down": {
+          "one": "caiu {count} posição",
+          "other": "caiu {count} posições"
+        },
+        "up": {
+          "one": "subiu {count} posição",
+          "other": "subiu {count} posições"
+        }
+      }
+    },
+    "stats": {
+      "caption": "Líderes do torneio. Clique no título de uma coluna para ordenar por ela.",
+      "empty": "Nenhuma série deste torneio foi disputada ainda.",
+      "emptyHint": "As médias aparecem quando a primeira partida terminar.",
+      "note": "Médias das séries deste torneio, não da temporada do jogador.",
+      "scrollAria": "Líderes do torneio",
+      "title": "Líderes do torneio",
+      "columns": {
+        "player": "Jogador",
+        "series": "Séries",
+        "team": "Time"
+      }
+    },
+    "pickem": {
+      "champion": "Seu campeão",
+      "championHint": "Escolha o vencedor da decisão para fechar o palpite.",
+      "decided": "{correct} de {decided} decididos",
+      "empty": "Sem chaveamento publicado, não há no que palpitar ainda.",
+      "failed": "Não foi possível salvar — o navegador bloqueou o armazenamento local.",
+      "rowAria": "{round}: {teams} — {note}",
+      "save": "Salvar palpite",
+      "saved": "Palpite salvo neste navegador.",
+      "openMatches": {
+        "one": "{count} confronto ainda aberto",
+        "other": "{count} confrontos ainda abertos"
+      },
+      "picksMade": {
+        "one": "{count} palpite feito",
+        "other": "{count} palpites feitos"
+      },
+      "mark": {
+        "correct": "Acertou",
+        "picked": "Seu palpite",
+        "wrong": "Errou"
+      },
+      "note": {
+        "closed": "Encerrado",
+        "live": "Em andamento",
+        "open": "Aberto para palpite",
+        "waiting": "Aguardando classificados"
+      }
+    }
+  },
+  "ranking": {
+    "countAria": {
+      "one": "{count} time neste ranking",
+      "other": "{count} times neste ranking"
+    },
+    "emptyFiltered": "Nenhum time com os filtros atuais.",
+    "emptyNone": "Nenhum time ranqueado ainda.",
+    "ratingAverage": "Rating médio",
+    "regionAria": "Filtrar o ranking por região",
+    "rosterAria": "Elenco atual de {name}",
+    "rosterChipAria": "Abrir perfil de {name}, {role}",
+    "title": "Global Ranking",
+    "move": {
+      "new": "sem recorte anterior",
+      "same": "manteve a posição",
+      "down": {
+        "one": "caiu {count} posição",
+        "other": "caiu {count} posições"
+      },
+      "up": {
+        "one": "subiu {count} posição",
+        "other": "subiu {count} posições"
+      }
+    }
+  },
+  "statistics": {
+    "caption": "Estatísticas individuais. Clique no título de uma coluna para ordenar por ela.",
+    "emptyFiltered": "Nenhum jogador com os filtros atuais.",
+    "emptyFilteredHint": "A busca procura por nick e por time; os chips acima recortam por região.",
+    "emptyNone": "Nenhuma estatística publicada ainda.",
+    "emptyNoneHint": "Os números aparecem quando a primeira partida terminar.",
+    "regionAria": "Filtrar estatísticas por região",
+    "scrollAria": "Estatísticas por jogador",
+    "title": "Estatísticas",
+    "countAria": {
+      "one": "{count} jogador nesta tabela",
+      "other": "{count} jogadores nesta tabela"
+    },
+    "columns": {
+      "country": "País",
+      "player": "Jogador",
+      "team": "Time"
+    }
+  },
+  "match": {
+    "center": {
+      "mapsBlock": "Mapas",
+      "missing": "Partida não encontrada.",
+      "resultsHidden": "Resultados ocultos pelo modo Sem Spoilers.",
+      "scoreHidden": "Placar oculto",
+      "scoreboardHidden": "Scoreboard oculto pelo modo Sem Spoilers.",
+      "tabsAria": "Abas da partida",
+      "versus": "vs",
+      "vetoBlock": "Veto de mapas",
+      "tabs": {
+        "h2h": "Head-to-Head",
+        "overview": "Visão Geral",
+        "scoreboard": "Scoreboard"
+      },
+      "status": {
+        "finished": "Encerrada",
+        "live": "Ao vivo",
+        "upcoming": "Agendada"
+      }
+    },
+    "veto": {
+      "empty": "Veto ainda não realizado.",
+      "leftover": "Sobrou"
+    },
+    "maps": {
+      "empty": "Nenhum mapa jogado ainda.",
+      "index": "Mapa {number}",
+      "roundsAria": "{team}: {count} rounds"
+    },
+    "roster": {
+      "empty": "Line-up ainda não anunciado.",
+      "label": "Composição"
+    },
+    "scoreboard": {
+      "empty": "Sem estatísticas para {team}: a partida ainda não começou.",
+      "scrollAria": "Scoreboard de {team}",
+      "columns": {
+        "player": "Jogador"
+      }
+    },
+    "h2h": {
+      "empty": "Primeiro encontro entre os dois.",
+      "recordHidden": "Retrospecto oculto",
+      "scoreHidden": "Placar oculto",
+      "draws": {
+        "one": "{count} empate",
+        "other": "{count} empates"
+      }
+    }
+  },
+  "profile": {
+    "player": {
+      "emptyCareer": "Sem histórico de carreira para este jogador.",
+      "emptyRecent": "Nenhuma partida recente registrada.",
+      "matchAria": "Abrir o Match Center contra {name}",
+      "missing": "Jogador não encontrado",
+      "missingBody": "Jogador não encontrado.",
+      "present": "atual",
+      "tabsAria": "Abas do perfil",
+      "facts": {
+        "agent": "Agente",
+        "age": "Idade",
+        "country": "País",
+        "ageValue": {
+          "one": "{count} ano",
+          "other": "{count} anos"
+        }
+      },
+      "tabs": {
+        "career": "Carreira & Troféus",
+        "overview": "Visão Geral & Stats",
+        "recent": "Partidas Recentes"
+      }
+    },
+    "team": {
+      "compare": "Comparar lines",
+      "emptyMaps": "Sem mapas jogados neste recorte.",
+      "emptyRecent": "Nenhuma partida disputada neste recorte.",
+      "emptySplits": "Este time ainda não tem recortes de elenco.",
+      "mapAria": "{map}: {rate} de vitórias em {played}",
+      "mapPool": "Pool de mapas",
+      "missing": "Time não encontrado",
+      "missingBody": "Time não encontrado.",
+      "recent": "Últimas partidas",
+      "splitLabel": "Ano / Split",
+      "played": {
+        "one": "{count} jogo",
+        "other": "{count} jogos"
+      }
+    }
+  },
+  "compare": {
+    "empty": "Nenhum time disponível para comparar agora.",
+    "emptyColumn": "Escolha um time para esta coluna.",
+    "lead": "Dois recortes de elenco lado a lado. Troque o time ou o Ano / Split em qualquer uma das colunas.",
+    "mapAria": "{map}: {rate} de vitórias",
+    "maps": "Mapas",
+    "metricAria": "{line}, {label}: {value}",
+    "peak": "Pico",
+    "splitAria": "{line}: ano e split",
+    "splitLabel": "Ano / Split",
+    "teamAria": "{line}: time",
+    "teamLabel": "Time",
+    "title": "Comparar lines",
+    "versus": "Comparativo",
+    "columns": {
+      "player": "Jogador",
+      "rating": "RAT"
+    },
+    "metrics": {
+      "acs": "ACS médio",
+      "kd": "K/D médio"
+    }
+  },
+  "trophy": {
+    "describe": "{kind} — {event} {year}",
+    "kinds": {
+      "champion": "Campeão",
+      "mvp": "MVP",
+      "runnerUp": "Vice"
+    },
+    "shelfAria": {
+      "one": "Troféus: {count} conquista",
+      "other": "Troféus: {count} conquistas"
+    }
+  },
+  "stats": {
+    "barAria": "{label}: {value}",
+    "barAriaInverted": "{label}: {value} — quanto menor, melhor"
+  },
+  "spoilers": {
+    "toggle": "Sem Spoilers"
+  }
+}

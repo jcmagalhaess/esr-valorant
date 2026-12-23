@@ -56,7 +56,7 @@ describe('LivePlayComponent', () => {
 
     expect(painel).toBeTruthy();
     expect(painel!.querySelectorAll('app-match-roster').length).toBe(2);
-    expect(painel!.textContent).toContain('Destaques');
+    expect(painel!.textContent).toContain('Highlights');
   });
 
   it('o cabeçalho respeita o Sem Spoilers — o placar sai do DOM, não fica escondido', () => {
@@ -70,7 +70,7 @@ describe('LivePlayComponent', () => {
     expect(el.querySelector('.match__points')).toBeNull();
     expect(el.querySelector('.match__hidden')).toBeTruthy();
     // O rótulo de estado não é spoiler; o placar é.
-    expect(el.textContent).toContain('AO VIVO');
+    expect(el.textContent).toContain('LIVE');
   });
 
   it('clicar no cabeçalho recolhe o painel que nasceu aberto', () => {
@@ -115,7 +115,7 @@ describe('LivePlayComponent', () => {
     fixture.detectChanges();
 
     expect(cards().length).toBe(0);
-    expect(el.querySelector('.live__empty')?.textContent).toContain('filtros atuais');
+    expect(el.querySelector('.live__empty')?.textContent).toContain('current filters');
     expect(el.querySelector('.live__empty-cta')).toBeNull();
   });
 
@@ -149,7 +149,7 @@ describe('LivePlayComponent', () => {
     const corpo = vazia.nativeElement as HTMLElement;
 
     expect(corpo.querySelectorAll('app-match-card').length).toBe(0);
-    expect(corpo.querySelector('.live__empty')?.textContent).toContain('Nenhuma série ao vivo');
+    expect(corpo.querySelector('.live__empty')?.textContent).toContain('No live series right now');
     // O convite só faz sentido aqui: com filtro ativo ele responderia à
     // pergunta errada — ver o teste anterior.
     expect(corpo.querySelector('.live__empty-cta')).toBeTruthy();

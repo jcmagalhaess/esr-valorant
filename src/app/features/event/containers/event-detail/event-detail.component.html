@@ -22,29 +22,29 @@
        times. -->
   <dl class="event__bar">
     <div class="event__cell event__cell--prize">
-      <dt>Premiação</dt>
+      <dt>{{ t('event.bar.prize') }}</dt>
       <dd>{{ event.prizePool }}</dd>
     </div>
     <div class="event__cell">
-      <dt>Datas</dt>
+      <dt>{{ t('event.bar.dates') }}</dt>
       <dd>{{ period() || '—' }}</dd>
     </div>
     <div class="event__cell">
-      <dt>Local</dt>
+      <dt>{{ t('event.bar.location') }}</dt>
       <dd>{{ event.location }}</dd>
     </div>
     <div class="event__cell">
-      <dt>Formato</dt>
+      <dt>{{ t('event.bar.format') }}</dt>
       <dd>{{ event.format }}</dd>
     </div>
     <div class="event__cell">
-      <dt>Times</dt>
+      <dt>{{ t('event.bar.teams') }}</dt>
       <dd>{{ event.teams.length }}</dd>
     </div>
   </dl>
 
   <val-tab-nav
-    label="Abas do torneio"
+    labelKey="event.tabsAria"
     [tabs]="tabs"
     [active]="activeTab()"
     (select)="selectTab($event)" />
@@ -75,13 +75,14 @@
              quem ganhou de quem. Com Sem Spoilers ela fica atrás do mesmo
              aviso do chaveamento, e não meio escondida. -->
         @if (hideResults()) {
+          <!-- O nome do modo saiu do `<strong>` e virou parte da frase: cortar
+               a sentença em três pedaços para negritar o meio obriga cada
+               idioma a manter a mesma ordem de palavras, e espanhol e
+               português não mantêm. -->
           <div class="event__veil">
-            <p class="event__veil-text">
-              O quadro de posições mostra vitórias, saldo e forma recente. Com o modo
-              <strong>Sem Spoilers</strong> ligado, ele fica oculto.
-            </p>
+            <p class="event__veil-text">{{ t('event.veil.standings') }}</p>
             <button type="button" class="event__save" (click)="reveal()">
-              Mostrar mesmo assim
+              {{ t('event.veil.reveal') }}
             </button>
           </div>
         } @else {
@@ -104,12 +105,9 @@
              o spoiler inteiro ao alcance do inspetor. -->
         @if (hideResults()) {
           <div class="event__veil">
-            <p class="event__veil-text">
-              O chaveamento mostra quem avançou de cada rodada. Com o modo
-              <strong>Sem Spoilers</strong> ligado, ele fica oculto.
-            </p>
+            <p class="event__veil-text">{{ t('event.veil.bracket') }}</p>
             <button type="button" class="event__save" (click)="reveal()">
-              Mostrar mesmo assim
+              {{ t('event.veil.reveal') }}
             </button>
           </div>
         } @else {
@@ -125,10 +123,8 @@
         role="tabpanel"
         tabindex="0"
         [attr.aria-labelledby]="'tab-stats'">
-        <h2 class="event__section-title">Líderes do torneio</h2>
-        <p class="event__section-note">
-          Médias das séries deste torneio, não da temporada do jogador.
-        </p>
+        <h2 class="event__section-title">{{ t('event.stats.title') }}</h2>
+        <p class="event__section-note">{{ t('event.stats.note') }}</p>
 
         <app-event-stats
           [leaders]="event.leaders"
@@ -151,19 +147,26 @@
                    O palpite e os confrontos abertos continuam — eles ainda não
                    aconteceram e não são spoiler de nada. -->
               @if (hideResults()) {
-                <strong>{{ score.picked }} palpite(s) feitos</strong>
+                <strong>{{ t('event.pickem.picksMade', { count: score.picked }) }}</strong>
               } @else {
-                <strong>{{ score.correct }} de {{ score.decided }}</strong> decididos
+                <!-- A frase inteira dentro do `<strong>`: negritar só "3 de 4"
+                     exigiria que os três idiomas mantivessem a mesma ordem de
+                     palavras, e `decididos` vem antes do número em alguns. -->
+                <strong>
+                  {{ t('event.pickem.decided', { correct: score.correct, decided: score.decided }) }}
+                </strong>
               }
               <span class="event__pickem-detail">
                 @if (!hideResults()) {
-                  {{ score.picked }} palpite(s) feitos ·
+                  {{ t('event.pickem.picksMade', { count: score.picked }) }} ·
                 }
-                {{ score.open }} confronto(s) ainda aberto(s)
+                {{ t('event.pickem.openMatches', { count: score.open }) }}
               </span>
             </p>
 
-            <button type="button" class="event__save" (click)="save()">Salvar palpite</button>
+            <button type="button" class="event__save" (click)="save()">
+              {{ t('event.pickem.save') }}
+            </button>
           </div>
 
           <!-- `role="status"` em vez de um alerta: o aviso complementa o botão
@@ -171,10 +174,10 @@
           <p class="event__save-note" role="status">
             @switch (saveState()) {
               @case ('saved') {
-                Palpite salvo neste navegador.
+                {{ t('event.pickem.saved') }}
               }
               @case ('failed') {
-                Não foi possível salvar — o navegador bloqueou o armazenamento local.
+                {{ t('event.pickem.failed') }}
               }
             }
           </p>
@@ -190,15 +193,13 @@
               [src]="teamLogo(champion.logo)"
               [label]="champion.name" />
             <span class="event__champion-text">
-              <span class="event__champion-label">Seu campeão</span>
+              <span class="event__champion-label">{{ t('event.pickem.champion') }}</span>
               <strong class="event__champion-name">{{ champion.name }}</strong>
             </span>
           } @else {
             <span class="event__champion-text">
-              <span class="event__champion-label">Seu campeão</span>
-              <span class="event__champion-hint">
-                Escolha o vencedor da decisão para fechar o palpite.
-              </span>
+              <span class="event__champion-label">{{ t('event.pickem.champion') }}</span>
+              <span class="event__champion-hint">{{ t('event.pickem.championHint') }}</span>
             </span>
           }
         </div>
@@ -221,10 +222,10 @@
         role="tabpanel"
         tabindex="0"
         [attr.aria-labelledby]="'tab-overview'">
-        <h2 class="event__section-title">Times participantes</h2>
+        <h2 class="event__section-title">{{ t('event.overview.title') }}</h2>
 
         @if (event.teams.length === 0) {
-          <p class="event__empty">Participantes ainda não anunciados.</p>
+          <p class="event__empty">{{ t('event.overview.empty') }}</p>
         } @else {
           <ul class="event__teams">
             @for (team of event.teams; track team.id) {
@@ -235,16 +236,25 @@
                   <span class="event__team-id">
                     <span class="event__team-name">{{ team.name }}</span>
                     @if (team.seed > 0) {
-                      <span class="event__team-seed">Seed {{ team.seed }}</span>
+                      <span class="event__team-seed">
+                        {{ t('glossary.seed', { number: team.seed }) }}
+                      </span>
                     }
                   </span>
 
                   <!-- `placement === null` é "ainda vivo", e não zero: escrever
-                       "0º" ao lado de quem está jogando é pior que não escrever. -->
+                       "0º" ao lado de quem está jogando é pior que não escrever.
+
+                       O sufixo do ordinal é do idioma, e sai de
+                       `Intl.PluralRules` com `type: 'ordinal'`: `1st`/`2nd`/`3rd`
+                       em inglês, `1º` em português, `1.º` em espanhol. Um `º`
+                       fixo no template só estaria certo em dois dos três. -->
                   @if (team.placement !== null) {
-                    <span class="event__team-place">{{ team.placement }}º</span>
+                    <span class="event__team-place">{{ placement(team.placement) }}</span>
                   } @else {
-                    <span class="event__team-place event__team-place--alive">Na disputa</span>
+                    <span class="event__team-place event__team-place--alive">
+                      {{ t('event.overview.alive') }}
+                    </span>
                   }
                 </button>
               </li>
@@ -256,10 +266,10 @@
   }
 } @else {
   <p class="event__missing">
-    Torneio não encontrado.
+    {{ t('event.missing') }}
     <a
       class="event__missing-link"
       [routerLink]="scheduleLink"
-      [relativeTo]="remoteRoot">Voltar para a agenda</a>
+      [relativeTo]="remoteRoot">{{ t('common.backToSchedule') }}</a>
   </p>
 }

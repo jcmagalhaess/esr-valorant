@@ -148,7 +148,7 @@ describe('EventDetailComponent', () => {
 
       // LEVIATÁN subiu da 3ª para a 1ª no fixture.
       expect(primeiro.textContent?.trim()).toBe('▲ +2');
-      expect(primeiro.getAttribute('aria-label')).toContain('subiu');
+      expect(primeiro.getAttribute('aria-label')).toContain('up');
     });
 
     it('marca a zona de classificação', async () => {
@@ -158,7 +158,9 @@ describe('EventDetailComponent', () => {
       expect(el().querySelectorAll('.standings__row--qualified').length).toBe(4);
     });
 
-    it('mostra a forma como badges V/D, e não só como cor', async () => {
+    it('mostra a forma como badges W/L, e não só como cor', async () => {
+      // A inicial é a da palavra no idioma ativo — `W`/`L` em inglês, `V`/`D`
+      // em português e espanhol. Em inglês, "Vitória" não começa com V.
       await build();
       openTab('Standings');
 
@@ -166,7 +168,7 @@ describe('EventDetailComponent', () => {
         .map((badge) => badge.textContent?.trim());
 
       expect(badges.length).toBeGreaterThan(0);
-      expect(badges.every((badge) => badge === 'V' || badge === 'D')).toBeTrue();
+      expect(badges.every((badge) => badge === 'W' || badge === 'L')).toBeTrue();
     });
 
     it('esconde a tabela inteira com Sem Spoilers ligado', async () => {
@@ -307,7 +309,7 @@ describe('EventDetailComponent', () => {
       await build();
       openTab('Stats');
 
-      sortBy('Jogador');
+      sortBy('Player');
 
       const nicks = Array.from(el().querySelectorAll('.stats__nickname'))
         .map((cell) => cell.textContent?.trim() ?? '');
@@ -319,7 +321,7 @@ describe('EventDetailComponent', () => {
       await build();
       openTab('Stats');
 
-      sortBy('Séries');
+      sortBy('Series');
 
       expect(column('pos')).toEqual(column('pos').map((_, index) => `${ index + 1 }`));
     });

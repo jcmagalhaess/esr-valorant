@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CatalogService } from '../../../../core/data/catalog.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { REMOTE_ROOT_ROUTE } from '../../../../core/layout/remote-root-route';
 import { ClockService } from '../../../../core/state/clock.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
@@ -17,16 +18,17 @@ import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar
 import { teamLogo } from '../../../../shared/configs/assets.config';
 import { teamShort } from '../../../../shared/models/team.model';
 import { formatDay, formatTime } from '../../../../shared/utils/format-date';
+import { formatInteger } from '../../../../shared/utils/format-number';
 import { IMapPlayer, IMapResult, mapHighlights } from '../../models/match-detail.model';
 import { IMatch } from '../../models/match.model';
 import { CountdownComponent } from '../countdown/countdown.component';
 import { MatchRosterComponent } from '../match-roster/match-roster.component';
 
-/** Rótulo por estado. Lista fechada: é ela que `Object.hasOwn` consulta. */
-const STATUS_LABELS: Record<string, string> = {
-  live: 'AO VIVO',
-  finished: 'FINAL',
-  upcoming: 'EM BREVE',
+/** Chave do rótulo por estado. Lista fechada: é ela que `Object.hasOwn` consulta. */
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  live: 'common.status.live',
+  finished: 'common.status.finished',
+  upcoming: 'common.status.upcoming',
 };
 
 /** Um nome em destaque no mapa aberto. */
@@ -47,6 +49,9 @@ export class MatchCardComponent {
   private readonly _shell = inject(ShellStateService);
   private readonly _clock = inject(ClockService);
   private readonly _catalog = inject(CatalogService);
+  private readonly _i18n = inject(I18nService);
+
+  public readonly t = this._i18n.t;
 
   public readonly match = input.required<IMatch>();
 
@@ -93,29 +98,39 @@ export class MatchCardComponent {
   public readonly statusLabel = computed(() => {
     const status = this.match().status;
 
-    return Object.hasOwn(STATUS_LABELS, status) ? STATUS_LABELS[status] : '';
+    return Object.hasOwn(STATUS_LABEL_KEYS, status) ? this.t(STATUS_LABEL_KEYS[status]) : '';
   });
 
   /** Classe da pílula. `''` fora da união, senão a classe carregaria o valor cru. */
   public readonly statusClass = computed(() => {
     const status = this.match().status;
 
-    return Object.hasOwn(STATUS_LABELS, status) ? `match__status--${ status }` : '';
+    return Object.hasOwn(STATUS_LABEL_KEYS, status) ? `match__status--${ status }` : '';
   });
 
   /** `LEV`, `SEN` — a sigla cabe na linha do placar; o nome inteiro, não. */
   public readonly shortA = computed(() => teamShort(this.match().team1));
   public readonly shortB = computed(() => teamShort(this.match().team2));
 
-  /** `Valorant Champions 2024 • MD3`. */
-  public readonly format = computed(() => `${ this.match().event.name } • MD${ this.match().bestOf }`);
+  /**
+   * `Valorant Champions 2024 • MD3` em pt-BR, `• BO3` em en e es.
+   *
+   * `MD` / `BO` é termo de glossário **com** forma local — ver `LOCALIZED`. O
+   * nome do torneio vem do dado, e não do dicionário.
+   */
+  public readonly format = computed(() =>
+    this.t('schedule.card.format', {
+      event: this.match().event.name,
+      bestOf: this.t('glossary.bestOfShort', { count: this.match().bestOf }),
+    })
+  );
 
   public readonly hour = computed(() =>
-    formatTime(this.match().date, this._clock.timezone())
+    formatTime(this.match().date, this._i18n.intlLocale(), this._clock.timezone())
   );
 
   public readonly day = computed(() =>
-    formatDay(this.match().date, this._clock.timezone())
+    formatDay(this.match().date, this._i18n.intlLocale(), this._clock.timezone())
   );
 
   /**
@@ -219,7 +234,18 @@ export class MatchCardComponent {
   }
 
   public mapLabel(index: number): string {
-    return `Mapa ${ index + 1 }`;
+    return this.t('schedule.card.mapLabel', { number: index + 1 });
+  }
+
+  /** `K/D 21-14 • ACS 243`, com os números passando pelo `Intl`. */
+  public highlightStats(highlight: IHighlight): string {
+    const locale = this._i18n.intlLocale();
+
+    return this.t('schedule.card.highlightStats', {
+      kills: formatInteger(highlight.player.kills, locale),
+      deaths: formatInteger(highlight.player.deaths, locale),
+      acs: formatInteger(highlight.player.acs, locale),
+    });
   }
 
   /** Só o `id` sobe para o shell — mesmo motivo da tira de composição. */

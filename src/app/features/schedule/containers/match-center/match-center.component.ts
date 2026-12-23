@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CatalogService } from '../../../../core/data/catalog.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { REMOTE_ROOT_ROUTE } from '../../../../core/layout/remote-root-route';
 import { ClockService } from '../../../../core/state/clock.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
@@ -37,10 +38,17 @@ function toLineup(roster: readonly IMatchPlayer[] | undefined): IAgentPick[] {
  * de navegação do jogador com cliques dentro de uma única partida.
  */
 const TABS: readonly ITabItem[] = [
-  { id: 'overview', label: 'Visão Geral' },
-  { id: 'scoreboard', label: 'Scoreboard' },
-  { id: 'h2h', label: 'Head-to-Head' },
+  { id: 'overview', labelKey: 'match.center.tabs.overview' },
+  { id: 'scoreboard', labelKey: 'match.center.tabs.scoreboard' },
+  { id: 'h2h', labelKey: 'match.center.tabs.h2h' },
 ];
+
+/** O estado em si não é spoiler; o placar é. */
+const STATUS_KEYS: Record<string, string> = {
+  live: 'match.center.status.live',
+  finished: 'match.center.status.finished',
+  upcoming: 'match.center.status.upcoming',
+};
 
 /**
  * Match Center: a partida em tela cheia.
@@ -72,6 +80,9 @@ export class MatchCenterComponent {
   private readonly _shell = inject(ShellStateService);
   private readonly _clock = inject(ClockService);
   private readonly _catalog = inject(CatalogService);
+  private readonly _i18n = inject(I18nService);
+
+  public readonly t = this._i18n.t;
 
   private readonly _params = toSignal(this._route.paramMap, {
     initialValue: this._route.snapshot.paramMap,
@@ -152,23 +163,27 @@ export class MatchCenterComponent {
 
     if (!match) return '';
 
-    return formatDateTime(match.date, this._clock.timezone());
+    return formatDateTime(match.date, this._i18n.intlLocale(), this._clock.timezone());
   });
 
   /** "Melhor de 3" — o formato muda o que o veto e a lista de mapas significam. */
   public readonly bestOfLabel = computed(() => {
     const match = this.match();
 
-    return match === null ? '' : `Melhor de ${ match.bestOf }`;
+    return match === null ? '' : this.t('glossary.bestOfLong', { count: match.bestOf });
   });
 
-  /** O estado em si não é spoiler; o placar é. */
+  /**
+   * `Object.hasOwn` antes de indexar: `IMatch` é o único tipo do remote que não
+   * passa por adapter, e um `status` fora da união alcançaria propriedade
+   * herdada — a mesma armadilha que o card da agenda já fecha.
+   */
   public readonly statusLabel = computed(() => {
     const match = this.match();
 
     if (match === null) return '';
 
-    return { live: 'Ao vivo', finished: 'Encerrada', upcoming: 'Agendada' }[match.status];
+    return Object.hasOwn(STATUS_KEYS, match.status) ? this.t(STATUS_KEYS[match.status]) : '';
   });
 
   /** Troca de aba só para um `id` da lista: o `tablist` não emite outra coisa. */

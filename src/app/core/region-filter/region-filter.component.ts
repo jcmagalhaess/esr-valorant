@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import {
   REGION_FILTERS,
-  REGION_LABELS,
+  REGION_LABEL_KEYS,
   RegionFilter,
 } from '../../features/schedule/models/match.model';
+import { I18nService } from '../i18n/i18n.service';
 import { ShellStateService } from '../state/shell-state.service';
 
 /**
@@ -24,7 +25,7 @@ import { ShellStateService } from '../state/shell-state.service';
   standalone: true,
   imports: [],
   template: `
-    <div class="regions" role="group" [attr.aria-label]="label()">
+    <div class="regions" role="group" [attr.aria-label]="t(labelKey())">
       @for (region of regions; track region) {
         <button
           type="button"
@@ -32,7 +33,7 @@ import { ShellStateService } from '../state/shell-state.service';
           [class.regions__chip--active]="isActive(region)"
           [attr.aria-pressed]="isActive(region)"
           (click)="select(region)">
-          {{ regionLabels[region] }}
+          {{ t(regionLabelKeys[region]) }}
         </button>
       }
     </div>
@@ -43,11 +44,15 @@ import { ShellStateService } from '../state/shell-state.service';
 export class RegionFilterComponent {
   private readonly _shell = inject(ShellStateService);
 
-  /** O que o grupo anuncia. "Filtrar por região" na agenda, "Região" na tabela. */
-  public readonly label = input('Filtrar por região');
+  /**
+   * Chave do que o grupo anuncia — `live.regionAria`, `ranking.regionAria`.
+   * Quatro telas montam a mesma fileira, e cada uma nomeia a sua.
+   */
+  public readonly labelKey = input('common.regionsAria');
 
+  protected readonly t = inject(I18nService).t;
   protected readonly regions = REGION_FILTERS;
-  protected readonly regionLabels = REGION_LABELS;
+  protected readonly regionLabelKeys = REGION_LABEL_KEYS;
 
   protected isActive(region: RegionFilter): boolean {
     return this._shell.region() === region;

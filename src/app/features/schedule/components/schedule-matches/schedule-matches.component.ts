@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { RegionFilterComponent } from '../../../../core/region-filter/region-filter.component';
 import { SpoilerToggleComponent } from '../../../../core/spoiler-toggle/spoiler-toggle.component';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
@@ -47,6 +48,8 @@ export class ScheduleMatchesComponent {
     this._router.events.pipe(filter((event) => event instanceof NavigationEnd)),
     { initialValue: null }
   );
+
+  public readonly t = inject(I18nService).t;
 
   public readonly navLinks: IMenu[] = MENU_SCHEDULE;
 

@@ -10,7 +10,12 @@ import { IMenu } from '../interfaces/menu.interface';
  *
  * A lista fica porque é **ela** que vira `manifest.tabs` no dia do PR do
  * contrato: `route` já tem a forma segura que `tabIdMaxLength` e
- * `isSafeRouteSegment` exigem, e `label` cabe em `titleMaxLength`.
+ * `isSafeRouteSegment` exigem, e o rótulo cabe em `titleMaxLength`.
+ *
+ * **O rótulo é uma chave**, e não o texto. Quem publicar o manifesto precisa
+ * resolvê-la pelo `I18nService` antes de mandar para o Host — `manifest.tabs`
+ * carrega texto, não chave, e o Host valida o tamanho do que recebe. Enquanto
+ * o expose `./manifest` não existe, esta lista não é renderizada por ninguém.
  *
  * **Dívida restante:** `route` ainda é o caminho local (`live`, `event`,
  * `stats`), e não o `id` da seção no Host (`live-play`, `events`,
@@ -20,11 +25,11 @@ import { IMenu } from '../interfaces/menu.interface';
  * `app.routes.ts` aos ids do Host aposenta esse mapa.
  */
 export const MENU_MAIN: IMenu[] = [
-  { label: 'Schedule', route: 'schedule' },
-  { label: 'Live Play', route: 'live' },
-  { label: 'Eventos', route: 'event' },
-  { label: 'Statistics', route: 'stats' },
-  { label: 'Ranking', route: 'ranking' },
+  { labelKey: 'nav.schedule', route: 'schedule' },
+  { labelKey: 'nav.live', route: 'live' },
+  { labelKey: 'nav.events', route: 'event' },
+  { labelKey: 'nav.statistics', route: 'stats' },
+  { labelKey: 'nav.ranking', route: 'ranking' },
 ];
 
 /**
@@ -38,19 +43,19 @@ export const MENU_MAIN: IMenu[] = [
  */
 export const MENU_SCHEDULE: IMenu[] = [
   {
-    label: 'All',
+    labelKey: 'schedule.tabs.all',
     route: 'all',
   },
   {
-    label: 'Live now',
+    labelKey: 'schedule.tabs.liveNow',
     route: 'live-now',
   },
   {
-    label: 'Upcoming',
+    labelKey: 'schedule.tabs.upcoming',
     route: 'upcoming',
   },
   {
-    label: 'Results',
+    labelKey: 'schedule.tabs.results',
     route: 'results',
   },
 ];

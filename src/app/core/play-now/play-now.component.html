@@ -2,7 +2,7 @@
   <header class="play-now__head">
     <span class="play-now__live">
       <span class="play-now__pulse" aria-hidden="true"></span>
-      LIVE NOW
+      {{ t('sidebar.playNow.liveNow') }}
     </span>
 
     <span class="play-now__bolt" aria-hidden="true">
@@ -20,6 +20,6 @@
   <p class="play-now__meta">{{ meta() }}</p>
 
   <a class="play-now__cta" [routerLink]="matchCenterLink" [relativeTo]="remoteRoot">
-    Open Match Center
+    {{ t('sidebar.playNow.cta') }}
   </a>
 </section>

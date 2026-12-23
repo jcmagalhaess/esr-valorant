@@ -9,6 +9,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { CatalogService } from '../../../../core/data/catalog.service';
 import { ALL_TEAM_DETAILS } from '../../../../core/data/teams.fixture';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar/agent-avatar.component';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
@@ -21,6 +22,11 @@ import {
   lineAverages,
   resolveSplit,
 } from '../../../../shared/models/team.model';
+import {
+  formatDecimal,
+  formatInteger,
+  formatPercent,
+} from '../../../../shared/utils/format-number';
 import { clamp } from '../../../../shared/utils/guards';
 
 /** O que a tela guarda de cada coluna: o time e o recorte pedidos. */
@@ -50,6 +56,7 @@ interface IColumn {
 /** Uma linha do comparativo: o mesmo número nas duas lines, lado a lado. */
 export interface ICompareBar {
   key: keyof ILineAverages;
+  /** Já traduzido: o `aria-label` do trilho o costura com o valor. */
   label: string;
   /** Já formatado — o template não decide casas decimais. */
   valueA: string;
@@ -63,11 +70,12 @@ export interface ICompareBar {
 
 interface IMetric {
   key: keyof ILineAverages;
-  label: string;
+  /** Chave do dicionário: a lista é constante de módulo, avaliada uma vez. */
+  labelKey: string;
   /** Piso e teto da faixa competitiva, não do valor possível. */
   min: number;
   max: number;
-  format: (value: number) => string;
+  format: (value: number, locale: string) => string;
 }
 
 /**
@@ -80,10 +88,34 @@ interface IMetric {
  * que interessa.
  */
 const METRICS: readonly IMetric[] = [
-  { key: 'winRate', label: 'Win Rate', min: 30, max: 90, format: (v) => `${ Math.round(v) }%` },
-  { key: 'rating', label: 'Rating 2.1', min: 0.7, max: 1.4, format: (v) => v.toFixed(2) },
-  { key: 'acs', label: 'ACS Médio', min: 140, max: 280, format: (v) => `${ Math.round(v) }` },
-  { key: 'kd', label: 'K/D Médio', min: 0.7, max: 1.5, format: (v) => v.toFixed(2) },
+  {
+    key: 'winRate',
+    labelKey: 'glossary.winRate',
+    min: 30,
+    max: 90,
+    format: (v, locale) => formatPercent(v, locale),
+  },
+  {
+    key: 'rating',
+    labelKey: 'glossary.rating',
+    min: 0.7,
+    max: 1.4,
+    format: (v, locale) => formatDecimal(v, locale),
+  },
+  {
+    key: 'acs',
+    labelKey: 'compare.metrics.acs',
+    min: 140,
+    max: 280,
+    format: (v, locale) => formatInteger(Math.round(v), locale),
+  },
+  {
+    key: 'kd',
+    labelKey: 'compare.metrics.kd',
+    min: 0.7,
+    max: 1.5,
+    format: (v, locale) => formatDecimal(v, locale),
+  },
 ];
 
 /**
@@ -123,6 +155,9 @@ export class CompareComponent {
   private readonly _router = inject(Router);
   private readonly _catalog = inject(CatalogService);
   private readonly _shell = inject(ShellStateService);
+  private readonly _i18n = inject(I18nService);
+
+  public readonly t = this._i18n.t;
 
   private readonly _params = toSignal(this._route.queryParamMap, {
     initialValue: this._route.snapshot.queryParamMap,
@@ -156,8 +191,8 @@ export class CompareComponent {
 
   /** As duas colunas, para o template desenhar o mesmo bloco duas vezes. */
   public readonly columns = computed<readonly IColumn[]>(() => [
-    { side: 'a', name: 'Line A', line: this.lineA() },
-    { side: 'b', name: 'Line B', line: this.lineB() },
+    { side: 'a', name: this.t('glossary.lineA'), line: this.lineA() },
+    { side: 'b', name: this.t('glossary.lineB'), line: this.lineB() },
   ]);
 
   /**
@@ -175,15 +210,17 @@ export class CompareComponent {
 
     if (a === null || b === null) return [];
 
+    const locale = this._i18n.intlLocale();
+
     return METRICS.map((metric) => {
       const valueA = a.averages[metric.key];
       const valueB = b.averages[metric.key];
 
       return {
         key: metric.key,
-        label: metric.label,
-        valueA: metric.format(valueA),
-        valueB: metric.format(valueB),
+        label: this.t(metric.labelKey),
+        valueA: metric.format(valueA, locale),
+        valueB: metric.format(valueB, locale),
         fillA: this._fill(metric, valueA),
         fillB: this._fill(metric, valueB),
         // Maior é melhor nas quatro: win rate, rating, ACS e K/D. Se um dia
@@ -195,7 +232,15 @@ export class CompareComponent {
   });
 
   public rating(slot: IRosterSlot): string {
-    return slot.rating.toFixed(2);
+    return formatDecimal(slot.rating, this._i18n.intlLocale());
+  }
+
+  public acs(value: number): string {
+    return formatInteger(value, this._i18n.intlLocale());
+  }
+
+  public winRate(value: number): string {
+    return formatPercent(value, this._i18n.intlLocale());
   }
 
   /** Troca o time de uma coluna. O recorte volta para o mais recente dele. */

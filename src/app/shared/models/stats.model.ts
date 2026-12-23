@@ -1,3 +1,4 @@
+import { formatDecimal, formatInteger, formatPercent } from '../utils/format-number';
 import { clamp } from '../utils/guards';
 
 /**
@@ -24,13 +25,19 @@ export interface IPlayerStats {
 export type StatKey = keyof IPlayerStats;
 
 interface IStatScale {
-  label: string;
+  /** Chave do dicionário. As seis são glossário: mesmo texto nos três idiomas. */
+  labelKey: string;
   /** Piso e teto da faixa competitiva, não do valor possível. */
   min: number;
   max: number;
   /** Menor é melhor — a barra enche ao contrário. */
   inverted?: boolean;
-  format: (value: number) => string;
+  /**
+   * Recebe o idioma porque o separador decimal é dele: `1.24` em inglês,
+   * `1,24` em português e espanhol. Era `toFixed(2)`, que escreve ponto em
+   * qualquer idioma.
+   */
+  format: (value: number, locale: string) => string;
 }
 
 /**
@@ -47,12 +54,43 @@ interface IStatScale {
  * é mais alto por causa do assist de utilitário.
  */
 const SCALES: Record<StatKey, IStatScale> = {
-  rating: { label: 'Rating 2.1', min: 0.7, max: 1.4, format: (v) => v.toFixed(2) },
-  dpr: { label: 'DPR', min: 0.5, max: 0.85, inverted: true, format: (v) => v.toFixed(2) },
-  kast: { label: 'KAST', min: 60, max: 82, format: (v) => `${ Math.round(v) }%` },
-  impact: { label: 'Impact', min: 0.7, max: 1.5, format: (v) => v.toFixed(2) },
-  adr: { label: 'ADR', min: 110, max: 175, format: (v) => `${ Math.round(v) }` },
-  kpr: { label: 'KPR', min: 0.55, max: 0.95, format: (v) => v.toFixed(2) },
+  rating: {
+    labelKey: 'glossary.rating',
+    min: 0.7,
+    max: 1.4,
+    format: (v, locale) => formatDecimal(v, locale),
+  },
+  dpr: {
+    labelKey: 'glossary.dpr',
+    min: 0.5,
+    max: 0.85,
+    inverted: true,
+    format: (v, locale) => formatDecimal(v, locale),
+  },
+  kast: {
+    labelKey: 'glossary.kast',
+    min: 60,
+    max: 82,
+    format: (v, locale) => formatPercent(v, locale),
+  },
+  impact: {
+    labelKey: 'glossary.impact',
+    min: 0.7,
+    max: 1.5,
+    format: (v, locale) => formatDecimal(v, locale),
+  },
+  adr: {
+    labelKey: 'glossary.adr',
+    min: 110,
+    max: 175,
+    format: (v, locale) => formatInteger(Math.round(v), locale),
+  },
+  kpr: {
+    labelKey: 'glossary.kpr',
+    min: 0.55,
+    max: 0.95,
+    format: (v, locale) => formatDecimal(v, locale),
+  },
 };
 
 /** Ordem da coluna, igual à do HLTV. Fixa: é o que torna dois perfis comparáveis de relance. */
@@ -60,8 +98,9 @@ export const STAT_ORDER: readonly StatKey[] = ['rating', 'dpr', 'kast', 'impact'
 
 export interface IStatBar {
   key: StatKey;
-  label: string;
-  /** Já formatado — o template não decide casas decimais. */
+  /** Chave do dicionário; quem renderiza chama `t()`. Ver `IStatScale`. */
+  labelKey: string;
+  /** Já formatado, no idioma pedido — o template não decide casas decimais. */
   value: string;
   /** 0 a 100. Percentual, e não fração, porque é direto para `width: %`. */
   fill: number;
@@ -69,7 +108,7 @@ export interface IStatBar {
   inverted: boolean;
 }
 
-export function toStatBar(key: StatKey, value: number): IStatBar {
+export function toStatBar(key: StatKey, value: number, locale: string): IStatBar {
   const scale = SCALES[key];
   const span = scale.max - scale.min;
 
@@ -80,13 +119,13 @@ export function toStatBar(key: StatKey, value: number): IStatBar {
 
   return {
     key,
-    label: scale.label,
-    value: scale.format(value),
+    labelKey: scale.labelKey,
+    value: scale.format(value, locale),
     fill: clamp(normalized, 0, 1) * 100,
     inverted: scale.inverted ?? false,
   };
 }
 
-export function toStatBars(stats: IPlayerStats): IStatBar[] {
-  return STAT_ORDER.map((key) => toStatBar(key, stats[key]));
+export function toStatBars(stats: IPlayerStats, locale: string): IStatBar[] {
+  return STAT_ORDER.map((key) => toStatBar(key, stats[key], locale));
 }

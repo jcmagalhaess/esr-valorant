@@ -7,6 +7,7 @@ import {
   output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { REMOTE_ROOT_ROUTE } from '../../../../core/layout/remote-root-route';
 import { ClockService } from '../../../../core/state/clock.service';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
@@ -42,10 +43,10 @@ interface ISeriesGroup {
   rows: readonly ISeriesRow[];
 }
 
-const TONES: Record<string, string> = {
-  done: 'FINAL',
-  live: 'LIVE',
-  scheduled: 'UPCOMING',
+const TONE_KEYS: Record<string, string> = {
+  done: 'common.status.finished',
+  live: 'common.status.live',
+  scheduled: 'common.status.upcoming',
 };
 
 /**
@@ -69,6 +70,9 @@ const TONES: Record<string, string> = {
 })
 export class EventMatchesComponent {
   private readonly _clock = inject(ClockService);
+  private readonly _i18n = inject(I18nService);
+
+  protected readonly t = this._i18n.t;
 
   protected readonly remoteRoot = inject(REMOTE_ROOT_ROUTE);
 
@@ -93,20 +97,23 @@ export class EventMatchesComponent {
 
   private _row(match: IBracketMatch): ISeriesRow {
     const timezone = this._clock.timezone();
+    const locale = this._i18n.intlLocale();
     const sides = [this._side(match, 'a'), this._side(match, 'b')];
     const when = match.date === ''
       ? ''
-      : `${ formatDay(match.date, timezone) } · ${ formatTime(match.date, timezone) }`;
+      : `${ formatDay(match.date, locale, timezone) } · ${ formatTime(match.date, locale, timezone) }`;
 
     return {
       id: match.id,
       sides,
-      status: TONES[match.status],
+      status: this.t(TONE_KEYS[match.status]),
       tone: match.status,
       when,
       countdownTo: match.status === 'scheduled' && match.date !== '' ? match.date : '',
       link: match.matchId === null ? null : ['schedule', 'match', match.matchId],
-      label: `Abrir Match Center: ${ sides.map((side) => side.name).join(' vs ') }`,
+      label: this.t('event.bracket.openMatchCenter', {
+        teams: sides.map((side) => side.name).join(' vs '),
+      }),
     };
   }
 
@@ -116,7 +123,7 @@ export class EventMatchesComponent {
     const hide = !this.showResults();
 
     if (team === null) {
-      return { teamId: null, name: 'A definir', logo: '', score: '', winner: false };
+      return { teamId: null, name: this.t('common.tbd'), logo: '', score: '', winner: false };
     }
 
     return {

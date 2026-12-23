@@ -19,7 +19,9 @@ import { teamLogo } from '../../shared/configs/assets.config';
 import { ICareerEntry, IPlayerRecentMatch } from '../../shared/models/player.model';
 import { toStatBars } from '../../shared/models/stats.model';
 import { formatDay } from '../../shared/utils/format-date';
+import { formatDecimal } from '../../shared/utils/format-number';
 import { CatalogService } from '../data/catalog.service';
+import { I18nService } from '../i18n/i18n.service';
 import { ClockService } from '../state/clock.service';
 import { ShellStateService } from '../state/shell-state.service';
 
@@ -30,12 +32,12 @@ import { ShellStateService } from '../state/shell-state.service';
  * recriada a cada instância e quebraria a identidade que o `@for` rastreia.
  */
 const TABS: readonly ITabItem[] = [
-  { id: 'overview', label: 'Visão Geral & Stats' },
-  { id: 'recent', label: 'Partidas Recentes' },
-  { id: 'career', label: 'Carreira & Troféus' },
+  { id: 'overview', labelKey: 'profile.player.tabs.overview' },
+  { id: 'recent', labelKey: 'profile.player.tabs.recent' },
+  { id: 'career', labelKey: 'profile.player.tabs.career' },
 ];
 
-/** Uma informação curta do cabeçalho: região, país, idade, agente. */
+/** Uma informação curta do cabeçalho: país, idade, agente. */
 interface IFact {
   label: string;
   value: string;
@@ -73,6 +75,9 @@ export class PlayerProfileComponent {
   private readonly _shell = inject(ShellStateService);
   private readonly _clock = inject(ClockService);
   private readonly _router = inject(Router);
+  private readonly _i18n = inject(I18nService);
+
+  public readonly t = this._i18n.t;
 
   /**
    * A rota **raiz do remote**, e não a tela que está no outlet.
@@ -117,14 +122,16 @@ export class PlayerProfileComponent {
   public readonly label = computed(() => {
     const player = this.player();
 
-    return player === null ? 'Jogador não encontrado' : `Perfil de ${ player.nickname }`;
+    return player === null
+      ? this.t('profile.player.missing')
+      : this.t('common.profileTitle', { name: player.nickname });
   });
 
   /** Rating 2.1 do cabeçalho — o número que define o jogador de relance. */
   public readonly rating = computed(() => {
     const player = this.player();
 
-    return player === null ? '' : player.stats.rating.toFixed(2);
+    return player === null ? '' : formatDecimal(player.stats.rating, this._i18n.intlLocale());
   });
 
   /**
@@ -134,7 +141,7 @@ export class PlayerProfileComponent {
   public readonly statBars = computed(() => {
     const player = this.player();
 
-    return player === null ? [] : toStatBars(player.stats);
+    return player === null ? [] : toStatBars(player.stats, this._i18n.intlLocale());
   });
 
   /**
@@ -155,9 +162,21 @@ export class PlayerProfileComponent {
     // do perfil, clicável. Escrevê-la como fato da pessoa dizia que um
     // brasileiro na FNATIC é "EMEA" — e mudava sozinho na primeira
     // transferência, sem nada sobre ele ter mudado.
-    if (player.country !== '') facts.push({ label: 'País', value: player.country });
-    if (player.age > 0) facts.push({ label: 'Idade', value: `${ player.age } anos` });
-    if (player.agent !== '') facts.push({ label: 'Agente', value: player.agent });
+    if (player.country !== '') {
+      facts.push({ label: this.t('profile.player.facts.country'), value: player.country });
+    }
+
+    if (player.age > 0) {
+      facts.push({
+        label: this.t('profile.player.facts.age'),
+        value: this.t('profile.player.facts.ageValue', { count: player.age }),
+      });
+    }
+
+    // O nome do agente vem do dado — e, com a API, já traduzido pelo `language=`.
+    if (player.agent !== '') {
+      facts.push({ label: this.t('profile.player.facts.agent'), value: player.agent });
+    }
 
     return facts;
   });
@@ -173,7 +192,12 @@ export class PlayerProfileComponent {
   public readonly teamLogo = teamLogo;
 
   public ratingOf(match: IPlayerRecentMatch): string {
-    return match.rating.toFixed(2);
+    return formatDecimal(match.rating, this._i18n.intlLocale());
+  }
+
+  /** `V`/`D` em pt-BR e es, `W`/`L` em en — a inicial é a da palavra. */
+  public resultOf(match: IPlayerRecentMatch): string {
+    return this.t(match.result === 'win' ? 'common.result.win' : 'common.result.loss');
   }
 
   /**
@@ -183,12 +207,14 @@ export class PlayerProfileComponent {
    * inteira de travessões só ocuparia a largura que o nome do mapa precisa.
    */
   public day(match: IPlayerRecentMatch): string {
-    return match.date === '' ? '' : formatDay(match.date, this._clock.timezone());
+    return match.date === ''
+      ? ''
+      : formatDay(match.date, this._i18n.intlLocale(), this._clock.timezone());
   }
 
   /** `2023 – atual` enquanto é o time de hoje: o fixture não chuta um ano de saída. */
   public years(entry: ICareerEntry): string {
-    return `${ entry.from } – ${ entry.to ?? 'atual' }`;
+    return `${ entry.from } – ${ entry.to ?? this.t('profile.player.present') }`;
   }
 
   /** Jogador → Time: é o que torna os perfis navegáveis entre si. */

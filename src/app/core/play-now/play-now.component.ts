@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LIVE_MATCH } from '../data/shell.fixture';
+import { I18nService } from '../i18n/i18n.service';
 import { REMOTE_ROOT_ROUTE } from '../layout/remote-root-route';
 import { ILiveMatch } from '../../shared/models/player.model';
 import { teamShort } from '../../shared/models/team.model';
@@ -21,6 +22,8 @@ import { teamShort } from '../../shared/models/team.model';
   styleUrl: './play-now.component.scss',
 })
 export class PlayNowComponent {
+  public readonly t = inject(I18nService).t;
+
   public readonly match: ILiveMatch = LIVE_MATCH;
 
   /**
@@ -37,11 +40,23 @@ export class PlayNowComponent {
     return `${ home } vs ${ away }`;
   });
 
-  /** `VCT Americas • Map 2 (Ascent 1–0)`. */
+  /**
+   * `VCT Americas • Map 2 (Ascent 1–0)`.
+   *
+   * Liga e nome de mapa vêm do dado (regra 10) — o mapa, inclusive, já chega
+   * traduzido da `valorant-api.com` pelo `language=`. O que o dicionário
+   * carrega é a moldura: a palavra "Map" e a ordem dos pedaços.
+   */
   public readonly meta = computed(() => {
     const { league, mapNumber, map, home, away } = this.match;
 
-    return `${ league } • Map ${ mapNumber } (${ map } ${ home.score }–${ away.score })`;
+    return this.t('sidebar.playNow.meta', {
+      league,
+      number: mapNumber,
+      map,
+      score1: home.score,
+      score2: away.score,
+    });
   });
 
   /**

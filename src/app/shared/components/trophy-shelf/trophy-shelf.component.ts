@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { eventLogo } from '../../configs/assets.config';
-import { ITrophy, sortTrophies, TROPHY_LABELS } from '../../models/trophy.model';
+import { ITrophy, sortTrophies, TROPHY_LABEL_KEYS } from '../../models/trophy.model';
 import { AvatarComponent } from '../avatar/avatar.component';
 
 /**
@@ -53,6 +54,8 @@ import { AvatarComponent } from '../avatar/avatar.component';
   host: { class: 'shelf' },
 })
 export class TrophyShelfComponent {
+  private readonly _t = inject(I18nService).t;
+
   public readonly trophies = input.required<readonly ITrophy[]>();
 
   /** Título primeiro, MVP depois — a ordem é do modelo, não do template. */
@@ -62,21 +65,28 @@ export class TrophyShelfComponent {
    * Nome do grupo focável. Conta quantos são, porque "Troféus" sozinho não diz
    * a quem ouve que há mais conteúdo para rolar do que o que está à vista.
    */
-  public readonly shelfLabel = computed(() => {
-    const total = this.sorted().length;
-
-    return `Troféus: ${ total } ${ total === 1 ? 'conquista' : 'conquistas' }`;
-  });
+  public readonly shelfLabel = computed(() =>
+    this._t('trophy.shelfAria', { count: this.sorted().length })
+  );
 
   public logo(trophy: ITrophy): string {
     return eventLogo(trophy.logo);
   }
 
   public label(trophy: ITrophy): string {
-    return TROPHY_LABELS[trophy.kind];
+    return this._t(TROPHY_LABEL_KEYS[trophy.kind]);
   }
 
+  /**
+   * O nome do campeonato e o ano vêm do **dado**, e não do dicionário (regra
+   * 10): duplicar "Valorant Champions" numa chave de tradução criaria uma
+   * segunda fonte de verdade, e uma delas envelheceria.
+   */
   public describe(trophy: ITrophy): string {
-    return `${ TROPHY_LABELS[trophy.kind] } — ${ trophy.event } ${ trophy.year }`;
+    return this._t('trophy.describe', {
+      kind: this.label(trophy),
+      event: trophy.event,
+      year: trophy.year,
+    });
   }
 }

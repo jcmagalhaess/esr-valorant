@@ -10,11 +10,12 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { TRANSFERS } from '../../data/transfers.fixture';
 import {
   filterTransfers,
-  TRANSFER_FILTER_LABELS,
+  TRANSFER_FILTER_LABEL_KEYS,
   TRANSFER_FILTERS,
   TransferFilter,
 } from '../../models/transfer.model';
@@ -67,8 +68,10 @@ export class TransfersCarouselComponent {
    */
   private readonly _track = viewChild<ElementRef<HTMLElement>>('track');
 
+  public readonly t = inject(I18nService).t;
+
   public readonly filters = TRANSFER_FILTERS;
-  public readonly labels = TRANSFER_FILTER_LABELS;
+  public readonly labelKeys = TRANSFER_FILTER_LABEL_KEYS;
   public readonly activeFilter = this._shell.transferFilter;
 
   public readonly transfers = computed(() => filterTransfers(TRANSFERS, this.activeFilter()));

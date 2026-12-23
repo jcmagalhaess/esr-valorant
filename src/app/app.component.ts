@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { I18nService } from './core/i18n/i18n.service';
+import { LOCALES } from './core/i18n/locale';
 
 type Theme = 'light' | 'dark';
 
@@ -19,12 +21,28 @@ type Theme = 'light' | 'dark';
   styleUrl: './app.component.scss'
 })
 export class AppComponent {
+  private readonly _i18n = inject(I18nService);
+
   public title = 'esr-valorant';
 
   public readonly theme = signal<Theme>(initialTheme());
 
+  /**
+   * Seletor de idioma **do modo standalone**, pelo mesmo motivo do botão de
+   * tema: federado, quem manda no idioma é o Host (regra 9) e este componente
+   * não entra no bundle que ele carrega. Rodando sozinho não há topbar, e sem
+   * isto não haveria como conferir `es` sem mexer no `localStorage` à mão.
+   */
+  public readonly locales = LOCALES;
+  public readonly locale = this._i18n.locale;
+  public readonly t = this._i18n.t;
+
   constructor() {
     this._apply(this.theme());
+  }
+
+  public setLocale(event: Event): void {
+    this._i18n.setLocale((event.target as HTMLSelectElement).value);
   }
 
   public toggleTheme(): void {

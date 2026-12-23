@@ -23,7 +23,7 @@
                 d="M12 9.5V13l2.5 1.5M9 2h6" />
             </svg>
           </span>
-          Começa em <app-countdown [targetDate]="match().date" />
+          {{ t('schedule.card.startsIn') }} <app-countdown [targetDate]="match().date" />
         } @else {
           @if (match().status === 'live') {
             <span class="match__pulse" aria-hidden="true"></span>
@@ -60,7 +60,7 @@
 
       <span class="match__score">
         @if (isUpcoming()) {
-          <span class="match__vs">VS</span>
+          <span class="match__vs">{{ t('schedule.card.versus') }}</span>
         } @else if (showScore()) {
           <span class="match__points" [class.match__won]="match().team1.winner">
             {{ match().team1.score }}
@@ -72,7 +72,7 @@
         } @else {
           <!-- Nada de placar no DOM: nem o número, nem a classe que diria quem
                venceu pela cor. -->
-          <span class="match__hidden">Oculto</span>
+          <span class="match__hidden">{{ t('common.hidden') }}</span>
         }
       </span>
 
@@ -94,7 +94,7 @@
         <!-- A composição é **por mapa**: o mesmo jogador muda de agente entre
              Bind e Icebox, e uma tira só por série mostraria o agente errado
              em metade dos mapas. -->
-        <div class="match__maps" role="group" aria-label="Mapa da composição">
+        <div class="match__maps" role="group" [attr.aria-label]="t('schedule.card.compositionAria')">
           @for (map of maps(); track map.map; let index = $index) {
             <button
               type="button"
@@ -116,8 +116,8 @@
         </div>
 
         @if (highlights().length > 0) {
-          <section class="match__highlights" aria-label="Destaques do mapa">
-            <h4 class="match__highlights-title">Destaques (K/D &amp; ACS)</h4>
+          <section class="match__highlights" [attr.aria-label]="t('schedule.card.highlightsAria')">
+            <h4 class="match__highlights-title">{{ t('schedule.card.highlights') }}</h4>
 
             <ul class="match__highlights-list">
               @for (highlight of highlights(); track highlight.player.playerId) {
@@ -125,7 +125,9 @@
                   <button
                     type="button"
                     class="match__highlight"
-                    [attr.aria-label]="'Abrir perfil de ' + highlight.player.nickname"
+                    [attr.aria-label]="
+                      t('common.openProfile', { name: highlight.player.nickname })
+                    "
                     (click)="openPlayer(highlight)">
                     <val-agent-avatar
                       [name]="highlight.player.agent"
@@ -137,8 +139,7 @@
                         <span class="match__highlight-team">({{ highlight.teamShort }})</span>
                       </span>
                       <span class="match__highlight-stats">
-                        K/D {{ highlight.player.kills }}-{{ highlight.player.deaths }}
-                        • ACS {{ highlight.player.acs }}
+                        {{ highlightStats(highlight) }}
                       </span>
                     </span>
                   </button>
@@ -149,12 +150,14 @@
         }
       } @else {
         <p class="match__pending">
-          Composição sai quando a partida começar.
+          {{ t('schedule.card.pending') }}
         </p>
       }
 
       <div class="match__links">
-        <button type="button" class="match__collapse" (click)="toggle.emit()">Recolher</button>
+        <button type="button" class="match__collapse" (click)="toggle.emit()">
+          {{ t('schedule.card.collapse') }}
+        </button>
 
         <span class="match__ctas">
           <a
@@ -170,7 +173,7 @@
             class="match__cta"
             [routerLink]="matchCenterLink()"
             [relativeTo]="remoteRoot">
-            Abrir Match Center completo (Head-to-Head &amp; Veto)
+            {{ t('schedule.card.openMatchCenter') }}
           </a>
         </span>
       </div>

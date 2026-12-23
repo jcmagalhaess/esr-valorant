@@ -1,8 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
 import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar/agent-avatar.component';
 import { teamLogo } from '../../../../shared/configs/assets.config';
 import { IEventLeader } from '../../../../shared/models/event.model';
+import { formatDecimal, formatInteger } from '../../../../shared/utils/format-number';
 import {
   ariaSortOf,
   ISortColumn,
@@ -31,12 +41,12 @@ export type StatsSortKey = 'nickname' | 'team' | 'rating' | 'acs' | 'kd' | 'seri
 type IStatsColumn = ISortColumn<StatsSortKey>;
 
 const COLUMNS: readonly IStatsColumn[] = [
-  { key: 'nickname', label: 'Jogador', numeric: false },
-  { key: 'team', label: 'Time', numeric: false },
-  { key: 'rating', label: 'Rating', numeric: true },
-  { key: 'acs', label: 'ACS', numeric: true },
-  { key: 'kd', label: 'K/D', numeric: true },
-  { key: 'series', label: 'Séries', numeric: true },
+  { key: 'nickname', labelKey: 'event.stats.columns.player', numeric: false },
+  { key: 'team', labelKey: 'event.stats.columns.team', numeric: false },
+  { key: 'rating', labelKey: 'glossary.ratingShort', numeric: true },
+  { key: 'acs', labelKey: 'glossary.acs', numeric: true },
+  { key: 'kd', labelKey: 'glossary.kd', numeric: true },
+  { key: 'series', labelKey: 'event.stats.columns.series', numeric: true },
 ];
 
 /**
@@ -70,6 +80,10 @@ const MAX_ROWS = 50;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventStatsComponent {
+  private readonly _i18n = inject(I18nService);
+
+  protected readonly t = this._i18n.t;
+
   public readonly leaders = input.required<readonly IEventLeader[]>();
 
   public readonly openPlayer = output<string>();
@@ -95,6 +109,7 @@ export class EventStatsComponent {
   protected readonly rows = computed<readonly ILeaderView[]>(() => {
     const { key, direction } = this.sort();
     const factor = sortFactor(direction);
+    const locale = this._i18n.intlLocale();
 
     return [...this.leaders()]
       // Desempate fixo por rating e nick: sem ele, dois jogadores com o mesmo
@@ -113,10 +128,10 @@ export class EventStatsComponent {
         teamLogo: teamLogo(leader.team.logo),
         // Formatação aqui, e não no template: duas casas no rating e nenhuma
         // no ACS é decisão de leitura, e o template não escolhe casa decimal.
-        rating: leader.rating.toFixed(2),
-        acs: `${ leader.acs }`,
-        kd: leader.kd.toFixed(2),
-        series: `${ leader.series }`,
+        rating: formatDecimal(leader.rating, locale),
+        acs: formatInteger(leader.acs, locale),
+        kd: formatDecimal(leader.kd, locale),
+        series: formatInteger(leader.series, locale),
       }));
   });
 

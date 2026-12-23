@@ -39,12 +39,23 @@ export type RegionFilter = (typeof REGION_FILTERS)[number];
 
 export type MatchRegion = Exclude<RegionFilter, 'all'>;
 
-export const REGION_LABELS: Record<RegionFilter, string> = {
-  all: 'Todos',
-  americas: 'Americas',
-  emea: 'EMEA',
-  pacific: 'Pacific',
-  cn: 'CN',
+/**
+ * Chaves do dicionário, e não os rótulos.
+ *
+ * O mapa continua existindo — e continua sendo `Record<RegionFilter, …>`, que é
+ * o que garante que uma região nova não entre sem rótulo —, mas o que ele
+ * guarda agora é a chave. Guardar o texto pronto o congelaria no idioma do
+ * primeiro carregamento, porque constante de módulo é avaliada uma vez só.
+ *
+ * `americas`, `emea`, `pacific` e `cn` são os nomes oficiais dos circuitos e
+ * têm o **mesmo valor nos três idiomas** — ver o glossário.
+ */
+export const REGION_LABEL_KEYS: Record<RegionFilter, string> = {
+  all: 'common.regions.all',
+  americas: 'common.regions.americas',
+  emea: 'common.regions.emea',
+  pacific: 'common.regions.pacific',
+  cn: 'common.regions.cn',
 };
 
 /**

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { MATCHES } from '../../data/schedule.fixture';
 import { IMatch, visibleMatches } from '../../models/match.model';
@@ -17,6 +18,8 @@ import { MatchCardComponent } from '../../components/match-card/match-card.compo
 export class ViewMatchesComponent {
   private readonly _route = inject(ActivatedRoute);
   private readonly _shell = inject(ShellStateService);
+
+  public readonly t = inject(I18nService).t;
 
   private readonly _filter = toSignal(this._route.paramMap, {
     initialValue: this._route.snapshot.paramMap,

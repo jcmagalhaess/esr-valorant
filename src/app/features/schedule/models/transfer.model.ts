@@ -43,17 +43,19 @@ export const TRANSFER_FILTERS = ['all', 'official', 'rumor', 'free-agent'] as co
 
 export type TransferFilter = (typeof TRANSFER_FILTERS)[number];
 
-export const TRANSFER_FILTER_LABELS: Record<TransferFilter, string> = {
-  all: 'Todos',
-  official: 'OFICIAL',
-  rumor: 'RUMOR',
-  'free-agent': 'FREE AGENT',
+/**
+ * Chaves do dicionário, e não os rótulos. Constante de módulo é avaliada uma
+ * vez: com o texto pronto, trocar de idioma deixaria os chips para trás.
+ */
+export const TRANSFER_STATUS_LABEL_KEYS: Record<TransferStatus, string> = {
+  official: 'schedule.transfers.filters.official',
+  rumor: 'schedule.transfers.filters.rumor',
+  'free-agent': 'schedule.transfers.filters.freeAgent',
 };
 
-export const TRANSFER_STATUS_LABELS: Record<TransferStatus, string> = {
-  official: 'OFICIAL',
-  rumor: 'RUMOR',
-  'free-agent': 'FREE AGENT',
+export const TRANSFER_FILTER_LABEL_KEYS: Record<TransferFilter, string> = {
+  all: 'schedule.transfers.filters.all',
+  ...TRANSFER_STATUS_LABEL_KEYS,
 };
 
 export function isTransferFilter(value: string): value is TransferFilter {

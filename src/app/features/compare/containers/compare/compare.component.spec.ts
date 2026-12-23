@@ -91,8 +91,8 @@ describe('CompareComponent', () => {
       expect(compare.bars().map((bar) => bar.label)).toEqual([
         'Win Rate',
         'Rating 2.1',
-        'ACS Médio',
-        'K/D Médio',
+        'Avg. ACS',
+        'Avg. K/D',
       ]);
 
       expect(el().querySelectorAll('.compare__metric').length).toBe(4);

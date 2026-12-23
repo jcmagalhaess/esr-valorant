@@ -143,7 +143,7 @@ describe('StatisticsComponent', () => {
       (botao) => botao.textContent!.trim().replace(/[▲▼]\s*$/, '').trim()
     );
 
-    expect(cabecalhos).toContain('País');
+    expect(cabecalhos).toContain('Country');
     expect(cabecalhos).not.toContain('Região');
   });
 
@@ -183,7 +183,7 @@ describe('StatisticsComponent', () => {
     fixture.detectChanges();
 
     expect(linhas().length).toBe(0);
-    expect(el.querySelector('.stats__empty')?.textContent).toContain('filtros atuais');
+    expect(el.querySelector('.stats__empty')?.textContent).toContain('current filters');
   });
 
   it('clicar no jogador abre o perfil dele', () => {
@@ -271,7 +271,7 @@ describe('StatisticsComponent — payload degradado', () => {
     const el = await build([]);
 
     expect(el.querySelectorAll('.stats__row').length).toBe(0);
-    expect(el.querySelector('.stats__empty')?.textContent).toContain('Nenhuma estatística');
+    expect(el.querySelector('.stats__empty')?.textContent).toContain('No statistics published yet');
     expect(el.querySelector('.stats__empty')?.textContent).not.toContain('filtros');
     // E não desenha o cabeçalho de uma tabela que não tem linha.
     expect(el.querySelector('.stats__table')).toBeNull();

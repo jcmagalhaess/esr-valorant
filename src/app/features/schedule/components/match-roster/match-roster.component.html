@@ -2,7 +2,7 @@
   <button type="button" class="roster__team" (click)="openTeam()">
     <val-avatar variant="square" [src]="teamLogo()" [label]="team().name" />
     <span class="roster__team-name">{{ team().name }}</span>
-    <span class="roster__team-label">Composição</span>
+    <span class="roster__team-label">{{ t('match.roster.label') }}</span>
   </button>
 
   @if (players().length > 0) {
@@ -12,7 +12,7 @@
           <button
             type="button"
             class="roster__player"
-            [attr.aria-label]="'Abrir perfil de ' + player.nickname"
+            [attr.aria-label]="t('common.openProfile', { name: player.nickname })"
             (click)="openPlayer(player)">
             <val-agent-avatar variant="square" [name]="player.agent" />
             <span class="roster__agent">{{ player.agent }}</span>
@@ -22,6 +22,6 @@
       }
     </ul>
   } @else {
-    <p class="roster__empty">Line-up ainda não anunciado.</p>
+    <p class="roster__empty">{{ t('match.roster.empty') }}</p>
   }
 </div>

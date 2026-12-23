@@ -2,8 +2,8 @@ import { ariaSortOf, ISortColumn, ISortState, nextSortState, sortFactor } from '
 
 type Key = 'nickname' | 'rating';
 
-const NICKNAME: ISortColumn<Key> = { key: 'nickname', label: 'Jogador', numeric: false };
-const RATING: ISortColumn<Key> = { key: 'rating', label: 'Rating', numeric: true };
+const NICKNAME: ISortColumn<Key> = { key: 'nickname', labelKey: 'statistics.columns.player', numeric: false };
+const RATING: ISortColumn<Key> = { key: 'rating', labelKey: 'glossary.ratingShort', numeric: true };
 
 const state = (key: Key, direction: 'asc' | 'desc'): ISortState<Key> => ({ key, direction });
 

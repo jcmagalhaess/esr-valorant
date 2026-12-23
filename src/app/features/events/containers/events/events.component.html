@@ -1,13 +1,15 @@
 <section class="events" aria-labelledby="events-title">
   <header class="events__head">
     <h2 class="events__title" id="events-title">
-      Eventos
-      <span class="events__count" [attr.aria-label]="cards().length + ' torneios nesta lista'">
+      {{ t('events.title') }}
+      <span
+        class="events__count"
+        [attr.aria-label]="t('events.countAria', { count: cards().length })">
         {{ cards().length }}
       </span>
     </h2>
 
-    <div class="events__filters" role="group" aria-label="Filtrar por estado do torneio">
+    <div class="events__filters" role="group" [attr.aria-label]="t('events.filtersAria')">
       @for (filter of filters; track filter) {
         <button
           type="button"
@@ -15,7 +17,7 @@
           [class.events__filter--active]="isSelected(filter)"
           [attr.aria-pressed]="isSelected(filter)"
           (click)="select(filter)">
-          {{ filterLabels[filter] }}
+          {{ t(filterLabelKeys[filter]) }}
           <span class="events__filter-count">{{ counts()[filter] }}</span>
         </button>
       }
@@ -60,16 +62,16 @@
         <!-- A premiação é o número que decide se o torneio importa: coluna
              própria, `tabular-nums` herdado da raiz do remote. -->
         <span class="events__prize">
-          <span class="events__prize-label">Premiação</span>
+          <span class="events__prize-label">{{ t('events.prize') }}</span>
           <span class="events__prize-value">{{ card.prizePool }}</span>
         </span>
       </a>
     } @empty {
       <p class="events__empty">
         @if (filteredOut()) {
-          Nenhum torneio para esta busca.
+          {{ t('events.emptyFiltered') }}
         } @else {
-          Nenhum torneio neste estado.
+          {{ t('events.emptyState') }}
         }
       </p>
     }

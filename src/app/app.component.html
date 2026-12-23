@@ -1,7 +1,17 @@
-<!-- Só aparece rodando sozinho: federado, o Host é quem troca o tema, e este
-     componente não existe no bundle que ele carrega. -->
+<!-- Só aparecem rodando sozinho: federado, o Host é quem troca o tema e o
+     idioma, e este componente não existe no bundle que ele carrega. -->
 <button type="button" class="dev-theme" (click)="toggleTheme()">
-  {{ theme() === 'dark' ? 'Light' : 'Dark' }} mode
+  {{ theme() === 'dark' ? t('dev.theme.light') : t('dev.theme.dark') }}
 </button>
+
+<!-- `<select>` nativo com os três idiomas escritos no **próprio** idioma: é
+     assim que um seletor de idioma se lê, e não traduzido para o idioma
+     ativo — quem procura "Português" não procura por "Portuguese". Por isso
+     estes três rótulos não entram no dicionário. -->
+<select class="dev-locale" [value]="locale()" (change)="setLocale($event)">
+  @for (option of locales; track option) {
+    <option [value]="option">{{ option }}</option>
+  }
+</select>
 
 <router-outlet />

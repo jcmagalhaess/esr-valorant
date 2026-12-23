@@ -14,10 +14,10 @@
       <span class="h2h__wins">{{ h2h().wins2 }}</span>
     </span>
     @if (h2h().draws > 0) {
-      <span class="h2h__draws">{{ h2h().draws }} empate(s)</span>
+      <span class="h2h__draws">{{ t('match.h2h.draws', { count: h2h().draws }) }}</span>
     }
   } @else {
-    <span class="h2h__hidden">Retrospecto oculto</span>
+    <span class="h2h__hidden">{{ t('match.h2h.recordHidden') }}</span>
   }
 
   <span class="h2h__side">
@@ -47,12 +47,12 @@
               <span class="h2h__points" [class.h2h__points--won]="row.won2">{{ row.score2 }}</span>
             </span>
           } @else {
-            <span class="h2h__score h2h__score--hidden">Placar oculto</span>
+            <span class="h2h__score h2h__score--hidden">{{ t('match.h2h.scoreHidden') }}</span>
           }
         </a>
       </li>
     }
   </ul>
 } @else {
-  <p class="h2h__empty">Primeiro encontro entre os dois.</p>
+  <p class="h2h__empty">{{ t('match.h2h.empty') }}</p>
 }

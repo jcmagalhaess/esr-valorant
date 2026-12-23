@@ -165,10 +165,11 @@ export const EVENT_STATUSES = ['live', 'upcoming', 'finished'] as const;
 
 export type EventStatus = (typeof EVENT_STATUSES)[number];
 
-export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
-  live: 'Em andamento',
-  upcoming: 'Em breve',
-  finished: 'Finalizado',
+/** Chaves do dicionário. O texto pronto numa constante congelaria no idioma inicial. */
+export const EVENT_STATUS_LABEL_KEYS: Record<EventStatus, string> = {
+  live: 'events.status.live',
+  upcoming: 'events.status.upcoming',
+  finished: 'events.status.finished',
 };
 
 /** Valores do filtro da aba Eventos. `all` é filtro, e não estado de torneio. */
@@ -176,9 +177,9 @@ export const EVENT_STATUS_FILTERS = ['all', 'live', 'upcoming', 'finished'] as c
 
 export type EventStatusFilter = (typeof EVENT_STATUS_FILTERS)[number];
 
-export const EVENT_STATUS_FILTER_LABELS: Record<EventStatusFilter, string> = {
-  all: 'Todos',
-  ...EVENT_STATUS_LABELS,
+export const EVENT_STATUS_FILTER_LABEL_KEYS: Record<EventStatusFilter, string> = {
+  all: 'events.status.all',
+  ...EVENT_STATUS_LABEL_KEYS,
 };
 
 const DAY_MS = 24 * 60 * 60_000;

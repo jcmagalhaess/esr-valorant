@@ -12,6 +12,11 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "esModuleInterop": true,
+    // Os dicionários de `src/locales/` são JSON de verdade, e não `.ts`: é o
+    // formato que uma ferramenta de tradução consome e o que o teste de
+    // paridade compara sem passar pelo compilador. `en` entra estático e os
+    // outros dois por `import()`, que o bundler transforma em chunk próprio.
+    "resolveJsonModule": true,
     "experimentalDecorators": true,
     "moduleResolution": "bundler",
     "importHelpers": true,

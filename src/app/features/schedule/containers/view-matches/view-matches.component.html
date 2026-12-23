@@ -7,9 +7,9 @@
   } @empty {
     <p class="matches-view__empty">
       @if (filteredOut()) {
-        Nenhuma partida com os filtros atuais.
+        {{ t('schedule.matches.emptyFiltered') }}
       } @else {
-        Nenhuma partida nesta aba.
+        {{ t('schedule.matches.emptyTab') }}
       }
     </p>
   }

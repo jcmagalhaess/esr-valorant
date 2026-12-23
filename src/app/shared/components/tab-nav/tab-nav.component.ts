@@ -1,16 +1,20 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   ElementRef,
+  inject,
   input,
   output,
   viewChildren,
 } from '@angular/core';
+import { I18nService } from '../../../core/i18n/i18n.service';
 
 export interface ITabItem {
   /** Forma segura (`^[a-z0-9][a-z0-9-]*$`): vira `id` de painel e, um dia, query param. */
   id: string;
-  label: string;
+  /** Chave do dicionário: as listas de aba são constantes de módulo. */
+  labelKey: string;
 }
 
 /**
@@ -33,7 +37,7 @@ export interface ITabItem {
   standalone: true,
   imports: [],
   template: `
-    <div class="tabs__list" role="tablist" [attr.aria-label]="label()">
+    <div class="tabs__list" role="tablist" [attr.aria-label]="ariaLabel()">
       @for (tab of tabs(); track tab.id; let index = $index) {
         <button
           type="button"
@@ -50,7 +54,7 @@ export interface ITabItem {
           (keydown.arrowleft)="move(index, -1)"
           (keydown.home)="move(index, -index)"
           (keydown.end)="move(index, tabs().length - 1 - index)">
-          {{ tab.label }}
+          {{ t(tab.labelKey) }}
         </button>
       }
     </div>
@@ -64,10 +68,18 @@ export class TabNavComponent {
 
   public readonly active = input.required<string>();
 
-  /** O que a `tablist` anuncia — "Abas do perfil", "Abas do torneio". */
-  public readonly label = input('Abas');
+  /**
+   * Chave do que a `tablist` anuncia — `profile.player.tabsAria`,
+   * `event.tabsAria`. Vazio cai em "Abas", que é melhor que uma `tablist` sem
+   * nome, mas pior que um nome próprio quando há duas na mesma tela.
+   */
+  public readonly labelKey = input('');
 
   public readonly select = output<string>();
+
+  protected readonly t = inject(I18nService).t;
+
+  protected readonly ariaLabel = computed(() => this.t(this.labelKey() || 'common.tabs'));
 
   private readonly _buttons = viewChildren<ElementRef<HTMLButtonElement>>('tab');
 

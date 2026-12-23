@@ -10,11 +10,11 @@
           d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 4 4" />
       </svg>
     </span>
-    <span class="u-sr-only">Search player or team</span>
+    <span class="u-sr-only">{{ t('filterBar.label') }}</span>
     <input
       type="search"
       class="filter-bar__input"
-      placeholder="Search player or team — aspas, LOUD, FNC"
+      [placeholder]="t('filterBar.placeholder')"
       autocomplete="off"
       spellcheck="false"
       [value]="searchQuery()"
@@ -24,14 +24,14 @@
   <!-- Badge e botão num invólucro: empilhados, eles dividem a linha de baixo
        em vez de cada um ocupar uma própria. -->
   <span class="filter-bar__meta">
-    <span class="filter-bar__badge">Valorant</span>
+    <span class="filter-bar__badge">{{ t('filterBar.badge') }}</span>
 
     <button
       type="button"
       class="filter-bar__clear"
       [disabled]="!hasActiveFilters()"
       (click)="clear()">
-      Limpar filtros
+      {{ t('filterBar.clear') }}
     </button>
   </span>
 </div>

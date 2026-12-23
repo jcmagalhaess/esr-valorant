@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { IMapResult } from '../../models/match-detail.model';
 
 /**
@@ -18,6 +19,8 @@ import { IMapResult } from '../../models/match-detail.model';
   styleUrl: './match-maps.component.scss',
 })
 export class MatchMapsComponent {
+  public readonly t = inject(I18nService).t;
+
   public readonly maps = input.required<readonly IMapResult[]>();
 
   public readonly team1Name = input.required<string>();
@@ -26,5 +29,13 @@ export class MatchMapsComponent {
   /** Rounds de um mapa não empatam no formato competitivo; `>` basta. */
   public won1(result: IMapResult): boolean {
     return result.score1 > result.score2;
+  }
+
+  /**
+   * "LEVIATÁN: 13 rounds" — o nome do time vem do dado, o resto do dicionário,
+   * e o plural de `rounds` é do idioma.
+   */
+  public roundsAria(team: string, score: number): string {
+    return this.t('match.maps.roundsAria', { team, count: score });
   }
 }

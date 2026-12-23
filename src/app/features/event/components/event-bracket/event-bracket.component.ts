@@ -7,6 +7,7 @@ import {
   output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { REMOTE_ROOT_ROUTE } from '../../../../core/layout/remote-root-route';
 import { ClockService } from '../../../../core/state/clock.service';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
@@ -63,16 +64,17 @@ interface IBracketSectionView {
   columns: readonly IBracketColumn[];
 }
 
-const TONES: Record<string, string> = {
-  done: 'FINAL',
-  live: 'LIVE',
-  scheduled: 'UPCOMING',
+const TONE_KEYS: Record<string, string> = {
+  done: 'common.status.finished',
+  live: 'common.status.live',
+  scheduled: 'common.status.upcoming',
 };
 
-const SECTION_LABELS: Record<BracketSection, string> = {
-  upper: 'Upper Bracket',
-  lower: 'Lower Bracket',
-  final: 'Grand Final',
+/** Glossário: `Upper Bracket`, `Lower Bracket` e `Grand Final` não traduzem. */
+const SECTION_LABEL_KEYS: Record<BracketSection, string> = {
+  upper: 'glossary.upperBracket',
+  lower: 'glossary.lowerBracket',
+  final: 'glossary.grandFinal',
 };
 
 const SECTION_ORDER: readonly BracketSection[] = ['upper', 'lower', 'final'];
@@ -102,6 +104,9 @@ const SECTION_ORDER: readonly BracketSection[] = ['upper', 'lower', 'final'];
 })
 export class EventBracketComponent {
   private readonly _clock = inject(ClockService);
+  private readonly _i18n = inject(I18nService);
+
+  protected readonly t = this._i18n.t;
 
   /** Mount point do remote: é contra ele que os links do chaveamento resolvem. */
   protected readonly remoteRoot = inject(REMOTE_ROOT_ROUTE);
@@ -113,6 +118,7 @@ export class EventBracketComponent {
 
   protected readonly sections = computed<readonly IBracketSectionView[]>(() => {
     const timezone = this._clock.timezone();
+    const locale = this._i18n.intlLocale();
     const rounds = this.rounds();
 
     return SECTION_ORDER.flatMap((section) => {
@@ -126,13 +132,15 @@ export class EventBracketComponent {
 
       return [{
         id: section,
-        label: SECTION_LABELS[section],
+        label: this.t(SECTION_LABEL_KEYS[section]),
         rows,
+        // `round.label` (`Upper Semifinals`, `Grand Final`) vem do **dado**, e
+        // não do dicionário: é como a organização do torneio nomeou a rodada.
         columns: owned.map((round, index) => ({
           id: round.id,
           label: round.label,
           cards: round.matches.map((match, position) =>
-            this._card(match, timezone, index, position, owned.length)
+            this._card(match, locale, timezone, index, position, owned.length)
           ),
         })),
       }];
@@ -145,6 +153,7 @@ export class EventBracketComponent {
 
   private _card(
     match: IBracketMatch,
+    locale: string,
     timezone: string,
     column: number,
     position: number,
@@ -156,18 +165,18 @@ export class EventBracketComponent {
     return {
       id: match.id,
       sides,
-      status: TONES[match.status],
+      status: this.t(TONE_KEYS[match.status]),
       tone: match.status,
       // Data vazia é o normal numa chave que ainda não foi marcada; `formatDay`
       // devolveria `--`, que ocupa espaço sem informar nada.
-      when: match.date === '' ? '' : formatDay(match.date, timezone),
+      when: match.date === '' ? '' : formatDay(match.date, locale, timezone),
       // A partir da **raiz do remote**, via `[relativeTo]`. Contar `..` daqui
       // não funciona: a navegação relativa sobe um segmento e para no teto da
       // rota atual, então o segundo `..` sairia literal na URL e o link não
       // levaria a lugar nenhum. Rota absoluta também não serve — funciona
       // rodando sozinho e, dentro do Host, navega para **fora** do Valorant.
       link: match.matchId === null ? null : ['schedule', 'match', match.matchId],
-      label: `Abrir Match Center: ${ names }`,
+      label: this.t('event.bracket.openMatchCenter', { teams: names }),
       row: this._row(column, position),
       fed: column > 0,
       feeds: column < columns - 1,
@@ -192,7 +201,7 @@ export class EventBracketComponent {
     const score = side === 'a' ? match.scoreA : match.scoreB;
 
     if (team === null) {
-      return { teamId: null, name: 'A definir', logo: '', score: '', outcome: 'none' };
+      return { teamId: null, name: this.t('common.tbd'), logo: '', score: '', outcome: 'none' };
     }
 
     return {

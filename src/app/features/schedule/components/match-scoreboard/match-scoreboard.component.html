@@ -14,11 +14,11 @@
 
     <thead>
       <tr>
-        <th scope="col" class="scoreboard__col-player">Jogador</th>
-        <th scope="col" class="scoreboard__col-num">K-D</th>
-        <th scope="col" class="scoreboard__col-num">ADR</th>
-        <th scope="col" class="scoreboard__col-num">KAST</th>
-        <th scope="col" class="scoreboard__col-num">Rating</th>
+        <th scope="col" class="scoreboard__col-player">{{ t('match.scoreboard.columns.player') }}</th>
+        <th scope="col" class="scoreboard__col-num">{{ t('glossary.kdShort') }}</th>
+        <th scope="col" class="scoreboard__col-num">{{ t('glossary.adr') }}</th>
+        <th scope="col" class="scoreboard__col-num">{{ t('glossary.kast') }}</th>
+        <th scope="col" class="scoreboard__col-num">{{ t('glossary.ratingShort') }}</th>
       </tr>
     </thead>
 
@@ -36,7 +36,7 @@
           </th>
 
           <td class="scoreboard__col-num">
-            <span class="scoreboard__kd">{{ row.kills }}-{{ row.deaths }}</span>
+            <span class="scoreboard__kd">{{ kd(row) }}</span>
             <span
               class="scoreboard__diff"
               [class.scoreboard__diff--up]="difference(row) > 0"
@@ -45,9 +45,9 @@
             </span>
           </td>
 
-          <td class="scoreboard__col-num">{{ row.adr }}</td>
-          <td class="scoreboard__col-num">{{ row.kast }}%</td>
-          <td class="scoreboard__col-num scoreboard__rating">{{ row.rating.toFixed(2) }}</td>
+          <td class="scoreboard__col-num">{{ adr(row) }}</td>
+          <td class="scoreboard__col-num">{{ kast(row) }}</td>
+          <td class="scoreboard__col-num scoreboard__rating">{{ rating(row) }}</td>
         </tr>
       }
     </tbody>
@@ -55,6 +55,6 @@
   </div>
 } @else {
   <p class="scoreboard__empty">
-    Sem estatísticas para {{ team().name }}: a partida ainda não começou.
+    {{ t('match.scoreboard.empty', { team: team().name }) }}
   </p>
 }

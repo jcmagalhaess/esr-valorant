@@ -18,7 +18,12 @@ export type SortDirection = 'asc' | 'desc';
 /** Uma coluna ordenável. `numeric` decide o alinhamento **e** o sentido inicial. */
 export interface ISortColumn<K extends string> {
   key: K;
-  label: string;
+  /**
+   * Chave do dicionário, e não o rótulo. As listas de coluna são constantes de
+   * módulo — avaliadas uma vez —, então o texto pronto ficaria no idioma do
+   * primeiro carregamento e o cabeçalho não acompanharia a troca.
+   */
+  labelKey: string;
   numeric: boolean;
 }
 

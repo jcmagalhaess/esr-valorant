@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CatalogService } from '../../../../core/data/catalog.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { REMOTE_ROOT_ROUTE } from '../../../../core/layout/remote-root-route';
 import { ClockService } from '../../../../core/state/clock.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
 import { eventLogo } from '../../../../shared/configs/assets.config';
 import {
-  EVENT_STATUS_FILTER_LABELS,
+  EVENT_STATUS_FILTER_LABEL_KEYS,
   EVENT_STATUS_FILTERS,
-  EVENT_STATUS_LABELS,
+  EVENT_STATUS_LABEL_KEYS,
   EventStatus,
   EventStatusFilter,
   eventStatus,
@@ -71,11 +72,14 @@ export class EventsComponent {
   private readonly _catalog = inject(CatalogService);
   private readonly _clock = inject(ClockService);
   private readonly _shell = inject(ShellStateService);
+  private readonly _i18n = inject(I18nService);
 
   protected readonly remoteRoot = inject(REMOTE_ROOT_ROUTE);
 
+  protected readonly t = this._i18n.t;
+
   protected readonly filters = EVENT_STATUS_FILTERS;
-  protected readonly filterLabels = EVENT_STATUS_FILTER_LABELS;
+  protected readonly filterLabelKeys = EVENT_STATUS_FILTER_LABEL_KEYS;
 
   protected readonly status = signal<EventStatusFilter>('all');
 
@@ -87,6 +91,7 @@ export class EventsComponent {
   private readonly _searched = computed<readonly IEventCard[]>(() => {
     const now = new Date(this._minute() * MINUTE);
     const timezone = this._clock.timezone();
+    const locale = this._i18n.intlLocale();
     // `includes` em minúsculas, e não `RegExp`: a query vem do campo de busca, e
     // metacaractere digitado ali (`(`, `*`, `[`) viraria um padrão inválido — ou,
     // pior, um catastrófico. Mesma política de `searchMatches`.
@@ -100,7 +105,7 @@ export class EventsComponent {
           event.location.toLowerCase().includes(needle) ||
           event.region.toLowerCase().includes(needle)
       )
-      .map((event) => this._card(event, now, timezone));
+      .map((event) => this._card(event, now, locale, timezone));
   });
 
   /**
@@ -145,7 +150,12 @@ export class EventsComponent {
     return this.status() === status;
   }
 
-  private _card(event: IEventSummary, now: Date, timezone: string): IEventCard {
+  private _card(
+    event: IEventSummary,
+    now: Date,
+    locale: string,
+    timezone: string
+  ): IEventCard {
     const status = eventStatus(event, now);
 
     return {
@@ -153,14 +163,15 @@ export class EventsComponent {
       name: event.name,
       logo: eventLogo(event.logo),
       status,
-      statusLabel: EVENT_STATUS_LABELS[status],
-      period: this._period(event, timezone),
+      statusLabel: this.t(EVENT_STATUS_LABEL_KEYS[status]),
+      period: this._period(event, locale, timezone),
       location: event.location,
       region: event.region,
       prizePool: event.prizePool,
       // Singular quando é um: "1 equipes" é o tipo de detalhe que denuncia a
-      // tela inteira como gerada.
-      teams: `${ event.teamCount } ${ event.teamCount === 1 ? 'equipe' : 'equipes' }`,
+      // tela inteira como gerada. A escolha é do `Intl.PluralRules`, e não de
+      // um `=== 1` — a regra é do idioma.
+      teams: this.t('events.teams', { count: event.teamCount }),
       link: ['event', event.id],
     };
   }
@@ -177,11 +188,13 @@ export class EventsComponent {
    * card cujo badge, por `eventStatus`, já tinha concluído que não há
    * calendário. Uma pergunta só, nos dois lugares.
    */
-  private _period(event: IEventSummary, timezone: string): string {
-    const start = isKnownDate(event.startDate) ? formatDay(event.startDate, timezone) : '';
-    const end = isKnownDate(event.endDate) ? formatDay(event.endDate, timezone) : '';
+  private _period(event: IEventSummary, locale: string, timezone: string): string {
+    const start = isKnownDate(event.startDate)
+      ? formatDay(event.startDate, locale, timezone)
+      : '';
+    const end = isKnownDate(event.endDate) ? formatDay(event.endDate, locale, timezone) : '';
 
-    if (start === '' && end === '') return 'Data a confirmar';
+    if (start === '' && end === '') return this.t('events.unscheduled');
     if (start === '') return end;
     if (end === '' || end === start) return start;
 

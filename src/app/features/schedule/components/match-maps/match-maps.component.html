@@ -2,21 +2,23 @@
   <ul class="maps__list">
     @for (result of maps(); track $index) {
       <li class="maps__row">
-        <span class="maps__index" aria-hidden="true">Mapa {{ $index + 1 }}</span>
+        <span class="maps__index" aria-hidden="true">
+          {{ t('match.maps.index', { number: $index + 1 }) }}
+        </span>
         <span class="maps__name">{{ result.map }}</span>
 
         <span class="maps__score">
           <span
             class="maps__points"
             [class.maps__points--won]="won1(result)"
-            [attr.aria-label]="team1Name() + ': ' + result.score1 + ' rounds'">
+            [attr.aria-label]="roundsAria(team1Name(), result.score1)">
             {{ result.score1 }}
           </span>
           <span class="maps__sep" aria-hidden="true">–</span>
           <span
             class="maps__points"
             [class.maps__points--won]="!won1(result)"
-            [attr.aria-label]="team2Name() + ': ' + result.score2 + ' rounds'">
+            [attr.aria-label]="roundsAria(team2Name(), result.score2)">
             {{ result.score2 }}
           </span>
         </span>
@@ -24,5 +26,5 @@
     }
   </ul>
 } @else {
-  <p class="maps__empty">Nenhum mapa jogado ainda.</p>
+  <p class="maps__empty">{{ t('match.maps.empty') }}</p>
 }

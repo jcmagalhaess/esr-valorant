@@ -11,7 +11,11 @@
   [attr.aria-label]="label()">
   <div class="modal__chrome">
     @if (canGoBack()) {
-      <button type="button" class="modal__btn" aria-label="Voltar" (click)="back.emit()">
+      <button
+        type="button"
+        class="modal__btn"
+        [attr.aria-label]="t('common.back')"
+        (click)="back.emit()">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
           <path
             fill="none"
@@ -24,7 +28,11 @@
       </button>
     }
 
-    <button type="button" class="modal__btn" aria-label="Fechar" (click)="close.emit()">
+    <button
+      type="button"
+      class="modal__btn"
+      [attr.aria-label]="t('common.close')"
+      (click)="close.emit()">
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
         <path
           fill="none"

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { REMOTE_ROOT_ROUTE } from '../../../../core/layout/remote-root-route';
 import { RegionFilterComponent } from '../../../../core/region-filter/region-filter.component';
 import { SpoilerToggleComponent } from '../../../../core/spoiler-toggle/spoiler-toggle.component';
@@ -36,6 +37,8 @@ export class LivePlayComponent {
   private readonly _catalog = inject(CatalogService);
 
   protected readonly remoteRoot = inject(REMOTE_ROOT_ROUTE);
+
+  protected readonly t = inject(I18nService).t;
 
   /** Para o estado vazio: "não há série ao vivo" é diferente de "ligue a agenda". */
   protected readonly scheduleLink = ['schedule'];

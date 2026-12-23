@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { REMOTE_ROOT_ROUTE } from '../layout/remote-root-route';
-import { REGION_LABELS } from '../../features/schedule/models/match.model';
+import { REGION_LABEL_KEYS } from '../../features/schedule/models/match.model';
 import { AgentAvatarComponent } from '../../shared/components/agent-avatar/agent-avatar.component';
 import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
 import { ModalShellComponent } from '../../shared/components/modal-shell/modal-shell.component';
@@ -22,8 +22,10 @@ import {
   resolveSplit,
 } from '../../shared/models/team.model';
 import { formatDay } from '../../shared/utils/format-date';
+import { formatDecimal, formatPercent } from '../../shared/utils/format-number';
 import { CatalogService } from '../data/catalog.service';
 import { ValorantAssetsService } from '../data/valorant-assets.service';
+import { I18nService } from '../i18n/i18n.service';
 import { ClockService } from '../state/clock.service';
 import { ShellStateService } from '../state/shell-state.service';
 
@@ -53,6 +55,9 @@ export class TeamProfileComponent {
   private readonly _clock = inject(ClockService);
   private readonly _router = inject(Router);
   private readonly _assets = inject(ValorantAssetsService);
+  private readonly _i18n = inject(I18nService);
+
+  public readonly t = this._i18n.t;
 
   /**
    * A rota **raiz do remote**, e não a tela que está no outlet.
@@ -111,7 +116,9 @@ export class TeamProfileComponent {
   public readonly label = computed(() => {
     const team = this.team();
 
-    return team === null ? 'Time não encontrado' : `Perfil de ${ team.name }`;
+    return team === null
+      ? this.t('profile.team.missing')
+      : this.t('common.profileTitle', { name: team.name });
   });
 
   public readonly logo = computed(() => {
@@ -123,7 +130,7 @@ export class TeamProfileComponent {
   public readonly region = computed(() => {
     const team = this.team();
 
-    return team === null ? '' : REGION_LABELS[team.region];
+    return team === null ? '' : this.t(REGION_LABEL_KEYS[team.region]);
   });
 
   /**
@@ -146,7 +153,12 @@ export class TeamProfileComponent {
   public readonly teamLogo = teamLogo;
 
   public rating(slot: IRosterSlot): string {
-    return slot.rating.toFixed(2);
+    return formatDecimal(slot.rating, this._i18n.intlLocale());
+  }
+
+  /** `71%` / `71 %` — o espaço antes do sinal é convenção do espanhol. */
+  public winRate(value: number): string {
+    return formatPercent(value, this._i18n.intlLocale());
   }
 
   /**
@@ -154,7 +166,11 @@ export class TeamProfileComponent {
    * diz do que é o percentual.
    */
   public mapAria(map: IMapStat): string {
-    return `${ map.map }: ${ map.winRate }% de vitórias em ${ this.playedLabel(map) }`;
+    return this.t('profile.team.mapAria', {
+      map: map.map,
+      rate: this.winRate(map.winRate),
+      played: this.playedLabel(map),
+    });
   }
 
   /** Arte oficial do mapa. Vazia enquanto a API não respondeu — e aí fica só o nome. */
@@ -163,11 +179,16 @@ export class TeamProfileComponent {
   }
 
   public playedLabel(map: IMapStat): string {
-    return map.played === 1 ? '1 jogo' : `${ map.played } jogos`;
+    return this.t('profile.team.played', { count: map.played });
   }
 
   public day(match: ITeamRecentMatch): string {
-    return formatDay(match.date, this._clock.timezone());
+    return formatDay(match.date, this._i18n.intlLocale(), this._clock.timezone());
+  }
+
+  /** `V`/`D` em pt-BR e es, `W`/`L` em en — a inicial é a da palavra. */
+  public resultOf(match: ITeamRecentMatch): string {
+    return this.t(match.result === 'win' ? 'common.result.win' : 'common.result.loss');
   }
 
   /** Troca de recorte. Id desconhecido cai no mais recente, via `resolveSplit`. */

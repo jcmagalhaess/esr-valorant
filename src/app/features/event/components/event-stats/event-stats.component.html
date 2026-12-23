@@ -1,20 +1,16 @@
 @if (rows().length === 0) {
   <p class="stats__empty">
-    Nenhuma série deste torneio foi disputada ainda.
-    <span class="stats__empty-hint">
-      As médias aparecem quando a primeira partida terminar.
-    </span>
+    {{ t('event.stats.empty') }}
+    <span class="stats__empty-hint">{{ t('event.stats.emptyHint') }}</span>
   </p>
 } @else {
-  <div class="stats__scroll" tabindex="0" role="group" aria-label="Líderes do torneio">
+  <div class="stats__scroll" tabindex="0" role="group" [attr.aria-label]="t('event.stats.scrollAria')">
     <table class="stats__table">
-      <caption class="u-sr-only">
-        Líderes do torneio. Clique no título de uma coluna para ordenar por ela.
-      </caption>
+      <caption class="u-sr-only">{{ t('event.stats.caption') }}</caption>
 
       <thead>
         <tr>
-          <th scope="col" class="stats__pos">#</th>
+          <th scope="col" class="stats__pos">{{ t('event.standings.columns.position') }}</th>
 
           <!-- O botão é o que torna o cabeçalho acionável pelo teclado: um
                `<th>` com `(click)` não recebe foco e não responde a Enter.
@@ -30,7 +26,7 @@
                 class="stats__sort"
                 [class.stats__sort--active]="isSorted(column)"
                 (click)="sortBy(column)">
-                {{ column.label }}
+                {{ t(column.labelKey) }}
                 <span class="stats__arrow" aria-hidden="true">
                   @if (isSorted(column)) {
                     {{ ariaSort(column) === 'ascending' ? '▲' : '▼' }}
@@ -51,7 +47,7 @@
               <button
                 type="button"
                 class="stats__player"
-                [attr.aria-label]="'Abrir perfil de ' + row.nickname"
+                [attr.aria-label]="t('common.openProfile', { name: row.nickname })"
                 (click)="openPlayer.emit(row.playerId)">
                 <val-agent-avatar [name]="row.agent" [label]="row.nickname" />
                 <span class="stats__identity">
@@ -65,7 +61,7 @@
               <button
                 type="button"
                 class="stats__team"
-                [attr.aria-label]="'Abrir perfil de ' + row.teamName"
+                [attr.aria-label]="t('common.openProfile', { name: row.teamName })"
                 (click)="openTeam.emit(row.teamId)">
                 <val-avatar variant="square" [src]="row.teamLogo" [label]="row.teamName" />
                 <span class="stats__team-name">{{ row.teamName }}</span>

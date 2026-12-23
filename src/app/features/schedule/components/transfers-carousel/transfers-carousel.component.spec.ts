@@ -45,9 +45,9 @@ describe('TransfersCarouselComponent', () => {
 
   it('mostra os quatro filtros, na ordem declarada', () => {
     expect(chips().map((c) => c.textContent?.trim())).toEqual([
-      'Todos',
-      'OFICIAL',
-      'RUMOR',
+      'All',
+      'OFFICIAL',
+      'RUMOUR',
       'FREE AGENT',
     ]);
   });

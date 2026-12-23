@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar/agent-avatar.component';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
@@ -28,6 +29,8 @@ import { IAgentPick } from '../../models/match-detail.model';
 })
 export class MatchRosterComponent {
   private readonly _shell = inject(ShellStateService);
+
+  public readonly t = inject(I18nService).t;
 
   public readonly team = input.required<ITeamRef>();
 

@@ -31,13 +31,13 @@
       <button
         type="button"
         class="transfer__team"
-        [attr.aria-label]="'Abrir perfil de ' + origem.name"
+        [attr.aria-label]="t('common.openProfile', { name: origem.name })"
         [title]="origem.name"
         (click)="openTeam(origem)">
         {{ short(origem) }}
       </button>
     } @else {
-      <span class="transfer__team transfer__team--none">Free agent</span>
+      <span class="transfer__team transfer__team--none">{{ t('glossary.freeAgent') }}</span>
     }
 
     <span class="transfer__arrow" aria-hidden="true">
@@ -56,13 +56,13 @@
       <button
         type="button"
         class="transfer__team transfer__team--to"
-        [attr.aria-label]="'Abrir perfil de ' + destino.name"
+        [attr.aria-label]="t('common.openProfile', { name: destino.name })"
         [title]="destino.name"
         (click)="openTeam(destino)">
         {{ short(destino) }}
       </button>
     } @else {
-      <span class="transfer__team transfer__team--none">Free agent</span>
+      <span class="transfer__team transfer__team--none">{{ t('glossary.freeAgent') }}</span>
     }
   </div>
 </article>

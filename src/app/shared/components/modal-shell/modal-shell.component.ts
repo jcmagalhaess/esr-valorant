@@ -3,10 +3,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  inject,
   input,
   output,
   viewChild,
 } from '@angular/core';
+import { I18nService } from '../../../core/i18n/i18n.service';
 
 /**
  * A casca dos modais de perfil: backdrop, foco, `Esc`, fechar e voltar.
@@ -33,6 +35,8 @@ import {
   },
 })
 export class ModalShellComponent {
+  protected readonly t = inject(I18nService).t;
+
   /** Vai para o `aria-label` do diálogo — é o que o leitor de tela anuncia ao entrar. */
   public readonly label = input.required<string>();
 

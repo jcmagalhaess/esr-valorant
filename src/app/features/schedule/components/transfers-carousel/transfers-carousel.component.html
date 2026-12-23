@@ -14,15 +14,15 @@
       </span>
 
       <span class="market__heading-text">
-        <h2 class="market__title" id="market-title">Mercado &amp; Transferências</h2>
-        <p class="market__lead">Movimentações de elenco em tempo real</p>
+        <h2 class="market__title" id="market-title">{{ t('schedule.transfers.title') }}</h2>
+        <p class="market__lead">{{ t('schedule.transfers.lead') }}</p>
       </span>
     </div>
 
     <!-- Chips e setas na mesma faixa do título: a linha extra que os chips
          ocupavam sozinhos empurrava os cards para baixo sem acrescentar nada. -->
     <div class="market__controls">
-      <div class="market__filters" role="group" aria-label="Filtrar transferências">
+      <div class="market__filters" role="group" [attr.aria-label]="t('schedule.transfers.filtersAria')">
         @for (filter of filters; track filter) {
           <button
             type="button"
@@ -30,7 +30,7 @@
             [class.market__chip--active]="isActive(filter)"
             [attr.aria-pressed]="isActive(filter)"
             (click)="select(filter)">
-            {{ labels[filter] }}
+            {{ t(labelKeys[filter]) }}
           </button>
         }
       </div>
@@ -39,7 +39,7 @@
         <button
           type="button"
           class="market__arrow"
-          aria-label="Anterior"
+          [attr.aria-label]="t('common.previous')"
           [disabled]="!canPrev()"
           (click)="prev()">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
@@ -55,7 +55,7 @@
         <button
           type="button"
           class="market__arrow"
-          aria-label="Próximo"
+          [attr.aria-label]="t('common.next')"
           [disabled]="!canNext()"
           (click)="next()">
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
@@ -98,7 +98,7 @@
     </div>
 
     @if (pages() > 1) {
-      <div class="market__dots" role="tablist" aria-label="Páginas">
+      <div class="market__dots" role="tablist" [attr.aria-label]="t('schedule.transfers.pagesAria')">
         @for (dot of dots(); track dot) {
           <button
             type="button"
@@ -106,12 +106,12 @@
             role="tab"
             [class.market__dot--active]="dot === page()"
             [attr.aria-selected]="dot === page()"
-            [attr.aria-label]="'Página ' + (dot + 1)"
+            [attr.aria-label]="t('schedule.transfers.pageAria', { number: dot + 1 })"
             (click)="goTo(dot)"></button>
         }
       </div>
     }
   } @else {
-    <p class="market__empty">Nenhuma movimentação neste filtro.</p>
+    <p class="market__empty">{{ t('schedule.transfers.empty') }}</p>
   }
 </section>

@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
 import { teamLogo } from '../../../../shared/configs/assets.config';
 import {
@@ -57,6 +65,8 @@ interface IPickemSection {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventPickemComponent {
+  protected readonly t = inject(I18nService).t;
+
   public readonly rounds = input.required<readonly IBracketRound[]>();
 
   public readonly picks = input.required<PickemPicks>();
@@ -97,7 +107,11 @@ export class EventPickemComponent {
       score: match.status === 'scheduled' ? '' : `${ match.scoreA } – ${ match.scoreB }`,
       // O grupo precisa de nome próprio: sem ele, o leitor de tela anuncia dois
       // botões soltos e a pessoa não sabe de qual confronto são.
-      label: `${ round }: ${ options.map((option) => option.name).join(' x ') } — ${ note }`,
+      label: this.t('event.pickem.rowAria', {
+        round,
+        teams: options.map((option) => option.name).join(' x '),
+        note,
+      }),
       options,
     };
   }
@@ -111,7 +125,7 @@ export class EventPickemComponent {
     if (team === null) {
       return {
         teamId: '',
-        name: 'A definir',
+        name: this.t('common.tbd'),
         logo: '',
         known: false,
         picked: false,
@@ -147,11 +161,14 @@ export class EventPickemComponent {
   }
 
   private _note(match: IBracketMatch, open: boolean): string {
-    if (match.winnerId !== null || match.status === 'done') return 'Encerrado';
-    if (match.status === 'live') return 'Em andamento';
-    if (!open) return 'Aguardando classificados';
+    if (match.winnerId !== null || match.status === 'done') {
+      return this.t('event.pickem.note.closed');
+    }
 
-    return 'Aberto para palpite';
+    if (match.status === 'live') return this.t('event.pickem.note.live');
+    if (!open) return this.t('event.pickem.note.waiting');
+
+    return this.t('event.pickem.note.open');
   }
 
   protected pick(row: IPickemRow, option: IPickemOption): void {

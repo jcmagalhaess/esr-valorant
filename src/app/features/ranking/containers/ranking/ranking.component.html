@@ -1,14 +1,14 @@
 <section class="ranking" aria-labelledby="ranking-title">
   <header class="ranking__head">
     <h2 class="ranking__title" id="ranking-title">
-      Global Ranking
-      <span class="ranking__count" [attr.aria-label]="total() + ' times neste ranking'">
+      {{ t('ranking.title') }}
+      <span class="ranking__count" [attr.aria-label]="t('ranking.countAria', { count: total() })">
         {{ total() }}
       </span>
     </h2>
 
     <div class="ranking__tools">
-      <val-region-filter label="Filtrar o ranking por região" />
+      <val-region-filter labelKey="ranking.regionAria" />
     </div>
   </header>
 
@@ -32,7 +32,7 @@
         <button
           type="button"
           class="ranking__team"
-          [attr.aria-label]="'Abrir perfil de ' + row.name"
+          [attr.aria-label]="t('common.openProfile', { name: row.name })"
           (click)="openTeam(row)">
           <val-avatar variant="square" [src]="row.logo" [label]="row.name" />
 
@@ -47,13 +47,15 @@
 
         <!-- O elenco é a razão de a linha não ser só número: é daqui que se
              chega ao jogador sem passar pelo perfil do time. -->
-        <ul class="ranking__roster" [attr.aria-label]="'Elenco atual de ' + row.name">
+        <ul class="ranking__roster" [attr.aria-label]="t('ranking.rosterAria', { name: row.name })">
           @for (chip of row.roster; track chip.playerId) {
             <li>
               <button
                 type="button"
                 class="ranking__chip"
-                [attr.aria-label]="'Abrir perfil de ' + chip.nickname + ', ' + chip.role"
+                [attr.aria-label]="
+                  t('ranking.rosterChipAria', { name: chip.nickname, role: chip.role })
+                "
                 (click)="openPlayer(chip)">
                 <val-agent-avatar [name]="chip.agent" [label]="chip.nickname" />
                 <span class="ranking__chip-name">{{ chip.nickname }}</span>
@@ -64,12 +66,12 @@
 
         <span class="ranking__metrics">
           <span class="ranking__metric">
-            <span class="ranking__metric-label">Win Rate</span>
+            <span class="ranking__metric-label">{{ t('glossary.winRate') }}</span>
             <span class="ranking__metric-value">{{ row.winRate }}</span>
           </span>
 
           <span class="ranking__metric">
-            <span class="ranking__metric-label">Rating médio</span>
+            <span class="ranking__metric-label">{{ t('ranking.ratingAverage') }}</span>
             <span class="ranking__metric-value ranking__metric-value--rating">
               {{ row.rating }}
             </span>
@@ -79,9 +81,9 @@
     } @empty {
       <li class="ranking__empty">
         @if (filteredOut()) {
-          Nenhum time com os filtros atuais.
+          {{ t('ranking.emptyFiltered') }}
         } @else {
-          Nenhum time ranqueado ainda.
+          {{ t('ranking.emptyNone') }}
         }
       </li>
     }

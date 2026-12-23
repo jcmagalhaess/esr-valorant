@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
 import { teamLogo } from '../../../../shared/configs/assets.config';
 import {
@@ -6,6 +14,7 @@ import {
   IStandingRow,
   positionMove,
 } from '../../../../shared/models/event.model';
+import { formatInteger, formatSigned } from '../../../../shared/utils/format-number';
 
 /** Uma linha já resolvida para o que a tabela desenha. */
 interface IStandingView {
@@ -22,6 +31,15 @@ interface IStandingView {
   maps: string;
   /** Com sinal explícito: `+64`, `-19`. */
   diff: string;
+  /**
+   * O sinal como **booleano**, e não lido de volta da string.
+   *
+   * O template testava `diff.startsWith('+')`. Com `Intl.NumberFormat` isso
+   * deixa de ser confiável: há idioma em que o sinal de menos é `U+2212`, e
+   * não o hífen do teclado — a cor da célula sumiria sem erro nenhum.
+   */
+  diffUp: boolean;
+  diffDown: boolean;
   form: readonly { outcome: string; label: string }[];
   qualified: boolean;
 }
@@ -43,6 +61,10 @@ interface IStandingView {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventStandingsComponent {
+  private readonly _i18n = inject(I18nService);
+
+  protected readonly t = this._i18n.t;
+
   public readonly standings = input.required<readonly IStandingRow[]>();
 
   /**
@@ -62,6 +84,8 @@ export class EventStandingsComponent {
 
   private _view(row: IStandingRow): IStandingView {
     const move = positionMove(row);
+    const locale = this._i18n.intlLocale();
+    const int = (value: number): string => formatInteger(value, locale);
 
     return {
       teamId: row.team.id,
@@ -71,14 +95,18 @@ export class EventStandingsComponent {
       move,
       moveLabel: this._moveLabel(move),
       moveText: this._moveText(move),
-      record: `${ row.wins }–${ row.losses }`,
-      maps: `${ row.mapWins }–${ row.mapLosses }`,
+      record: `${ int(row.wins) }–${ int(row.losses) }`,
+      maps: `${ int(row.mapWins) }–${ int(row.mapLosses) }`,
       // O sinal é a informação no saldo: `+64` e `64` leem diferente numa
       // coluna onde metade dos times é negativa.
-      diff: row.roundDiff > 0 ? `+${ row.roundDiff }` : `${ row.roundDiff }`,
+      diff: formatSigned(row.roundDiff, locale),
+      diffUp: row.roundDiff > 0,
+      diffDown: row.roundDiff < 0,
+      // `V`/`D` em pt-BR e es, `W`/`L` em en: a inicial é a da palavra, e em
+      // inglês "Vitória" não começa com V.
       form: row.form.map((outcome) => ({
         outcome,
-        label: outcome === 'win' ? 'V' : 'D',
+        label: this.t(outcome === 'win' ? 'common.result.win' : 'common.result.loss'),
       })),
       qualified: row.qualified,
     };
@@ -98,10 +126,16 @@ export class EventStandingsComponent {
    * das hipóteses vira "triângulo preto apontando para cima, mais dois".
    */
   private _moveText(move: IPositionMove): string {
-    if (move.direction === 'up') return `subiu ${ move.amount } posição(ões)`;
-    if (move.direction === 'down') return `caiu ${ move.amount } posição(ões)`;
-    if (move.direction === 'new') return 'sem rodada anterior';
+    if (move.direction === 'up') {
+      return this.t('event.standings.move.up', { count: move.amount });
+    }
 
-    return 'manteve a posição';
+    if (move.direction === 'down') {
+      return this.t('event.standings.move.down', { count: move.amount });
+    }
+
+    if (move.direction === 'new') return this.t('event.standings.move.new');
+
+    return this.t('event.standings.move.same');
   }
 }

@@ -1,7 +1,5 @@
 @if (sections().length === 0) {
-  <p class="pickem__empty">
-    Sem chaveamento publicado, não há no que palpitar ainda.
-  </p>
+  <p class="pickem__empty">{{ t('event.pickem.empty') }}</p>
 } @else {
   @for (section of sections(); track section.id) {
     <section class="pickem__round">
@@ -35,13 +33,13 @@
 
                   @switch (option.state) {
                     @case ('correct') {
-                      <span class="pickem__mark">Acertou</span>
+                      <span class="pickem__mark">{{ t('event.pickem.mark.correct') }}</span>
                     }
                     @case ('wrong') {
-                      <span class="pickem__mark">Errou</span>
+                      <span class="pickem__mark">{{ t('event.pickem.mark.wrong') }}</span>
                     }
                     @case ('picked') {
-                      <span class="pickem__mark">Seu palpite</span>
+                      <span class="pickem__mark">{{ t('event.pickem.mark.picked') }}</span>
                     }
                   }
                 </button>

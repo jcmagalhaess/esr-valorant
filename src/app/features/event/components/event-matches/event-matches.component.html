@@ -1,7 +1,5 @@
 @if (groups().length === 0) {
-  <p class="series__empty">
-    Nenhuma série publicada para este torneio.
-  </p>
+  <p class="series__empty">{{ t('event.matches.empty') }}</p>
 } @else {
   @for (group of groups(); track group.id) {
     <section class="series__group">
@@ -26,7 +24,7 @@
                     <button
                       type="button"
                       class="series__team"
-                      [attr.aria-label]="'Abrir perfil de ' + side.name"
+                      [attr.aria-label]="t('common.openProfile', { name: side.name })"
                       (click)="pickTeam(side)">
                       <val-avatar variant="square" [src]="side.logo" [label]="side.name" />
                       <span class="series__name">{{ side.name }}</span>
@@ -53,7 +51,7 @@
                   [routerLink]="link"
                   [relativeTo]="remoteRoot"
                   [attr.aria-label]="row.label">
-                  Match Center
+                  {{ t('glossary.matchCenter') }}
                 </a>
               }
             </div>

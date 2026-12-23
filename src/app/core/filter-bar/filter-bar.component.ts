@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { I18nService } from '../i18n/i18n.service';
 import { ShellStateService } from '../state/shell-state.service';
 
 /**
@@ -19,6 +20,8 @@ import { ShellStateService } from '../state/shell-state.service';
 })
 export class FilterBarComponent {
   private readonly _shell = inject(ShellStateService);
+
+  public readonly t = inject(I18nService).t;
 
   public readonly searchQuery = this._shell.searchQuery;
   public readonly hasActiveFilters = this._shell.hasActiveFilters;

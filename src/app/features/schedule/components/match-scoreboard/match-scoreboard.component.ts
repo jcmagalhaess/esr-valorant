@@ -1,8 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar/agent-avatar.component';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
 import { teamLogo } from '../../../../shared/configs/assets.config';
+import {
+  formatDecimal,
+  formatInteger,
+  formatPercent,
+  formatSigned,
+} from '../../../../shared/utils/format-number';
 import { byRating, IScoreboardRow, killDifference } from '../../models/match-detail.model';
 import { ITeam } from '../../models/match.model';
 
@@ -28,6 +35,9 @@ import { ITeam } from '../../models/match.model';
 })
 export class MatchScoreboardComponent {
   private readonly _shell = inject(ShellStateService);
+  private readonly _i18n = inject(I18nService);
+
+  public readonly t = this._i18n.t;
 
   public readonly team = input.required<ITeam>();
 
@@ -42,7 +52,9 @@ export class MatchScoreboardComponent {
    * lado: dois grupos focáveis chamados "Scoreboard" deixariam quem navega por
    * teclado sem saber em qual dos dois entrou.
    */
-  public readonly scrollLabel = computed(() => `Scoreboard de ${ this.team().name }`);
+  public readonly scrollLabel = computed(() =>
+    this.t('match.scoreboard.scrollAria', { team: this.team().name })
+  );
 
   /** Ordem do HLTV: quem decidiu a partida no topo, não quem veio primeiro no roster. */
   public readonly sorted = computed(() => byRating(this.rows()));
@@ -51,11 +63,33 @@ export class MatchScoreboardComponent {
     return killDifference(row);
   }
 
-  /** `+5` precisa do sinal; `-3` já vem com o dele, e `0` não leva nenhum. */
+  /**
+   * `+5` precisa do sinal; `-3` já vem com o dele, e `0` não leva nenhum.
+   *
+   * `signDisplay: 'exceptZero'` do `Intl` no lugar do `diff > 0 ? '+' : ''`:
+   * o sinal de menos tipográfico e o de mais são do idioma, e em alguns deles
+   * não são os do teclado.
+   */
   public differenceLabel(row: IScoreboardRow): string {
-    const diff = killDifference(row);
+    return formatSigned(killDifference(row), this._i18n.intlLocale());
+  }
 
-    return diff > 0 ? `+${ diff }` : `${ diff }`;
+  public kd(row: IScoreboardRow): string {
+    const locale = this._i18n.intlLocale();
+
+    return `${ formatInteger(row.kills, locale) }-${ formatInteger(row.deaths, locale) }`;
+  }
+
+  public adr(row: IScoreboardRow): string {
+    return formatInteger(row.adr, this._i18n.intlLocale());
+  }
+
+  public kast(row: IScoreboardRow): string {
+    return formatPercent(row.kast, this._i18n.intlLocale());
+  }
+
+  public rating(row: IScoreboardRow): string {
+    return formatDecimal(row.rating, this._i18n.intlLocale());
   }
 
   /**

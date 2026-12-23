@@ -1,29 +1,25 @@
 <section class="stats" aria-labelledby="stats-title">
   <header class="stats__head">
     <h2 class="stats__title" id="stats-title">
-      Statistics
-      <span class="stats__count" [attr.aria-label]="total() + ' jogadores nesta tabela'">
+      {{ t('statistics.title') }}
+      <span class="stats__count" [attr.aria-label]="t('statistics.countAria', { count: total() })">
         {{ total() }}
       </span>
     </h2>
 
     <div class="stats__tools">
-      <val-region-filter label="Filtrar estatísticas por região" />
+      <val-region-filter labelKey="statistics.regionAria" />
     </div>
   </header>
 
   @if (rows().length === 0) {
     <p class="stats__empty">
       @if (filteredOut()) {
-        Nenhum jogador com os filtros atuais.
-        <span class="stats__empty-hint">
-          A busca procura por nick e por time; os chips acima recortam por região.
-        </span>
+        {{ t('statistics.emptyFiltered') }}
+        <span class="stats__empty-hint">{{ t('statistics.emptyFilteredHint') }}</span>
       } @else {
-        Nenhuma estatística publicada ainda.
-        <span class="stats__empty-hint">
-          Os números aparecem quando a primeira partida terminar.
-        </span>
+        {{ t('statistics.emptyNone') }}
+        <span class="stats__empty-hint">{{ t('statistics.emptyNoneHint') }}</span>
       }
     </p>
   } @else {
@@ -31,11 +27,9 @@
          leitor de tela anuncia "coluna ACS, linha aspas" só se as células
          forem células. `tabindex` no contêiner é o que torna o scroll
          horizontal alcançável pelo teclado. -->
-    <div class="stats__scroll" tabindex="0" role="group" aria-label="Estatísticas por jogador">
+    <div class="stats__scroll" tabindex="0" role="group" [attr.aria-label]="t('statistics.scrollAria')">
       <table class="stats__table">
-        <caption class="u-sr-only">
-          Estatísticas individuais. Clique no título de uma coluna para ordenar por ela.
-        </caption>
+        <caption class="u-sr-only">{{ t('statistics.caption') }}</caption>
 
         <thead>
           <tr>
@@ -55,7 +49,7 @@
                   class="stats__sort"
                   [class.stats__sort--active]="isSorted(column)"
                   (click)="sortBy(column)">
-                  {{ column.label }}
+                  {{ t(column.labelKey) }}
                   <span class="stats__arrow" aria-hidden="true">
                     @if (isSorted(column)) {
                       {{ ariaSort(column) === 'ascending' ? '▲' : '▼' }}
@@ -76,7 +70,7 @@
                 <button
                   type="button"
                   class="stats__player"
-                  [attr.aria-label]="'Abrir perfil de ' + row.nickname"
+                  [attr.aria-label]="t('common.openProfile', { name: row.nickname })"
                   (click)="openPlayer(row)">
                   <val-agent-avatar [name]="row.agent" [label]="row.nickname" />
                   <span class="stats__identity">
@@ -91,7 +85,7 @@
                   <button
                     type="button"
                     class="stats__team"
-                    [attr.aria-label]="'Abrir perfil de ' + row.teamName"
+                    [attr.aria-label]="t('common.openProfile', { name: row.teamName })"
                     (click)="openTeam(row)">
                     <val-avatar variant="square" [src]="row.teamLogo" [label]="row.teamName" />
                     <span class="stats__team-name">{{ row.teamShort }}</span>

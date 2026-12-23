@@ -1,11 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CatalogService } from '../../../../core/data/catalog.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { RegionFilterComponent } from '../../../../core/region-filter/region-filter.component';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar/agent-avatar.component';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
 import { teamLogo } from '../../../../shared/configs/assets.config';
 import { IRankedPlayer } from '../../../../shared/models/player.model';
+import {
+  formatDecimal,
+  formatInteger,
+  formatPercent,
+} from '../../../../shared/utils/format-number';
 import {
   ariaSortOf,
   ISortColumn,
@@ -36,21 +42,22 @@ interface IStatRow {
 type StatKey = 'nickname' | 'team' | 'country' | 'rating' | 'acs' | 'kd' | 'adr' | 'kast';
 
 const COLUMNS: readonly ISortColumn<StatKey>[] = [
-  { key: 'nickname', label: 'Jogador', numeric: false },
-  { key: 'team', label: 'Time', numeric: false },
+  { key: 'nickname', labelKey: 'statistics.columns.player', numeric: false },
+  { key: 'team', labelKey: 'statistics.columns.team', numeric: false },
   // **País, e não região.** Região é do clube: um brasileiro que assina com a
   // FNATIC passaria a ser "EMEA" nesta coluna sem deixar de ser brasileiro, e
   // o valor mudaria sozinho na primeira janela de transferências. O circuito
   // continua sendo o filtro — ele é atributo do clube, e é assim que os chips
   // do shell o tratam.
-  { key: 'country', label: 'País', numeric: false },
+  { key: 'country', labelKey: 'statistics.columns.country', numeric: false },
   // "Rating 2.1" por extenso: é a versão da fórmula, e escrever só "Rating"
   // deixaria a coluna ambígua ao lado de um HLTV 2.0 em qualquer outra aba.
-  { key: 'rating', label: 'Rating 2.1', numeric: true },
-  { key: 'acs', label: 'ACS', numeric: true },
-  { key: 'kd', label: 'K/D', numeric: true },
-  { key: 'adr', label: 'ADR', numeric: true },
-  { key: 'kast', label: 'KAST', numeric: true },
+  // As cinco colunas numéricas são glossário — não traduzem.
+  { key: 'rating', labelKey: 'glossary.rating', numeric: true },
+  { key: 'acs', labelKey: 'glossary.acs', numeric: true },
+  { key: 'kd', labelKey: 'glossary.kd', numeric: true },
+  { key: 'adr', labelKey: 'glossary.adr', numeric: true },
+  { key: 'kast', labelKey: 'glossary.kast', numeric: true },
 ];
 
 /**
@@ -87,6 +94,9 @@ const MAX_ROWS = 100;
 export class StatisticsComponent {
   private readonly _catalog = inject(CatalogService);
   private readonly _shell = inject(ShellStateService);
+  private readonly _i18n = inject(I18nService);
+
+  protected readonly t = this._i18n.t;
 
   protected readonly columns = COLUMNS;
 
@@ -135,6 +145,7 @@ export class StatisticsComponent {
   protected readonly rows = computed<readonly IStatRow[]>(() => {
     const { key, direction } = this.sort();
     const factor = sortFactor(direction);
+    const locale = this._i18n.intlLocale();
 
     return [...this._filtered()]
       // Desempate fixo por rating e nick: sem ele, dois jogadores com o mesmo
@@ -160,12 +171,13 @@ export class StatisticsComponent {
         // render, e o travessão diz "não sabemos" — que é o que é.
         country: player.country === '' ? '—' : player.country,
         // Formatação aqui, e não no template: duas casas no rating e nenhuma no
-        // ACS é decisão de leitura, e o template não escolhe casa decimal.
-        rating: player.rating.toFixed(2),
-        acs: `${ player.acs }`,
-        kd: player.kd.toFixed(2),
-        adr: `${ player.adr }`,
-        kast: `${ player.kast }%`,
+        // ACS é decisão de leitura, e o template não escolhe casa decimal. O
+        // separador decimal é do idioma, e por isso o `locale` entra.
+        rating: formatDecimal(player.rating, locale),
+        acs: formatInteger(player.acs, locale),
+        kd: formatDecimal(player.kd, locale),
+        adr: formatInteger(player.adr, locale),
+        kast: formatPercent(player.kast, locale),
       }));
   });
 

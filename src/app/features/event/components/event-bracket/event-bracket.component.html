@@ -1,9 +1,7 @@
 @if (sections().length === 0) {
   <p class="bracket__empty">
-    Chaveamento ainda não publicado.
-    <span class="bracket__empty-hint">
-      Torneio em fase de grupos mostra a chave só quando os classificados saem.
-    </span>
+    {{ t('event.bracket.empty') }}
+    <span class="bracket__empty-hint">{{ t('event.bracket.emptyHint') }}</span>
   </p>
 } @else {
   @for (section of sections(); track section.id) {
@@ -60,7 +58,7 @@
                             <button
                               type="button"
                               class="bracket__team"
-                              [attr.aria-label]="'Abrir perfil de ' + side.name"
+                              [attr.aria-label]="t('common.openProfile', { name: side.name })"
                               (click)="pickTeam(side)">
                               <val-avatar variant="square" [src]="side.logo" [label]="side.name" />
                               <span class="bracket__name">{{ side.name }}</span>

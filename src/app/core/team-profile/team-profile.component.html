@@ -28,7 +28,9 @@
                mobile de graça. Um dropdown custom aqui seria trinta linhas de
                ARIA para reimplementar, pior, o que o navegador faz. -->
           <span class="team-profile__split">
-            <label class="team-profile__split-label" [attr.for]="selectId()">Ano / Split</label>
+            <label class="team-profile__split-label" [attr.for]="selectId()">
+              {{ t('profile.team.splitLabel') }}
+            </label>
 
             <select
               class="team-profile__split-select"
@@ -43,12 +45,12 @@
           </span>
 
           <button type="button" class="team-profile__compare" (click)="openCompare()">
-            Comparar lines
+            {{ t('profile.team.compare') }}
           </button>
         </div>
 
         <section class="team-profile__section">
-          <h3 class="team-profile__title">Elenco</h3>
+          <h3 class="team-profile__title">{{ t('common.lineup') }}</h3>
 
           @if (split.roster.length > 0) {
             <ul class="team-profile__roster">
@@ -57,7 +59,7 @@
                   <button
                     type="button"
                     class="team-profile__slot"
-                    [attr.aria-label]="'Abrir perfil de ' + slot.nickname"
+                    [attr.aria-label]="t('common.openProfile', { name: slot.nickname })"
                     (click)="openPlayer(slot)">
                     <val-agent-avatar [name]="slot.agent" [label]="slot.nickname" />
 
@@ -69,31 +71,35 @@
               }
             </ul>
           } @else {
-            <p class="team-profile__empty">Elenco indisponível neste recorte.</p>
+            <p class="team-profile__empty">{{ t('common.emptyLineup') }}</p>
           }
         </section>
 
+        <!-- "Idade média" sai de `common.averageAge`, a mesma chave que a tela
+             de comparação usa. Antes eram duas strings soltas em dois arquivos
+             — `Idade Média` aqui e `Idade média` lá —, e a divergência de caixa
+             sobreviveu a todo review. O dicionário a fecha por construção. -->
         <dl class="team-profile__info">
           <div class="team-profile__cell">
-            <dt>World Rank</dt>
+            <dt>{{ t('glossary.worldRank') }}</dt>
             <dd>#{{ split.worldRank }}</dd>
           </div>
           <div class="team-profile__cell">
-            <dt>Peak Rank</dt>
+            <dt>{{ t('glossary.peakRank') }}</dt>
             <dd>#{{ split.peakRank }}</dd>
           </div>
           <div class="team-profile__cell">
-            <dt>Win Rate</dt>
-            <dd>{{ split.winRate }}%</dd>
+            <dt>{{ t('glossary.winRate') }}</dt>
+            <dd>{{ winRate(split.winRate) }}</dd>
           </div>
           <div class="team-profile__cell">
-            <dt>Idade Média</dt>
+            <dt>{{ t('common.averageAge') }}</dt>
             <dd>{{ split.averageAge }}</dd>
           </div>
         </dl>
 
         <section class="team-profile__section">
-          <h3 class="team-profile__title">Pool de mapas</h3>
+          <h3 class="team-profile__title">{{ t('profile.team.mapPool') }}</h3>
 
           @if (split.mapPool.length > 0) {
             <ul class="team-profile__maps">
@@ -124,18 +130,18 @@
                     <span class="team-profile__map-fill" [style.width.%]="map.winRate"></span>
                   </span>
 
-                  <span class="team-profile__map-rate">{{ map.winRate }}%</span>
+                  <span class="team-profile__map-rate">{{ winRate(map.winRate) }}</span>
                   <span class="team-profile__map-played">{{ playedLabel(map) }}</span>
                 </li>
               }
             </ul>
           } @else {
-            <p class="team-profile__empty">Sem mapas jogados neste recorte.</p>
+            <p class="team-profile__empty">{{ t('profile.team.emptyMaps') }}</p>
           }
         </section>
 
         <section class="team-profile__section">
-          <h3 class="team-profile__title">Últimas partidas</h3>
+          <h3 class="team-profile__title">{{ t('profile.team.recent') }}</h3>
 
           @if (split.recent.length > 0) {
             <ul class="team-profile__recent">
@@ -148,7 +154,7 @@
                   <button
                     type="button"
                     class="team-profile__opponent"
-                    [attr.aria-label]="'Abrir perfil de ' + match.opponent.name"
+                    [attr.aria-label]="t('common.openProfile', { name: match.opponent.name })"
                     (click)="openTeam(match.opponent.id)">
                     <val-avatar
                       variant="square"
@@ -160,21 +166,23 @@
                   <button
                     type="button"
                     class="team-profile__match"
-                    [attr.aria-label]="'Abrir o Match Center contra ' + match.opponent.name"
+                    [attr.aria-label]="
+                      t('profile.player.matchAria', { name: match.opponent.name })
+                    "
                     (click)="openMatch(match.matchId)">
                     @if (!spoilerFree()) {
                       <span
                         class="team-profile__result"
                         [class.team-profile__result--win]="match.result === 'win'"
                         [class.team-profile__result--loss]="match.result === 'loss'">
-                        {{ match.result === 'win' ? 'V' : 'D' }}
+                        {{ resultOf(match) }}
                       </span>
                       <span class="team-profile__score">{{ match.score }}</span>
                     } @else {
                       <!-- Nem o placar nem a cor que entrega o resultado entram
                            no DOM: escondê-los por CSS deixaria tudo ao alcance
                            de quem abre o inspetor ou usa leitor de tela. -->
-                      <span class="team-profile__hidden">Oculto</span>
+                      <span class="team-profile__hidden">{{ t('common.hidden') }}</span>
                     }
 
                     <span class="team-profile__event">{{ match.event }}</span>
@@ -184,14 +192,14 @@
               }
             </ul>
           } @else {
-            <p class="team-profile__empty">Nenhuma partida disputada neste recorte.</p>
+            <p class="team-profile__empty">{{ t('profile.team.emptyRecent') }}</p>
           }
         </section>
       } @else {
-        <p class="team-profile__empty">Este time ainda não tem recortes de elenco.</p>
+        <p class="team-profile__empty">{{ t('profile.team.emptySplits') }}</p>
       }
     } @else {
-      <p class="team-profile__empty">Time não encontrado.</p>
+      <p class="team-profile__empty">{{ t('profile.team.missingBody') }}</p>
     }
   </div>
 </val-modal-shell>

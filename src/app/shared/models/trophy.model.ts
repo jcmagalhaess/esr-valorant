@@ -19,13 +19,14 @@ export interface ITrophy {
 }
 
 /**
- * Rótulos do badge. Curtos porque cabem sob um ícone de 2.5rem — "Vice-campeão"
- * por extenso quebraria a prateleira em duas linhas.
+ * Chaves do badge. Os rótulos no dicionário são curtos porque cabem sob um
+ * ícone de 2.5rem — "Vice-campeão" por extenso quebraria a prateleira em duas
+ * linhas, e o espanhol `Subcampeón` já está no limite (ver o relatório).
  */
-export const TROPHY_LABELS: Record<TrophyKind, string> = {
-  champion: 'Campeão',
-  'runner-up': 'Vice',
-  mvp: 'MVP',
+export const TROPHY_LABEL_KEYS: Record<TrophyKind, string> = {
+  champion: 'trophy.kinds.champion',
+  'runner-up': 'trophy.kinds.runnerUp',
+  mvp: 'trophy.kinds.mvp',
 };
 
 /**

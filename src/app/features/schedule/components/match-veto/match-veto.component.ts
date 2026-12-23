@@ -1,6 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ValorantAssetsService } from '../../../../core/data/valorant-assets.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { IVetoStep } from '../../models/match-detail.model';
+
+/** `BAN` / `PICK` / `DECIDER` são glossário: mesmo texto nos três idiomas. */
+const ACTION_KEYS: Record<IVetoStep['action'], string> = {
+  ban: 'glossary.ban',
+  pick: 'glossary.pick',
+  decider: 'glossary.decider',
+};
 
 /** O passo do veto já traduzido para o que a linha mostra. */
 interface IVetoEntry {
@@ -38,6 +46,8 @@ interface IVetoEntry {
 export class MatchVetoComponent {
   private readonly _assets = inject(ValorantAssetsService);
 
+  public readonly t = inject(I18nService).t;
+
   public readonly steps = input.required<readonly IVetoStep[]>();
 
   /**
@@ -53,7 +63,7 @@ export class MatchVetoComponent {
     this.steps().map((step) => ({
       order: step.order,
       actor: this._actor(step),
-      action: { ban: 'BAN', pick: 'PICK', decider: 'DECIDER' }[step.action],
+      action: this.t(ACTION_KEYS[step.action]),
       map: step.map,
       // Arte oficial, pelo nome do mapa. Vazia enquanto a API não respondeu —
       // e aí a linha fica só com o nome, que já era o que havia antes.
@@ -68,6 +78,6 @@ export class MatchVetoComponent {
 
     // O último mapa não foi escolhido por ninguém: é o que restou do veto.
     // Escrever o nome de um time aqui seria afirmar uma decisão que não houve.
-    return 'Sobrou';
+    return this.t('match.veto.leftover');
   }
 }

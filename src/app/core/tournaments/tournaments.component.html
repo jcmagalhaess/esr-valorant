@@ -1,11 +1,11 @@
 <section class="tournaments" aria-labelledby="tournaments-title">
   <header class="tournaments__head">
-    <h2 class="tournaments__title" id="tournaments-title">Tournaments</h2>
+    <h2 class="tournaments__title" id="tournaments-title">{{ t('sidebar.tournaments.title') }}</h2>
     <span class="tournaments__tag">{{ tournaments().length }}</span>
   </header>
 
   @if (tournaments().length === 0) {
-    <p class="tournaments__empty">Nenhum torneio no calendário.</p>
+    <p class="tournaments__empty">{{ t('sidebar.tournaments.empty') }}</p>
   } @else {
     <ul class="tournaments__list">
       @for (tournament of tournaments(); track tournament.id) {

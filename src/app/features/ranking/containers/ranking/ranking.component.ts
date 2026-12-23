@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { CatalogService } from '../../../../core/data/catalog.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { RegionFilterComponent } from '../../../../core/region-filter/region-filter.component';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar/agent-avatar.component';
@@ -7,7 +8,8 @@ import { AvatarComponent } from '../../../../shared/components/avatar/avatar.com
 import { teamLogo } from '../../../../shared/configs/assets.config';
 import { IPositionMove, positionMove } from '../../../../shared/models/event.model';
 import { ITeamRankingRow } from '../../../../shared/models/team.model';
-import { REGION_LABELS } from '../../../schedule/models/match.model';
+import { formatDecimal, formatPercent } from '../../../../shared/utils/format-number';
+import { REGION_LABEL_KEYS } from '../../../schedule/models/match.model';
 
 /** Um jogador da tira de elenco, já pronto para o clique. */
 interface IRosterChip {
@@ -62,6 +64,9 @@ interface IRankingRow {
 export class RankingComponent {
   private readonly _catalog = inject(CatalogService);
   private readonly _shell = inject(ShellStateService);
+  private readonly _i18n = inject(I18nService);
+
+  protected readonly t = this._i18n.t;
 
   private readonly _teams: readonly ITeamRankingRow[] = this._catalog.teamRanking();
 
@@ -113,6 +118,7 @@ export class RankingComponent {
 
   private _view(row: ITeamRankingRow): IRankingRow {
     const move = positionMove(row);
+    const locale = this._i18n.intlLocale();
 
     return {
       teamId: row.team.id,
@@ -124,9 +130,9 @@ export class RankingComponent {
       move,
       moveLabel: this._moveLabel(move),
       moveText: this._moveText(move),
-      regionLabel: REGION_LABELS[row.region],
-      winRate: `${ row.winRate }%`,
-      rating: row.rating.toFixed(2),
+      regionLabel: this.t(REGION_LABEL_KEYS[row.region]),
+      winRate: formatPercent(row.winRate, locale),
+      rating: formatDecimal(row.rating, locale),
       splitId: row.splitId,
       roster: row.roster.map((slot) => ({
         playerId: slot.playerId,
@@ -151,10 +157,10 @@ export class RankingComponent {
    * das hipóteses vira "triângulo preto apontando para cima, dois".
    */
   private _moveText(move: IPositionMove): string {
-    if (move.direction === 'up') return `subiu ${ move.amount } posição(ões)`;
-    if (move.direction === 'down') return `caiu ${ move.amount } posição(ões)`;
-    if (move.direction === 'new') return 'sem recorte anterior';
+    if (move.direction === 'up') return this.t('ranking.move.up', { count: move.amount });
+    if (move.direction === 'down') return this.t('ranking.move.down', { count: move.amount });
+    if (move.direction === 'new') return this.t('ranking.move.new');
 
-    return 'manteve a posição';
+    return this.t('ranking.move.same');
   }
 }

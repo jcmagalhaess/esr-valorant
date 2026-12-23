@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { IStatBar } from '../../models/stats.model';
 
 /**
@@ -14,7 +15,7 @@ import { IStatBar } from '../../models/stats.model';
   standalone: true,
   imports: [],
   template: `
-    <span class="stat__label">{{ bar().label }}</span>
+    <span class="stat__label">{{ label() }}</span>
 
     <span
       class="stat__track"
@@ -35,6 +36,10 @@ import { IStatBar } from '../../models/stats.model';
 export class StatBarComponent {
   public readonly bar = input.required<IStatBar>();
 
+  private readonly _t = inject(I18nService).t;
+
+  public readonly label = computed(() => this._t(this.bar().labelKey));
+
   /**
    * Diz o que uma barra cheia significa.
    *
@@ -44,9 +49,8 @@ export class StatBarComponent {
    */
   public readonly ariaLabel = computed(() => {
     const bar = this.bar();
+    const params = { label: this.label(), value: bar.value };
 
-    return bar.inverted
-      ? `${ bar.label }: ${ bar.value } — quanto menor, melhor`
-      : `${ bar.label }: ${ bar.value }`;
+    return this._t(bar.inverted ? 'stats.barAriaInverted' : 'stats.barAria', params);
   });
 }

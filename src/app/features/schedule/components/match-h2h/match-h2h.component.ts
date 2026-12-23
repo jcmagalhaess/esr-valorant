@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { REMOTE_ROOT_ROUTE } from '../../../../core/layout/remote-root-route';
 import { ClockService } from '../../../../core/state/clock.service';
 import { AvatarComponent } from '../../../../shared/components/avatar/avatar.component';
@@ -36,6 +37,9 @@ interface IH2HRow {
 })
 export class MatchH2hComponent {
   private readonly _clock = inject(ClockService);
+  private readonly _i18n = inject(I18nService);
+
+  public readonly t = this._i18n.t;
 
   /**
    * Mount point do remote.
@@ -57,13 +61,14 @@ export class MatchH2hComponent {
   public readonly rows = computed<IH2HRow[]>(() => {
     const { team1, team2, matches } = this.h2h();
     const timezone = this._clock.timezone();
+    const locale = this._i18n.intlLocale();
 
     return matches.map((match) => ({
       matchId: match.matchId,
       // Fuso explícito, do relógio único: a data de um confronto antigo não
       // pode cair num dia diferente da que a agenda mostrou para a mesma
       // partida só porque esta tela formatou com o fuso do dispositivo.
-      day: formatDay(match.date, timezone),
+      day: formatDay(match.date, locale, timezone),
       event: match.event,
       score1: match.score1,
       score2: match.score2,

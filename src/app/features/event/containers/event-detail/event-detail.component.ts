@@ -9,6 +9,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CatalogService } from '../../../../core/data/catalog.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { REMOTE_ROOT_ROUTE } from '../../../../core/layout/remote-root-route';
 import { ClockService } from '../../../../core/state/clock.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
@@ -46,12 +47,12 @@ import { PickemService } from '../../data/pickem.service';
  * abas em vez de telas.
  */
 const TABS: readonly ITabItem[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'matches', label: 'Matches' },
-  { id: 'standings', label: 'Standings' },
-  { id: 'bracket', label: 'Bracket' },
-  { id: 'stats', label: 'Stats' },
-  { id: 'pickem', label: "Pick'em" },
+  { id: 'overview', labelKey: 'event.tabs.overview' },
+  { id: 'matches', labelKey: 'event.tabs.matches' },
+  { id: 'standings', labelKey: 'event.tabs.standings' },
+  { id: 'bracket', labelKey: 'event.tabs.bracket' },
+  { id: 'stats', labelKey: 'event.tabs.stats' },
+  { id: 'pickem', labelKey: 'glossary.pickem' },
 ];
 
 /** Resultado da última tentativa de salvar — o botão precisa dizer o que houve. */
@@ -87,6 +88,9 @@ export class EventDetailComponent {
   private readonly _clock = inject(ClockService);
   private readonly _shell = inject(ShellStateService);
   private readonly _pickem = inject(PickemService);
+  private readonly _i18n = inject(I18nService);
+
+  protected readonly t = this._i18n.t;
 
   private readonly _params = toSignal(this._route.paramMap, {
     initialValue: this._route.snapshot.paramMap,
@@ -179,8 +183,9 @@ export class EventDetailComponent {
     if (event === null) return '';
 
     const timezone = this._clock.timezone();
-    const start = event.startDate === '' ? '' : formatDay(event.startDate, timezone);
-    const end = event.endDate === '' ? '' : formatDay(event.endDate, timezone);
+    const locale = this._i18n.intlLocale();
+    const start = event.startDate === '' ? '' : formatDay(event.startDate, locale, timezone);
+    const end = event.endDate === '' ? '' : formatDay(event.endDate, locale, timezone);
 
     if (start === '') return end;
     if (end === '' || end === start) return start;
@@ -200,6 +205,21 @@ export class EventDetailComponent {
   protected readonly remoteRoot = inject(REMOTE_ROOT_ROUTE);
 
   protected readonly teamLogo = teamLogo;
+
+  /**
+   * `1st` / `1º` / `1.º`.
+   *
+   * O sufixo é gramática do idioma, e por isso sai do dicionário por
+   * `Intl.PluralRules` com `type: 'ordinal'` — e não de um `º` colado no
+   * template, que só está certo em dois dos três.
+   */
+  protected placement(position: number): string {
+    return this.t(
+      'event.overview.placement',
+      { count: position },
+      { plural: 'ordinal' }
+    );
+  }
 
   protected selectTab(id: string): void {
     this.activeTab.set(id);

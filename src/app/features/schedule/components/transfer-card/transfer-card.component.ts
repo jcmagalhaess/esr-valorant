@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { ClockService } from '../../../../core/state/clock.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { AgentAvatarComponent } from '../../../../shared/components/agent-avatar/agent-avatar.component';
 import { roleForAgent } from '../../../../shared/models/player.model';
 import { teamShort } from '../../../../shared/models/team.model';
 import { formatDay } from '../../../../shared/utils/format-date';
-import { ITransfer, ITransferTeam, TRANSFER_STATUS_LABELS } from '../../models/transfer.model';
+import { ITransfer, ITransferTeam, TRANSFER_STATUS_LABEL_KEYS } from '../../models/transfer.model';
 
 /**
  * Card de uma movimentação de mercado.
@@ -29,10 +30,15 @@ import { ITransfer, ITransferTeam, TRANSFER_STATUS_LABELS } from '../../models/t
 export class TransferCardComponent {
   private readonly _shell = inject(ShellStateService);
   private readonly _clock = inject(ClockService);
+  private readonly _i18n = inject(I18nService);
+
+  public readonly t = this._i18n.t;
 
   public readonly transfer = input.required<ITransfer>();
 
-  public readonly statusLabel = computed(() => TRANSFER_STATUS_LABELS[this.transfer().status]);
+  public readonly statusLabel = computed(() =>
+    this.t(TRANSFER_STATUS_LABEL_KEYS[this.transfer().status])
+  );
 
   /** Função deduzida do agente, como no resto do remote. */
   public readonly role = computed(() => roleForAgent(this.transfer().player.agent));
@@ -41,7 +47,7 @@ export class TransferCardComponent {
 
   /** Data curta, no fuso do relógio — nunca no do navegador. */
   public readonly date = computed(() =>
-    formatDay(this.transfer().date, this._clock.timezone())
+    formatDay(this.transfer().date, this._i18n.intlLocale(), this._clock.timezone())
   );
 
   public openPlayer(): void {

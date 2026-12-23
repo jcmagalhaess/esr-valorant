@@ -70,7 +70,7 @@ describe('RankingComponent', () => {
     expect(marca.textContent).toContain('▲');
     expect(marca.classList).toContain('ranking__move--up');
     // `▲ 2` não é lido como "subiu duas posições" por leitor de tela nenhum.
-    expect(marca.getAttribute('aria-label')).toContain('subiu');
+    expect(marca.getAttribute('aria-label')).toContain('up');
   });
 
   it('toda linha traz sigla, região, elenco clicável e as duas métricas', () => {
@@ -144,7 +144,7 @@ describe('RankingComponent', () => {
     fixture.detectChanges();
 
     expect(linhas().length).toBe(0);
-    expect(el.querySelector('.ranking__empty')?.textContent).toContain('filtros atuais');
+    expect(el.querySelector('.ranking__empty')?.textContent).toContain('current filters');
   });
 
   it('não usa .container, que colidiria com o Bootstrap global do Host', () => {
@@ -203,7 +203,7 @@ describe('RankingComponent — payload degradado', () => {
   it('lista vazia **sem filtro** não culpa os filtros', async () => {
     const el = await build([]);
 
-    expect(el.querySelector('.ranking__empty')?.textContent).toContain('Nenhum time ranqueado');
+    expect(el.querySelector('.ranking__empty')?.textContent).toContain('No team ranked yet');
     expect(el.querySelector('.ranking__empty')?.textContent).not.toContain('filtros');
   });
 
@@ -215,7 +215,7 @@ describe('RankingComponent — payload degradado', () => {
     const marca = el.querySelector('.ranking__move')!;
 
     expect(marca.classList).toContain('ranking__move--new');
-    expect(marca.getAttribute('aria-label')).toBe('sem recorte anterior');
+    expect(marca.getAttribute('aria-label')).toBe('no previous split');
     // E não desenha seta: não há para onde apontar.
     expect(marca.textContent?.trim()).toBe('•');
   });

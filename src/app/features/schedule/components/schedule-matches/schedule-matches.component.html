@@ -1,10 +1,13 @@
 <section class="matches" aria-labelledby="matches-title">
   <header class="matches__head">
     <h2 class="matches__title" id="matches-title">
-      Matches
+      {{ t('schedule.matches.title') }}
       <!-- Quantas a aba mostra agora, com os filtros ligados. `aria-label`
-           porque "Matches 4" lido em voz alta não diz o que o 4 é. -->
-      <span class="matches__count" [attr.aria-label]="count() + ' partidas nesta aba'">
+           porque "Matches 4" lido em voz alta não diz o que o 4 é — e o plural
+           é do idioma, por `Intl.PluralRules`, e não de um `=== 1`. -->
+      <span
+        class="matches__count"
+        [attr.aria-label]="t('schedule.matches.countAria', { count: count() })">
         {{ count() }}
       </span>
     </h2>
@@ -20,7 +23,7 @@
     @for (link of navLinks; track link.route) {
       <li>
         <a [routerLink]="[link.route]" routerLinkActive="matches__tab--active" class="matches__tab">
-          {{ link.label }}
+          {{ t(link.labelKey) }}
         </a>
       </li>
     }

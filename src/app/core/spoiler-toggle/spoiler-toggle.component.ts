@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { I18nService } from '../i18n/i18n.service';
 import { ShellStateService } from '../state/shell-state.service';
 
 /**
@@ -33,7 +34,7 @@ import { ShellStateService } from '../state/shell-state.service';
           d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z" />
         <circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2" />
       </svg>
-      Sem Spoilers
+      {{ t('spoilers.toggle') }}
     </button>
   `,
   styleUrl: './spoiler-toggle.component.scss',
@@ -41,6 +42,8 @@ import { ShellStateService } from '../state/shell-state.service';
 })
 export class SpoilerToggleComponent {
   private readonly _shell = inject(ShellStateService);
+
+  protected readonly t = inject(I18nService).t;
 
   protected readonly spoilerFree = this._shell.spoilerFree;
 

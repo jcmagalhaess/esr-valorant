@@ -1,7 +1,7 @@
 <section class="ranking" aria-labelledby="ranking-title">
   <header class="ranking__head">
-    <h2 class="ranking__title" id="ranking-title">Weekly Ranking</h2>
-    <span class="ranking__tag">TOP {{ size() }}</span>
+    <h2 class="ranking__title" id="ranking-title">{{ t('sidebar.weeklyRanking.title') }}</h2>
+    <span class="ranking__tag">{{ t('sidebar.weeklyRanking.top', { count: size() }) }}</span>
   </header>
 
   @if (leader(); as top) {
@@ -30,8 +30,8 @@
       <!-- Rating e ACS na mesma coluna da direita, como nas outras quatro
            linhas: o #1 é a mesma lista com mais peso, e não outra tabela. -->
       <span class="ranking__hero-stats">
-        <span class="ranking__hero-rating">{{ top.rating.toFixed(2) }}</span>
-        <span class="ranking__hero-acs">ACS {{ top.acs }}</span>
+        <span class="ranking__hero-rating">{{ rating(top) }}</span>
+        <span class="ranking__hero-acs">{{ t('glossary.acs') }} {{ acs(top) }}</span>
       </span>
     </button>
   }
@@ -50,8 +50,8 @@
           </span>
 
           <span class="ranking__row-stats">
-            <span class="ranking__row-rating">{{ player.rating.toFixed(2) }}</span>
-            <span class="ranking__row-acs">{{ player.acs }}</span>
+            <span class="ranking__row-rating">{{ rating(player) }}</span>
+            <span class="ranking__row-acs">{{ acs(player) }}</span>
           </span>
         </button>
       </li>

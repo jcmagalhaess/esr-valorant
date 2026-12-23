@@ -168,16 +168,16 @@ describe('as emendas com o Host, vistas da tela', () => {
       const futuro = textos('.events__badge');
 
       expect(futuro.length).toBeGreaterThan(0);
-      expect(futuro.join(' ')).toContain('Finalizado');
-      expect(futuro.join(' ')).not.toContain('Em breve');
+      expect(futuro.join(' ')).toContain('Finished');
+      expect(futuro.join(' ')).not.toContain('Soon');
 
       clock.set(new Date(Date.now() - 10 * ANO));
       harness.detectChanges();
 
       const passado = textos('.events__badge');
 
-      expect(passado.join(' ')).toContain('Em breve');
-      expect(passado.join(' ')).not.toContain('Finalizado');
+      expect(passado.join(' ')).toContain('Soon');
+      expect(passado.join(' ')).not.toContain('Finished');
     });
 
     it('a contagem regressiva anda com o relógio do shell, e não com o da máquina', async () => {

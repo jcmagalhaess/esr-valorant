@@ -166,7 +166,8 @@ describe('acessibilidade de teclado nas fileiras que rolam', () => {
     expect(shelf).withContext('o perfil de `aspas` precisa ter troféus').toBeTruthy();
     expect(getComputedStyle(shelf!).overflowX).toBe('auto');
     expect(alcancavel(shelf!)).toBeTrue();
-    expect(shelf!.getAttribute('aria-label')).toMatch(/^Troféus: \d+ conquistas?$/);
+    // Em inglês, que é o idioma padrão do remote e o que a suíte fixa.
+    expect(shelf!.getAttribute('aria-label')).toMatch(/^Trophies: \d+ titles?$/);
   });
 
   it('a tira de elenco do Ranking é alcançável chip a chip, e não só o primeiro', async () => {

@@ -5,6 +5,7 @@ import { BehaviorSubject } from 'rxjs';
 import { CatalogService } from '../../../../core/data/catalog.service';
 import { REMOTE_ROOT_ROUTE } from '../../../../core/layout/remote-root-route';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
+import { parseLocalizedNumber } from '../../../../shared/testing/parse-number';
 import { EventDetailComponent } from './event-detail.component';
 
 const CHAMPIONS = 'valorant-champions-2024';
@@ -68,7 +69,7 @@ describe('EventDetailComponent', () => {
       await build();
 
       expect(tabs().map((tab) => tab.textContent?.trim())).toEqual([
-        'Overview', 'Matches', 'Standings', 'Bracket', 'Stats', "Pick'em",
+        'Visão Geral', 'Partidas', 'Classificação', 'Chaveamento', 'Estatísticas', "Pick'em",
       ]);
     });
 
@@ -86,7 +87,7 @@ describe('EventDetailComponent', () => {
   describe('chaveamento', () => {
     it('separa upper, lower e grande final em seções próprias', async () => {
       await build();
-      openTab('Bracket');
+      openTab('Chaveamento');
 
       const sections = Array.from(el().querySelectorAll('.bracket__section-label'))
         .map((label) => label.textContent?.trim());
@@ -96,7 +97,7 @@ describe('EventDetailComponent', () => {
 
     it('marca o vencedor e mostra o placar das séries encerradas', async () => {
       await build();
-      openTab('Bracket');
+      openTab('Chaveamento');
 
       const vencedores = el().querySelectorAll('.bracket__side--win');
 
@@ -107,7 +108,7 @@ describe('EventDetailComponent', () => {
     it('não anuncia placar de série que não começou', async () => {
       // `0 – 0` marcado não é `0 – 0` jogado.
       await build();
-      openTab('Bracket');
+      openTab('Chaveamento');
 
       const agendada = el().querySelector('.bracket__status--scheduled')!
         .closest('.bracket__match')!;
@@ -119,7 +120,7 @@ describe('EventDetailComponent', () => {
 
     it('clicar no time abre o perfil dele, sem sair da tela do torneio', async () => {
       await build();
-      openTab('Bracket');
+      openTab('Chaveamento');
 
       el().querySelector<HTMLButtonElement>('.bracket__team')!.click();
 
@@ -130,7 +131,7 @@ describe('EventDetailComponent', () => {
       // Absoluta funcionaria rodando sozinho e, dentro do Host, navegaria para
       // fora do Valorant.
       await build();
-      openTab('Bracket');
+      openTab('Chaveamento');
 
       const cover = el().querySelector<HTMLAnchorElement>('.bracket__cover')!;
 
@@ -142,18 +143,18 @@ describe('EventDetailComponent', () => {
   describe('quadro de posições', () => {
     it('desenha a variação com seta, sinal e texto para leitor de tela', async () => {
       await build();
-      openTab('Standings');
+      openTab('Classificação');
 
       const primeiro = el().querySelector('.standings__move')!;
 
       // LEVIATÁN subiu da 3ª para a 1ª no fixture.
       expect(primeiro.textContent?.trim()).toBe('▲ +2');
-      expect(primeiro.getAttribute('aria-label')).toContain('up');
+      expect(primeiro.getAttribute('aria-label')).toContain('subiu');
     });
 
     it('marca a zona de classificação', async () => {
       await build();
-      openTab('Standings');
+      openTab('Classificação');
 
       expect(el().querySelectorAll('.standings__row--qualified').length).toBe(4);
     });
@@ -162,13 +163,13 @@ describe('EventDetailComponent', () => {
       // A inicial é a da palavra no idioma ativo — `W`/`L` em inglês, `V`/`D`
       // em português e espanhol. Em inglês, "Vitória" não começa com V.
       await build();
-      openTab('Standings');
+      openTab('Classificação');
 
       const badges = Array.from(el().querySelectorAll('.standings__badge'))
         .map((badge) => badge.textContent?.trim());
 
       expect(badges.length).toBeGreaterThan(0);
-      expect(badges.every((badge) => badge === 'W' || badge === 'L')).toBeTrue();
+      expect(badges.every((badge) => badge === 'V' || badge === 'D')).toBeTrue();
     });
 
     it('esconde a tabela inteira com Sem Spoilers ligado', async () => {
@@ -176,7 +177,7 @@ describe('EventDetailComponent', () => {
       // aqui seria falsa sensação de proteção.
       await build();
       shell.toggleSpoilerFree();
-      openTab('Standings');
+      openTab('Classificação');
 
       expect(el().querySelector('app-event-standings')).toBeNull();
       expect(el().querySelector('.event__veil')).toBeTruthy();
@@ -186,7 +187,7 @@ describe('EventDetailComponent', () => {
   describe('partidas', () => {
     it('agrupa as séries por rodada e conta regressivamente as futuras', async () => {
       await build();
-      openTab('Matches');
+      openTab('Partidas');
 
       const grupos = Array.from(el().querySelectorAll('.series__group-label'))
         .map((label) => label.textContent?.trim());
@@ -201,7 +202,7 @@ describe('EventDetailComponent', () => {
     it('não renderiza placar com Sem Spoilers ligado', async () => {
       await build();
       shell.toggleSpoilerFree();
-      openTab('Matches');
+      openTab('Partidas');
 
       const placares = Array.from(el().querySelectorAll('.series__score'))
         .map((score) => score.textContent?.trim());
@@ -253,7 +254,7 @@ describe('EventDetailComponent', () => {
 
     /** Números de verdade: sem isto um índice errado compara `NaN` com `NaN` e passa. */
     const numbers = (cell: keyof typeof CELLS) => {
-      const values = column(cell).map(Number);
+      const values = column(cell).map(parseLocalizedNumber);
 
       expect(values.length).toBeGreaterThan(1);
       expect(values.every(Number.isFinite)).withContext(`coluna ${ cell }`).toBeTrue();
@@ -268,7 +269,7 @@ describe('EventDetailComponent', () => {
 
     it('lista os líderes do torneio e abre o perfil do jogador', async () => {
       await build();
-      openTab('Stats');
+      openTab('Estatísticas');
 
       const linhas = el().querySelectorAll('.stats__row');
 
@@ -281,7 +282,7 @@ describe('EventDetailComponent', () => {
 
     it('abre ordenada por rating, do melhor para o pior', async () => {
       await build();
-      openTab('Stats');
+      openTab('Estatísticas');
 
       const ratings = numbers('rating');
 
@@ -290,7 +291,7 @@ describe('EventDetailComponent', () => {
 
     it('ordena por ACS ao clicar na coluna, e inverte no segundo clique', async () => {
       await build();
-      openTab('Stats');
+      openTab('Estatísticas');
 
       sortBy('ACS');
       const desc = numbers('acs');
@@ -307,9 +308,9 @@ describe('EventDetailComponent', () => {
       // Número abre decrescente — ninguém abre um ranking para ver o pior —,
       // texto abre crescente.
       await build();
-      openTab('Stats');
+      openTab('Estatísticas');
 
-      sortBy('Player');
+      sortBy('Jogador');
 
       const nicks = Array.from(el().querySelectorAll('.stats__nickname'))
         .map((cell) => cell.textContent?.trim() ?? '');
@@ -319,16 +320,16 @@ describe('EventDetailComponent', () => {
 
     it('renumera a coluna de posição conforme a ordem', async () => {
       await build();
-      openTab('Stats');
+      openTab('Estatísticas');
 
-      sortBy('Series');
+      sortBy('Séries');
 
       expect(column('pos')).toEqual(column('pos').map((_, index) => `${ index + 1 }`));
     });
 
     it('anuncia a ordenação por aria-sort, e não só pela seta', async () => {
       await build();
-      openTab('Stats');
+      openTab('Estatísticas');
 
       const headers = () => Array.from(el().querySelectorAll('thead th'))
         .map((cell) => cell.getAttribute('aria-sort'));
@@ -346,14 +347,14 @@ describe('EventDetailComponent', () => {
   describe('torneio sem chave', () => {
     it('mostra o estado vazio em vez de colunas em branco', async () => {
       await build('cbvl-premier-league');
-      openTab('Bracket');
+      openTab('Chaveamento');
 
       expect(el().querySelector('.bracket__empty')).toBeTruthy();
     });
 
     it('deriva a tabela das partidas da agenda', async () => {
       await build('cbvl-premier-league');
-      openTab('Standings');
+      openTab('Classificação');
 
       expect(el().querySelectorAll('.standings__row').length).toBeGreaterThan(0);
       // Sem histórico de rodada não há seta inventada.

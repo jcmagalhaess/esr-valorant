@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { formatDecimal } from '../../shared/utils/format-number';
 import { CatalogService } from '../data/catalog.service';
+import { DEFAULT_LOCALE, INTL_LOCALES } from '../i18n/locale';
 import { ShellStateService } from '../state/shell-state.service';
 import { WeeklyRankingComponent } from './weekly-ranking.component';
 
@@ -31,7 +33,10 @@ describe('WeeklyRankingComponent', () => {
     const [top] = catalog.ranking();
 
     expect(hero).toContain(top.nickname);
-    expect(hero).toContain(top.rating.toFixed(2));
+    // `toFixed(2)` escreve ponto nos três idiomas; a tela escreve o separador
+    // do idioma ativo, e em `pt-BR` é vírgula. Comparar com o mesmo formatador
+    // que a tela usa é o que mantém este teste válido em qualquer padrão.
+    expect(hero).toContain(formatDecimal(top.rating, INTL_LOCALES[DEFAULT_LOCALE]));
     expect(hero).toContain(`${ top.acs }`);
   });
 
@@ -68,8 +73,15 @@ describe('WeeklyRankingComponent', () => {
     // renomeado deixaria o teste verde justamente quando ele deveria acusar.
     expect(ratings.length).toBe(4);
 
+    // O que este teste guarda são as **duas casas**, e não o caractere que
+    // separa: o separador é do idioma, e fixar `\.` na regex fazia o teste
+    // reprovar em português por um motivo que não é o dele. Derivá-lo do
+    // mesmo formatador que a tela usa mantém a intenção e o idioma juntos.
+    const separador = formatDecimal(1.5, INTL_LOCALES[DEFAULT_LOCALE]).replace(/\d/g, '');
+    const duasCasas = new RegExp(`^\\d[${ separador }]\\d{2}$`);
+
     for (const rating of ratings) {
-      expect(rating.textContent?.trim()).toMatch(/^\d\.\d{2}$/);
+      expect(rating.textContent?.trim()).toMatch(duasCasas);
     }
   });
 

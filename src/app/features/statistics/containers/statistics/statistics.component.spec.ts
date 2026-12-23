@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CatalogService } from '../../../../core/data/catalog.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { IRankedPlayer } from '../../../../shared/models/player.model';
+import { parseLocalizedNumber } from '../../../../shared/testing/parse-number';
 import { StatisticsComponent } from './statistics.component';
 
 describe('StatisticsComponent', () => {
@@ -27,10 +28,17 @@ describe('StatisticsComponent', () => {
     return Array.from(el.querySelectorAll('.stats__row'));
   }
 
-  /** O conteúdo de uma coluna de número, por posição na linha. */
+  /**
+   * O conteúdo de uma coluna de número, por posição na linha.
+   *
+   * `parseLocalizedNumber` e não `Number`: a célula já saiu formatada no
+   * idioma, e em `pt-BR` o decimal é vírgula. `Number('1,25')` é `NaN`, e
+   * `NaN` não reprova uma comparação de ordem — ela só para de afirmar
+   * qualquer coisa.
+   */
   function coluna(indice: number): number[] {
     return linhas().map((linha) =>
-      Number(linha.querySelectorAll('.stats__num')[indice].textContent!.replace('%', ''))
+      parseLocalizedNumber(linha.querySelectorAll('.stats__num')[indice].textContent!)
     );
   }
 
@@ -143,7 +151,7 @@ describe('StatisticsComponent', () => {
       (botao) => botao.textContent!.trim().replace(/[▲▼]\s*$/, '').trim()
     );
 
-    expect(cabecalhos).toContain('Country');
+    expect(cabecalhos).toContain('País');
     expect(cabecalhos).not.toContain('Região');
   });
 
@@ -183,7 +191,7 @@ describe('StatisticsComponent', () => {
     fixture.detectChanges();
 
     expect(linhas().length).toBe(0);
-    expect(el.querySelector('.stats__empty')?.textContent).toContain('current filters');
+    expect(el.querySelector('.stats__empty')?.textContent).toContain('filtros atuais');
   });
 
   it('clicar no jogador abre o perfil dele', () => {
@@ -271,7 +279,7 @@ describe('StatisticsComponent — payload degradado', () => {
     const el = await build([]);
 
     expect(el.querySelectorAll('.stats__row').length).toBe(0);
-    expect(el.querySelector('.stats__empty')?.textContent).toContain('No statistics published yet');
+    expect(el.querySelector('.stats__empty')?.textContent).toContain('Nenhuma estatística');
     expect(el.querySelector('.stats__empty')?.textContent).not.toContain('filtros');
     // E não desenha o cabeçalho de uma tabela que não tem linha.
     expect(el.querySelector('.stats__table')).toBeNull();

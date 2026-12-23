@@ -79,25 +79,25 @@ describe('EventsComponent', () => {
     // um torneio encerrado fora da agenda.
     const texto = badges().join(' ');
 
-    expect(texto).toContain('Ongoing');
-    expect(texto).toContain('Soon');
-    expect(texto).toContain('Finished');
+    expect(texto).toContain('Em andamento');
+    expect(texto).toContain('Em breve');
+    expect(texto).toContain('Finalizado');
   });
 
   it('o filtro por estado recorta a grade, e as badges concordam com ele', () => {
-    clickFilter('Finished');
+    clickFilter('Finalizado');
 
     const visiveis = badges();
 
     expect(visiveis.length).toBeGreaterThan(0);
     for (const badge of visiveis) {
-      expect(badge).withContext('card de outro estado passou pelo filtro').toContain('Finished');
+      expect(badge).withContext('card de outro estado passou pelo filtro').toContain('Finalizado');
     }
   });
 
   it('cada chip conta exatamente o que mostraria se fosse clicado', () => {
-    // Um `Finished 3` ao lado de uma grade vazia é pior que não ter número.
-    for (const label of ['Ongoing', 'Soon', 'Finished']) {
+    // Um `Finalizado 3` ao lado de uma grade vazia é pior que não ter número.
+    for (const label of ['Em andamento', 'Em breve', 'Finalizado']) {
       clickFilter(label);
 
       const chip = Array.from(el.querySelectorAll<HTMLButtonElement>('.events__filter')).find(
@@ -124,7 +124,7 @@ describe('EventsComponent', () => {
     fixture.detectChanges();
 
     expect(cards().length).toBe(0);
-    expect(el.querySelector('.events__empty')?.textContent).toContain('search');
+    expect(el.querySelector('.events__empty')?.textContent).toContain('busca');
   });
 
   it('o card inteiro é um link de verdade, e não um botão que navega por código', () => {
@@ -151,7 +151,7 @@ describe('EventsComponent', () => {
       expect(card.querySelector('.events__prize-value')?.textContent?.trim())
         .withContext('card sem premiação')
         .toBeTruthy();
-      expect(card.textContent).toMatch(/\d+ teams?/);
+      expect(card.textContent).toMatch(/\d+ equipes?/);
     }
   });
 
@@ -207,17 +207,17 @@ describe('EventsComponent — calendário corrompido', () => {
     const el = await build([summary({ startDate: 'em breve', endDate: '2026-13-45' })]);
     const periodo = el.querySelector('.events__period')?.textContent?.trim();
 
-    expect(periodo).toBe('Dates to be confirmed');
+    expect(periodo).toBe('Data a confirmar');
     expect(el.textContent).not.toContain('--');
   });
 
   it('calendário ilegível não derruba o card nem o estado dele', async () => {
     // Degrada, não some da lista: o torneio continua clicável e o badge cai em
-    // "Ongoing", que é o estado que não afirma nada.
+    // "Em andamento", que é o estado que não afirma nada.
     const el = await build([summary({ startDate: 'ontem', endDate: 'nunca' })]);
 
     expect(el.querySelectorAll('.events__card').length).toBe(1);
-    expect(el.querySelector('.events__badge')?.textContent?.trim()).toBe('Ongoing');
+    expect(el.querySelector('.events__badge')?.textContent?.trim()).toBe('Em andamento');
   });
 
   it('só uma ponta do calendário publicada escreve a ponta que existe', async () => {
@@ -228,6 +228,6 @@ describe('EventsComponent — calendário corrompido', () => {
     // lado da exibição é mexer em `format-date.ts`, que toda tela usa.
     const el = await build([summary({ startDate: '2026-08-01T12:00', endDate: 'a definir' })]);
 
-    expect(el.querySelector('.events__period')?.textContent?.trim()).toBe('01 Aug');
+    expect(el.querySelector('.events__period')?.textContent?.trim()).toBe('01 de ago.');
   });
 });

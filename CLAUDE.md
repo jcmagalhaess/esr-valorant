@@ -241,7 +241,7 @@ As cinco seções, declaradas em `MENU_MAIN`:
 | --- | --- | --- |
 | Schedule | `schedule` | a agenda, com as 4 sub-abas por estado |
 | Live Play | `live` | só `status === 'live'`, a primeira já expandida; **reusa `app-match-card`** |
-| Events | `event` | grade de torneios, filtro `All`/`Ongoing`/`Soon`/`Finished` |
+| Events | `event` | grade de torneios, filtro `Todos`/`Em andamento`/`Em breve`/`Finalizado` |
 | Statistics | `stats` | uma linha por jogador, ordenável por Rating 2.1 / ACS / K/D / ADR / KAST |
 | Ranking | `ranking` | Global Ranking de times: posição, variação, região, elenco e métricas |
 
@@ -342,7 +342,7 @@ Sobre o `zod`, três decisões que andam juntas e não devem ser desfeitas separ
 
 ### Idioma: dicionário em runtime, e nada de texto solto no template
 
-Três idiomas — `en` (padrão), `pt-BR` e `es` —, com os dicionários em
+Três idiomas — `pt-BR` (padrão), `en` e `es` —, com os dicionários em
 `src/locales/*.json` e o motor em `core/i18n/`. Quem precisa de texto chama `t()`:
 
 ```ts
@@ -363,12 +363,16 @@ compartilhado na federação é empacotado inteiro, sem tree-shaking — 300 KB 
 
 Seis coisas que não são óbvias e têm motivo:
 
-1. **`en` é estático, `pt-BR` e `es` entram por `import()` com caminho literal**, um por
-   idioma, numa tabela fechada. Alguém precisa estar presente no primeiro quadro, senão a
-   tela nasce escrevendo chaves. E template literal
-   (``import(`../../../locales/${ locale }.json`)``) faria o bundler empacotar o diretório
-   inteiro no mesmo chunk — matando o lazy — e ainda transformaria o nome do idioma em parte
-   de um caminho, que é entrada externa.
+1. **O dicionário do `DEFAULT_LOCALE` é estático; os outros dois entram por `import()` com
+   caminho literal**, um por idioma, numa tabela fechada. Alguém precisa estar presente no
+   primeiro quadro, senão a tela nasce escrevendo chaves. **Os dois andam juntos:** com
+   `pt-BR` padrão e `en` estático, a tela nasceria em inglês e trocaria para português um
+   quadro depois — pior que a chave crua, porque parece intencional. Trocar o padrão é
+   trocar o import, e `i18n.service.spec.ts` guarda isso afirmando `ready()` verdadeiro no
+   construtor.
+   Template literal (``import(`../../../locales/${ locale }.json`)``) faria o bundler
+   empacotar o diretório inteiro no mesmo chunk — matando o lazy — e ainda transformaria o
+   nome do idioma em parte de um caminho, que é entrada externa.
 2. **Idioma da UI ≠ convenção de data ≠ idioma da API.** São três coisas distintas e duas
    tabelas em `locale.ts`, e confundi-las é o bug: `INTL_LOCALES` manda `en → en-GB` porque
    `en` sozinho resolve para as convenções dos EUA (`Dec 21`, `7:00 PM`) e o remote escreve
@@ -381,7 +385,7 @@ Seis coisas que não são óbvias e têm motivo:
    mudaria quando a chave mudasse, que é nunca.
 4. **O idioma troca antes do dicionário chegar.** Segurar a troca até o `import()` resolver
    congelaria a tela no idioma velho por um quadro de rede. Trocando já, data e número — que
-   não dependem de dicionário — acertam na hora, e `t()` serve `en` na janela.
+   não dependem de dicionário — acertam na hora, e `t()` serve o idioma estático na janela.
 5. **O `localStorage` é entrada não confiável.** Federado ele é o do Host e aceita escrita de
    qualquer script da página, então o idioma guardado passa por `isLocale` antes de qualquer
    uso. É a lista fechada que impede `locale` forjado de virar caminho de `import()` ou
@@ -413,8 +417,34 @@ ponto nos três: o rating de `aspas` saía `1.31` numa tela inteira em portuguê
 separa o número do `%` (`71 %`), o que alarga a coluna de percentual — é em espanhol que a
 pílula deixa de caber, não em inglês.
 
+**A suíte roda no idioma padrão, e o pino é único.** `shared/testing/locale.spec.ts` semeia
+`DEFAULT_LOCALE` no `localStorage` num `beforeEach` de suite raiz, que o Jasmine aplica a
+todo spec do projeto. Três coisas valem saber antes de mexer:
+
+- **Fixar é obrigatório.** Sem o pino, `detectLocale()` cai em `navigator.languages` e a
+  suíte passa a renderizar no idioma da máquina de quem a roda — verde num computador,
+  vermelha no outro. Já mordeu o `valorant-assets.service.spec`.
+- **O pino é no padrão, não num idioma escolhido a dedo.** Só o dicionário do
+  `DEFAULT_LOCALE` é síncrono; fixar a suíte em outro idioma faria as telas renderizarem
+  pelo fallback — e os specs afirmariam o idioma errado achando que testam o certo.
+  Consequência aceita: trocar o padrão reescreve o texto que ~30 specs afirmam, e é por isso
+  que há um teste afirmando o próprio `DEFAULT_LOCALE` — a troca falha ali primeiro, com o
+  motivo à vista, em vez de virar trinta falhas de rótulo espalhadas.
+- **Número lido de volta do DOM passa por `parseLocalizedNumber`** (`shared/testing/`).
+  `Number('1,25')` é `NaN`, e `NaN` não reprova uma comparação de ordem: `NaN > NaN` é
+  `false`, então o teste de compare passou a exigir que o lado perdedor fosse o marcado.
+  Silencioso nos dois casos.
+
+**A barra superior não é deste repositório, e por isso continua em inglês.** As seções
+(`Schedule`, `Live Play`, …) que aparecem acima da tela são desenhadas pelo **Host**, com os
+rótulos de `remote-sections.config.ts` de lá — `MENU_MAIN` daqui não é renderizada por
+ninguém enquanto o expose `./manifest` não existir. Traduzir a topbar é PR no repositório do
+Host, e lá **não há agente `i18n`**: o papel só existe aqui, porque o contrato ainda não tem
+`locale`. Até isso mudar, rodando acoplado a tela fica bilíngue — moldura em inglês, conteúdo
+em português —, e isso é fronteira de repositório, não bug deste lado.
+
 **Quem manda no idioma é o Host**, pela mesma lógica de `activeTab` (regra 4). A detecção
-local (`localStorage` → `navigator.languages` → `en`) é o fallback de rodar sozinho, e
+local (`localStorage` → `navigator.languages` → `pt-BR`) é o fallback de rodar sozinho, e
 `applyHostLocale()` já existe esperando `state.locale` — que ainda não está no contrato.
 `setLocale()` persiste porque é escolha local; `applyHostLocale()` **não** persiste, porque a
 preferência é do Host e duplicá-la aqui criaria uma segunda fonte de verdade que envelhece.
@@ -468,7 +498,7 @@ FNATIC passa a competir em EMEA sem deixar de ser brasileiro, e uma coluna de "R
 linha dele estava descrevendo o contrato de trabalho como se fosse a pessoa. Por isso:
 
 - **Nenhuma tela escreve região como fato do jogador.** A tabela de Statistics mostra
-  `Country`, e o perfil também — "Região" saiu da lista de fatos, porque o clube já está no
+  `País`, e o perfil também — "Região" saiu da lista de fatos, porque o clube já está no
   cabeçalho, clicável.
 - `IRankedPlayer.region` continua existindo **só para o filtro**, e o comentário no tipo diz
   isso. O `asOneOf(..., 'americas')` do adapter erra o balde de filtro no pior caso; ele não
@@ -668,7 +698,7 @@ funções fecham, e um `const LOCALE` fixo lá dentro era o outro: havia um, e p
   ids do Host aposenta esse mapa, e é mudança que atravessa os dois repositórios.
 - ~~**Texto de UI em dois idiomas.**~~ **Resolvido.** As telas misturavam inglês
   (`Schedule`, `Statistics`) e português (`Eventos`, `Em andamento`, `AO VIVO`); hoje todo
-  texto sai do dicionário, e o padrão é `en`. Ver "Idioma: dicionário em runtime".
+  texto sai do dicionário, e o padrão é `pt-BR`. Ver "Idioma: dicionário em runtime".
 
 ## Convenções de código
 
@@ -684,9 +714,12 @@ funções fecham, e um `const LOCALE` fixo lá dentro era o outro: havia um, e p
   fazia o card de transferência nascer 30px mais alto que a linha do carrossel e ter o rodapé
   cortado. Pelo mesmo motivo, o `:host` de um componente que vira item de grade ou de flex
   precisa de `display: block` — o padrão é `inline`, e inline não entrega altura para medir.
-- Textos de UI em inglês; comentários, specs e docs em português. **Texto de UI não é
-  literal no template** — vai para `src/locales/*.json` nos três idiomas e sai por `t()`.
-  Chave nova sem as três traduções reprova em `locales.spec.ts`.
+- **Texto de UI não é literal no template** — vai para `src/locales/*.json` nos três idiomas
+  e sai por `t()`. Chave nova sem as três traduções reprova em `locales.spec.ts`. O idioma
+  padrão é **`pt-BR`**; escreva a chave nova primeiro nele, que é o que a tela serve no
+  primeiro quadro. Comentários, specs e docs seguem em português.
+  (A convenção era "textos de UI em inglês". Ela descrevia como *escrever* a tela quando só
+  havia um idioma; com dicionário, o que ela dizia virou `en.json`.)
 - Entrada desconhecida na URL **degrada**, não quebra: `filterMatches` cai em "todas" em vez
   de 404. Mantenha esse padrão.
 

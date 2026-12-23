@@ -45,13 +45,13 @@ describe('ScheduleComponent', () => {
       el.querySelectorAll('.matches__tab')
     );
 
-    // Os rótulos vêm do dicionário (en, o padrão do remote): o que a config
+    // Os rótulos vêm do dicionário (pt-BR, o padrão do remote): o que a config
     // guarda é a chave, não o texto.
     expect(abas.map((a) => a.textContent?.trim())).toEqual([
-      'All',
-      'Live now',
-      'Upcoming',
-      'Results',
+      'Todas',
+      'Ao vivo',
+      'Em breve',
+      'Resultados',
     ]);
     expect(abas.length).toBe(MENU_SCHEDULE.length);
   });

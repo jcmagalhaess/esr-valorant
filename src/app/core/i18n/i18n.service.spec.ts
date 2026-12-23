@@ -1,32 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { interpolate, isPluralNode, lookup } from './dictionary';
 import { detectLocale, I18nService } from './i18n.service';
-import { isLocale, LOCALE_STORAGE_KEY, matchLocale } from './locale';
+import { DEFAULT_LOCALE, isLocale, LOCALE_STORAGE_KEY, matchLocale } from './locale';
 
-/**
- * **Pino global de idioma para a suíte inteira.**
- *
- * Declarado fora de qualquer `describe`, então o Jasmine o registra na suíte
- * raiz e ele roda antes de **todo** spec do projeto — inclusive os que montam
- * tela e comparam texto.
- *
- * Existe porque `detectLocale()` lê `navigator.languages` quando não há
- * preferência guardada, e isso é o idioma da **máquina de quem roda o teste**:
- * num Windows em português a suíte inteira renderizaria em pt-BR e as
- * asserções em inglês falhariam — num computador, e não no outro. Um teste que
- * depende do idioma do sistema operacional é um teste que não vale nada.
- *
- * O `localStorage` vence a detecção, então gravar `en` aqui fixa a suíte no
- * padrão do remote sem tocar em nenhum spec.
- */
-beforeEach(() => {
-  try {
-    localStorage.setItem(LOCALE_STORAGE_KEY, 'en');
-  } catch {
-    // Storage bloqueado no runner: a detecção cai em `navigator.languages`, e
-    // o Chrome headless do CI reporta `en-US`.
-  }
-});
+// O pino global de idioma da suíte mora em `shared/testing/locale.spec.ts`,
+// junto do teste que guarda o próprio padrão. Havia um aqui também, fixado em
+// `en` por escrito: dois `beforeEach` de suite raiz gravando idiomas
+// diferentes se resolvem pela ordem de carga dos arquivos, que não é
+// garantida — o idioma da suíte passaria a depender de quem carregou por
+// último.
 
 describe('locale — lista fechada', () => {
   it('aceita só os três idiomas', () => {
@@ -115,41 +97,51 @@ describe('I18nService', () => {
     i18n = TestBed.inject(I18nService);
   });
 
-  afterEach(() => localStorage.setItem(LOCALE_STORAGE_KEY, 'en'));
+  afterEach(() => localStorage.setItem(LOCALE_STORAGE_KEY, DEFAULT_LOCALE));
 
-  it('nasce em inglês, com o dicionário já carregado', () => {
-    expect(i18n.locale()).toBe('en');
+  it('nasce no idioma padrão, com o dicionário já carregado', () => {
+    // Síncrono porque o dicionário do padrão é o **estático**. É esta linha
+    // que prova que os dois andam juntos: trocar o padrão sem trocar o import
+    // faria `ready()` nascer falso e a tela piscar o idioma errado.
+    expect(i18n.locale()).toBe('pt-BR');
     expect(i18n.ready()).toBeTrue();
-    expect(i18n.t('spoilers.toggle')).toBe('No Spoilers');
+    expect(i18n.t('spoilers.toggle')).toBe('Sem Spoilers');
   });
 
-  it('o idioma da UI e a tag do `Intl` são coisas diferentes', () => {
-    // `en` resolveria para as convenções dos EUA e trocaria `21 Dec` por
-    // `Dec 21` em toda data do remote.
+  it('o idioma da UI e a tag do `Intl` são coisas diferentes', async () => {
+    // Em `pt-BR` as duas coincidem; é em `en` que divergem, e é por isso que
+    // o teste troca de idioma para afirmar: `en` sozinho resolveria para as
+    // convenções dos EUA e trocaria `21 Dec` por `Dec 21`.
+    expect(i18n.intlLocale()).toBe('pt-BR');
+
+    i18n.setLocale('en');
+    await new Promise<void>((resolve) => setTimeout(resolve));
+
     expect(i18n.intlLocale()).toBe('en-GB');
   });
 
   it('idioma fora da lista é ignorado, e o anterior permanece', () => {
     i18n.setLocale('klingon');
 
-    expect(i18n.locale()).toBe('en');
+    expect(i18n.locale()).toBe('pt-BR');
   });
 
   it('a troca é imediata — sem recarregar e sem esperar o dicionário', async () => {
-    i18n.setLocale('pt-BR');
+    i18n.setLocale('en');
 
     // O signal já virou no mesmo tique: é isso que faz data e número acertarem
     // antes de o chunk do dicionário chegar.
-    expect(i18n.locale()).toBe('pt-BR');
-    expect(i18n.intlLocale()).toBe('pt-BR');
+    expect(i18n.locale()).toBe('en');
+    expect(i18n.intlLocale()).toBe('en-GB');
 
-    // Enquanto o `import()` não resolve, `t()` serve o inglês — e não a chave.
-    expect(i18n.t('spoilers.toggle')).not.toBe('spoilers.toggle');
+    // Enquanto o `import()` não resolve, `t()` serve o idioma estático — e
+    // não a chave.
+    expect(i18n.t('spoilers.toggle')).toBe('Sem Spoilers');
 
     await new Promise<void>((resolve) => setTimeout(resolve));
 
     expect(i18n.ready()).toBeTrue();
-    expect(i18n.t('spoilers.toggle')).toBe('Sem Spoilers');
+    expect(i18n.t('spoilers.toggle')).toBe('No Spoilers');
   });
 
   it('`setLocale` grava a preferência; `applyHostLocale` não', async () => {
@@ -159,23 +151,23 @@ describe('I18nService', () => {
     await new Promise<void>((resolve) => setTimeout(resolve));
 
     expect(i18n.locale()).toBe('es');
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe(DEFAULT_LOCALE);
+
+    i18n.setLocale('en');
+
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
-
-    i18n.setLocale('pt-BR');
-
-    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('pt-BR');
   });
 
   it('o plural sai do `Intl.PluralRules`, e não de um `=== 1`', async () => {
+    expect(i18n.t('events.teams', { count: 1 })).toBe('1 equipe');
+    expect(i18n.t('events.teams', { count: 8 })).toBe('8 equipes');
+
+    i18n.setLocale('en');
+    await new Promise<void>((resolve) => setTimeout(resolve));
+
     expect(i18n.t('events.teams', { count: 1 })).toBe('1 team');
     expect(i18n.t('events.teams', { count: 0 })).toBe('0 teams');
     expect(i18n.t('events.teams', { count: 8 })).toBe('8 teams');
-
-    i18n.setLocale('pt-BR');
-    await new Promise<void>((resolve) => setTimeout(resolve));
-
-    expect(i18n.t('events.teams', { count: 1 })).toBe('1 equipe');
-    expect(i18n.t('events.teams', { count: 8 })).toBe('8 equipes');
   });
 
   it('o ordinal é gramática do idioma, e sai do dicionário', async () => {
@@ -183,6 +175,12 @@ describe('I18nService', () => {
     // template só estaria certo em dois dos três idiomas.
     const place = (n: number): string =>
       i18n.t('event.overview.placement', { count: n }, { plural: 'ordinal' });
+
+    expect(place(1)).toBe('1º');
+    expect(place(2)).toBe('2º');
+
+    i18n.setLocale('en');
+    await new Promise<void>((resolve) => setTimeout(resolve));
 
     expect(place(1)).toBe('1st');
     expect(place(2)).toBe('2nd');

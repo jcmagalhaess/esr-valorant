@@ -139,7 +139,7 @@ describe('ViewMatchesComponent', () => {
       fixture.detectChanges();
 
       expect(component.filteredOut()).toBeTrue();
-      expect(el().textContent).toContain('No match matches the current filters');
+      expect(el().textContent).toContain('Nenhuma partida com os filtros atuais');
     });
   });
 
@@ -244,7 +244,7 @@ describe('ViewMatchesComponent', () => {
 
       // O CTA cheio é o do Match Center; o de contorno é o do torneio.
       expect(card.querySelector('.match__cta:not(.match__cta--ghost)')?.textContent)
-        .toContain('Open full Match Center');
+        .toContain('Abrir Match Center completo');
     });
 
     it('troca a composição ao trocar de mapa', async () => {

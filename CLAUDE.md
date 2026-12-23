@@ -53,7 +53,10 @@ colateral de outra tarefa.
 | `src/app/core/region-filter/`, `src/app/core/spoiler-toggle/` | Os chips de região e o botão Sem Spoilers, num lugar só — quatro telas os usam |
 | `src/app/core/data/players.registry.ts` | **A lista única de jogadores** e a aritmética de rating/ADR/KAST. Ranking, perfil, elenco, scoreboard e Statistics leem daqui |
 | `src/app/shared/configs/assets.config.ts` | `teamLogo` / `eventLogo` resolvidos por `import.meta.url`; `agentAvatar` é o **fallback local** do serviço de assets |
-| `src/app/core/data/valorant-assets.service.ts` | Agentes, mapas e tiers da `valorant-api.com`: cache de 24h, timeout de 5s e fallback |
+| `src/app/core/data/valorant-assets.service.ts` | Agentes, mapas e tiers da `valorant-api.com`: cache de 24h **por idioma**, timeout de 5s e fallback |
+| `src/app/core/i18n/` | **O idioma.** `I18nService` (`t()`, troca em runtime), `locale.ts` (a lista fechada e as tabelas de tag), `dictionary.ts` (lookup, interpolação, plural) e `glossary.ts` (o que não se traduz) |
+| `src/locales/` | `en.json`, `pt-BR.json`, `es.json` — JSON de verdade, não `.ts`: é o que uma ferramenta de tradução consome |
+| `src/app/shared/utils/format-date.ts`, `format-number.ts` | Formatação por `Intl` com **idioma e fuso explícitos**, formatadores memoizados |
 | `src/app/shared/configs/menu.config.ts` | `MENU_MAIN` (abas do jogo) e `MENU_SCHEDULE` (abas da agenda) — hoje locais; sob o contrato viram `manifest.tabs` |
 | `federation.config.mjs` | Exposes, pacotes compartilhados, `denseExternals`, `skip` |
 | `vercel.json` | Build, output e o header `Access-Control-Allow-Origin` |
@@ -228,8 +231,9 @@ Leagues, e barra de filtros), agenda com 4 abas por rota
 (`all` / `live-now` / `upcoming` / `results`) numa **grade de dois cards por linha**, cada
 partida expandindo para a linha inteira com seletor de mapa, composição **por mapa** em
 retratos de agente e Destaques (K/D & ACS), carrossel de transferências, countdown,
-`AvatarComponent` com fallback, `assets.config.ts`, as **cinco seções do jogo** e as quatro
-telas de detalhe navegáveis entre si.
+`AvatarComponent` com fallback, `assets.config.ts`, as **cinco seções do jogo**, as quatro
+telas de detalhe navegáveis entre si e os **três idiomas** (`en` / `pt-BR` / `es`) saindo de
+dicionário em runtime.
 
 As cinco seções, declaradas em `MENU_MAIN`:
 
@@ -237,7 +241,7 @@ As cinco seções, declaradas em `MENU_MAIN`:
 | --- | --- | --- |
 | Schedule | `schedule` | a agenda, com as 4 sub-abas por estado |
 | Live Play | `live` | só `status === 'live'`, a primeira já expandida; **reusa `app-match-card`** |
-| Eventos | `event` | grade de torneios, filtro `Todos`/`Em andamento`/`Em breve`/`Finalizado` |
+| Events | `event` | grade de torneios, filtro `Todos`/`Em andamento`/`Em breve`/`Finalizado` |
 | Statistics | `stats` | uma linha por jogador, ordenável por Rating 2.1 / ACS / K/D / ADR / KAST |
 | Ranking | `ranking` | Global Ranking de times: posição, variação, região, elenco e métricas |
 
@@ -301,7 +305,7 @@ primeiro quadro), rede (`fetch` com `AbortController` de 5s) e a tabela local de
 `assets.config.ts`. Nenhuma pode derrubar a tela — o pior caso visível é o avatar virar
 iniciais.
 
-Quatro regras que valem para qualquer mexida aqui:
+Cinco regras que valem para qualquer mexida aqui:
 
 1. **Só `https://media.valorant-api.com`.** `isOfficialMedia` compara `new URL().origin`, e
    não `startsWith`: o prefixo aceita `https://media.valorant-api.com@evil.com/x.png`, que o
@@ -312,6 +316,13 @@ Quatro regras que valem para qualquer mexida aqui:
    pode apagar os outros vinte e nove.
 4. **Falhou tudo? Não grava cache.** Carimbar `savedAt` novo num conteúdo velho adiaria a
    próxima tentativa por 24h.
+5. **A chave de cache inclui o idioma** (`...:v1:pt-BR`), porque nome de agente e de mapa
+   chegam já traduzidos. Com chave única, trocar para espanhol achava o cache de português
+   ainda fresco e servia `Ponta de Lança` por até 24h — sem erro nenhum, e sem como forçar a
+   atualização a não ser limpando o storage. O `v1` continua sendo a versão do **formato**.
+   E quem escreve teste aqui limpa com `clear()`, não `removeItem` de uma chave só: havendo
+   uma chave por idioma, a do vizinho atravessa e um caso que espera lista vazia passa a ver
+   trinta agentes.
 
 A API é pública e **sem chave** — nenhum segredo entra no bundle, que é leitura pública.
 
@@ -328,6 +339,115 @@ Sobre o `zod`, três decisões que andam juntas e não devem ser desfeitas separ
    tree-shaking**. Compartilhado, `zod/mini` saía com 432 KB — quase o mesmo do `zod`
    completo (459 KB). Fora do compartilhamento, o build de produção caiu de **1986 KB para
    1594 KB** no total.
+
+### Idioma: dicionário em runtime, e nada de texto solto no template
+
+Três idiomas — `pt-BR` (padrão), `en` e `es` —, com os dicionários em
+`src/locales/*.json` e o motor em `core/i18n/`. Quem precisa de texto chama `t()`:
+
+```ts
+protected readonly t = inject(I18nService).t;      // no componente
+{{ t('schedule.matches.emptyFiltered') }}          // no template
+{{ t('events.teams', { count: 8 }) }}              // plural por Intl.PluralRules
+```
+
+**Dicionário em runtime, e não `@angular/localize`.** Um build por idioma daria três
+`remoteEntry.json`, três URLs no manifesto do Host e uma troca de idioma que exige recarregar
+a página — e recarregar perde a tela aberta, o filtro e o modal em foco. Aqui o idioma é um
+signal: o Host troca, as telas recomputam, nada remonta.
+
+**Nenhum pacote de i18n.** Interpolação é um `replace`, plural é `Intl.PluralRules`,
+formatação é `Intl.NumberFormat` / `Intl.DateTimeFormat`. Pela lição do `zod`, módulo
+compartilhado na federação é empacotado inteiro, sem tree-shaking — 300 KB para resolver
+`{count}` não cabe no orçamento deste remote.
+
+Seis coisas que não são óbvias e têm motivo:
+
+1. **O dicionário do `DEFAULT_LOCALE` é estático; os outros dois entram por `import()` com
+   caminho literal**, um por idioma, numa tabela fechada. Alguém precisa estar presente no
+   primeiro quadro, senão a tela nasce escrevendo chaves. **Os dois andam juntos:** com
+   `pt-BR` padrão e `en` estático, a tela nasceria em inglês e trocaria para português um
+   quadro depois — pior que a chave crua, porque parece intencional. Trocar o padrão é
+   trocar o import, e `i18n.service.spec.ts` guarda isso afirmando `ready()` verdadeiro no
+   construtor.
+   Template literal (``import(`../../../locales/${ locale }.json`)``) faria o bundler
+   empacotar o diretório inteiro no mesmo chunk — matando o lazy — e ainda transformaria o
+   nome do idioma em parte de um caminho, que é entrada externa.
+2. **Idioma da UI ≠ convenção de data ≠ idioma da API.** São três coisas distintas e duas
+   tabelas em `locale.ts`, e confundi-las é o bug: `INTL_LOCALES` manda `en → en-GB` porque
+   `en` sozinho resolve para as convenções dos EUA (`Dec 21`, `7:00 PM`) e o remote escreve
+   `21 Dec` em 24h, que é a convenção de esports; `API_LANGUAGES` manda `en → en-US` porque
+   é o que a `valorant-api.com` aceita.
+3. **`t()` é propriedade de instância com arrow function, e não método.** As telas a expõem
+   direto ao template, e um método perderia o `this` ao ser passado assim. Ela lê dois
+   signals a cada chamada, e é isso que a torna reativa — é também por isso que **não há
+   `@Pipe`**: um pipe puro memoiza pelo argumento, devolveria o texto do idioma anterior e só
+   mudaria quando a chave mudasse, que é nunca.
+4. **O idioma troca antes do dicionário chegar.** Segurar a troca até o `import()` resolver
+   congelaria a tela no idioma velho por um quadro de rede. Trocando já, data e número — que
+   não dependem de dicionário — acertam na hora, e `t()` serve o idioma estático na janela.
+5. **O `localStorage` é entrada não confiável.** Federado ele é o do Host e aceita escrita de
+   qualquer script da página, então o idioma guardado passa por `isLocale` antes de qualquer
+   uso. É a lista fechada que impede `locale` forjado de virar caminho de `import()` ou
+   `language=` de URL de API.
+6. **Nome de agente e de mapa são dado, não dicionário.** Vêm já traduzidos da
+   `valorant-api.com` pelo `language=` — e é por isso que a chave de cache dos assets
+   carrega o idioma.
+
+**Chave faltando não é tratada, é impedida:** `locales.spec.ts` prova que os três arquivos
+têm exatamente o mesmo conjunto de chaves, nenhuma com valor vazio e todas com os **mesmos
+parâmetros de interpolação** — um `{count}` perdido na tradução não quebra nada, a frase só
+perde o número e vira "partidas nesta aba". O fallback para `en` dentro de `t()` cobre só a
+janela do `import()`; sem a prova de paridade, o que apareceria na tela seria a chave crua —
+`event.standings.qualified` no meio da tabela.
+
+Esse spec tem uma **âncora** antes da comparação (`reference.length > 100`), e ela não é
+decoração: sem ela, apagar `en.json` deixaria os três conjuntos vazios e **iguais**, e a
+paridade continuaria verde sobre nada.
+
+**O glossário (`glossary.ts`) decide o que não se traduz.** `K/D`, `ACS`, `Upper Bracket`:
+quem lê esports lê isso em qualquer idioma, e "Taxa de Abates por Morte" não ajuda ninguém —
+`UNTRANSLATED` exige o mesmo valor nos três dicionários, e é o que impede uma passada de
+tradução bem-intencionada de desfazer a decisão sem ninguém notar. `LOCALIZED` é o inverso,
+com o porquê escrito termo a termo: `Free Agent` / `Agente livre` / `Agente libre` têm forma
+consagrada em cada mercado, e deixar os três iguais seria esquecer de traduzir.
+
+**Número também é idioma, e esse foi o bug mais silencioso.** Era `toFixed(2)`, que escreve
+ponto nos três: o rating de `aspas` saía `1.31` numa tela inteira em português. `es-ES` ainda
+separa o número do `%` (`71 %`), o que alarga a coluna de percentual — é em espanhol que a
+pílula deixa de caber, não em inglês.
+
+**A suíte roda no idioma padrão, e o pino é único.** `shared/testing/locale.spec.ts` semeia
+`DEFAULT_LOCALE` no `localStorage` num `beforeEach` de suite raiz, que o Jasmine aplica a
+todo spec do projeto. Três coisas valem saber antes de mexer:
+
+- **Fixar é obrigatório.** Sem o pino, `detectLocale()` cai em `navigator.languages` e a
+  suíte passa a renderizar no idioma da máquina de quem a roda — verde num computador,
+  vermelha no outro. Já mordeu o `valorant-assets.service.spec`.
+- **O pino é no padrão, não num idioma escolhido a dedo.** Só o dicionário do
+  `DEFAULT_LOCALE` é síncrono; fixar a suíte em outro idioma faria as telas renderizarem
+  pelo fallback — e os specs afirmariam o idioma errado achando que testam o certo.
+  Consequência aceita: trocar o padrão reescreve o texto que ~30 specs afirmam, e é por isso
+  que há um teste afirmando o próprio `DEFAULT_LOCALE` — a troca falha ali primeiro, com o
+  motivo à vista, em vez de virar trinta falhas de rótulo espalhadas.
+- **Número lido de volta do DOM passa por `parseLocalizedNumber`** (`shared/testing/`).
+  `Number('1,25')` é `NaN`, e `NaN` não reprova uma comparação de ordem: `NaN > NaN` é
+  `false`, então o teste de compare passou a exigir que o lado perdedor fosse o marcado.
+  Silencioso nos dois casos.
+
+**A barra superior não é deste repositório, e por isso continua em inglês.** As seções
+(`Schedule`, `Live Play`, …) que aparecem acima da tela são desenhadas pelo **Host**, com os
+rótulos de `remote-sections.config.ts` de lá — `MENU_MAIN` daqui não é renderizada por
+ninguém enquanto o expose `./manifest` não existir. Traduzir a topbar é PR no repositório do
+Host, e lá **não há agente `i18n`**: o papel só existe aqui, porque o contrato ainda não tem
+`locale`. Até isso mudar, rodando acoplado a tela fica bilíngue — moldura em inglês, conteúdo
+em português —, e isso é fronteira de repositório, não bug deste lado.
+
+**Quem manda no idioma é o Host**, pela mesma lógica de `activeTab` (regra 4). A detecção
+local (`localStorage` → `navigator.languages` → `pt-BR`) é o fallback de rodar sozinho, e
+`applyHostLocale()` já existe esperando `state.locale` — que ainda não está no contrato.
+`setLocale()` persiste porque é escolha local; `applyHostLocale()` **não** persiste, porque a
+preferência é do Host e duplicá-la aqui criaria uma segunda fonte de verdade que envelhece.
 
 ### Composição é **por mapa**, e sai de um lugar só
 
@@ -377,9 +497,9 @@ Confundi-los dava um dado que muda sozinho e muda errado: um brasileiro que assi
 FNATIC passa a competir em EMEA sem deixar de ser brasileiro, e uma coluna de "Região" na
 linha dele estava descrevendo o contrato de trabalho como se fosse a pessoa. Por isso:
 
-- **Nenhuma tela escreve região como fato do jogador.** A tabela de Statistics mostra `País`,
-  e o perfil também — "Região" saiu da lista de fatos, porque o clube já está no cabeçalho,
-  clicável.
+- **Nenhuma tela escreve região como fato do jogador.** A tabela de Statistics mostra
+  `País`, e o perfil também — "Região" saiu da lista de fatos, porque o clube já está no
+  cabeçalho, clicável.
 - `IRankedPlayer.region` continua existindo **só para o filtro**, e o comentário no tipo diz
   isso. O `asOneOf(..., 'americas')` do adapter erra o balde de filtro no pior caso; ele não
   escreve nada falso na tela, porque o campo não é exibido.
@@ -519,16 +639,22 @@ E o teste que cobria isso montava o card com `provideRouter([])` e afirmava
 de rota sem tabela de rotas não testa rota**: resolva a URL contra `provideRouter(appRoutes)`,
 como o resto deste spec faz.
 
-**As duas emendas com o Host**, que concentram o que hoje é local e amanhã vem do contrato:
+**As três emendas com o Host**, que concentram o que hoje é local e amanhã vem do contrato:
 
 - `ClockService` (`core/state/`) — `now()` e `timezone()`. Nenhum componente cria timer nem
   chama `new Date()`: quando o contrato entrar, `set()`/`setTimezone()` passam a ser
   alimentados por `state.now()` e `state.timezone()` e nenhum componente muda.
 - `ShellStateService` (`core/state/`) — busca, ligas, região, filtro de transferências, Sem
   Spoilers e perfil aberto. Mesma ideia para `state.searchQuery()`.
+- `I18nService` (`core/i18n/`) — o idioma. `applyHostLocale()` já existe e ninguém chama;
+  quando `state.locale` entrar no contrato, é um `effect` na raiz do remote e nenhum
+  componente muda, porque todos já leem o signal.
 
-Formate data **sempre** por `shared/utils/format-date.ts`, que exige o fuso por parâmetro.
-`toLocaleTimeString`/`toLocaleDateString` sem `timeZone` é o bug que essas funções fecham.
+Formate data **sempre** por `shared/utils/format-date.ts` e número por `format-number.ts`,
+que exigem **idioma e fuso** por parâmetro — ambos vêm do `I18nService` (`intlLocale()`) e do
+`ClockService`. `toLocaleTimeString`/`toLocaleDateString` sem `timeZone` é o bug que essas
+funções fecham, e um `const LOCALE` fixo lá dentro era o outro: havia um, e por ele passava
+**toda** data do remote, deixando `21 Dec` intacto no meio de um texto em português.
 
 **Ainda não existe:**
 
@@ -550,6 +676,13 @@ Formate data **sempre** por `shared/utils/format-date.ts`, que exige o fuso por 
   ele não é carregado.
 - Estados de loading / error de verdade (há `@empty` na lista de partidas, separando "aba
   vazia" de "os filtros zeraram a lista").
+- **`locale` vindo do Host, e seletor de idioma na UI.** O motor dos três idiomas existe e
+  `applyHostLocale()` está pronto, mas `state.locale` não está no contrato — acrescentá-lo é
+  PR no repositório do Host primeiro. Enquanto isso o idioma é detectado localmente e não há
+  como trocá-lo por clique; só por `localStorage` ou pelo idioma do navegador.
+- **Revisão humana das traduções.** `pt-BR` e `es` saíram de uma passada só, e o teste prova
+  paridade e forma, não acerto: `locales.spec.ts` não sabe dizer se a frase em espanhol soa
+  bem, nem se a pílula ainda cabe depois de traduzida.
 
 **Violações conhecidas do contrato, já no código:**
 
@@ -563,11 +696,9 @@ Formate data **sempre** por `shared/utils/format-date.ts`, que exige o fuso por 
   os dois é o `remote-sections.config.ts` **do Host** — sem ele, metade das seções não acha
   rota filha e o Host cai no `coming-soon` com este remote no ar. Alinhar `app.routes.ts` aos
   ids do Host aposenta esse mapa, e é mudança que atravessa os dois repositórios.
-- **Texto de UI em dois idiomas.** As abas e os rótulos novos misturam inglês
-  (`Schedule`, `Statistics`, `Ranking`) e português (`Eventos`, `Em andamento`, `Em breve`,
-  `Finalizado`), seguindo o que o pedido nomeou e o que `match-card` já fazia
-  (`AO VIVO`, `FINAL`). A convenção escrita é "textos de UI em inglês" — resolver isso é do
-  agente `i18n`, com dicionário, e não um `replace` no meio de outra tarefa.
+- ~~**Texto de UI em dois idiomas.**~~ **Resolvido.** As telas misturavam inglês
+  (`Schedule`, `Statistics`) e português (`Eventos`, `Em andamento`, `AO VIVO`); hoje todo
+  texto sai do dicionário, e o padrão é `pt-BR`. Ver "Idioma: dicionário em runtime".
 
 ## Convenções de código
 
@@ -583,7 +714,12 @@ Formate data **sempre** por `shared/utils/format-date.ts`, que exige o fuso por 
   fazia o card de transferência nascer 30px mais alto que a linha do carrossel e ter o rodapé
   cortado. Pelo mesmo motivo, o `:host` de um componente que vira item de grade ou de flex
   precisa de `display: block` — o padrão é `inline`, e inline não entrega altura para medir.
-- Textos de UI em inglês; comentários, specs e docs em português.
+- **Texto de UI não é literal no template** — vai para `src/locales/*.json` nos três idiomas
+  e sai por `t()`. Chave nova sem as três traduções reprova em `locales.spec.ts`. O idioma
+  padrão é **`pt-BR`**; escreva a chave nova primeiro nele, que é o que a tela serve no
+  primeiro quadro. Comentários, specs e docs seguem em português.
+  (A convenção era "textos de UI em inglês". Ela descrevia como *escrever* a tela quando só
+  havia um idioma; com dicionário, o que ela dizia virou `en.json`.)
 - Entrada desconhecida na URL **degrada**, não quebra: `filterMatches` cai em "todas" em vez
   de 404. Mantenha esse padrão.
 

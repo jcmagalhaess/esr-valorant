@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { LOCALE_STORAGE_KEY } from '../i18n/locale';
+import { DEFAULT_LOCALE, LOCALE_STORAGE_KEY } from '../i18n/locale';
 import { isOfficialMedia, MEDIA_ORIGIN } from './valorant-api.schema';
 import { ValorantAssetsService, VALORANT_FETCH } from './valorant-assets.service';
 
@@ -8,7 +8,7 @@ import { ValorantAssetsService, VALORANT_FETCH } from './valorant-assets.service
  * traduzido da API. Semear a chave sem sufixo não falha com erro: o serviço
  * simplesmente não acha o cache, e o teste passa a medir outra coisa.
  */
-const CACHE_KEY = 'esr-valorant:assets:v1:en';
+const CACHE_KEY = 'esr-valorant:assets:v1:pt-BR';
 const DAY = 24 * 60 * 60 * 1000;
 
 const JETT = {
@@ -75,15 +75,15 @@ const build = (fetchStub: typeof fetch) => {
 
 describe('ValorantAssetsService', () => {
   // `clear()`, e não `removeItem(CACHE_KEY)`: agora há **uma chave por
-  // idioma**, e apagar só a de `en` deixaria a de qualquer outro idioma
+  // idioma**, e apagar só a do idioma corrente deixaria a dos outros dois
   // atravessar para o teste seguinte — foi assim que um teste que esperava
   // lista vazia passou a ver trinta agentes gravados pelo vizinho.
   //
-  // O idioma é semeado em vez de herdado: sem isso o fuso do resultado depende
-  // de `navigator.languages`, que muda com o navegador que roda a suíte.
+  // O idioma é semeado em vez de herdado: sem isso o resultado depende de
+  // `navigator.languages`, que muda com o navegador que roda a suíte.
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem(LOCALE_STORAGE_KEY, 'en');
+    localStorage.setItem(LOCALE_STORAGE_KEY, DEFAULT_LOCALE);
   });
 
   afterEach(() => {
@@ -134,9 +134,9 @@ describe('ValorantAssetsService', () => {
 
       expect(calls.length).toBe(3);
       for (const url of calls) {
-        // `en-US`, e não `en-GB`: este é o `language=` que a API aceita, que
-        // é tabela própria (`API_LANGUAGES`) e não a tag do `Intl`.
-        expect(url).toContain('language=en-US');
+        // `API_LANGUAGES` é tabela própria, e não a tag do `Intl`: para `en`
+        // os dois divergem (`en-US` aqui, `en-GB` no `Intl`).
+        expect(url).toContain('language=pt-BR');
         expect(url.toLowerCase()).not.toContain('key=');
         expect(url.toLowerCase()).not.toContain('token');
       }

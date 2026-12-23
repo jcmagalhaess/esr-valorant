@@ -91,7 +91,7 @@ describe('fluxo entre telas e perfis, com foco', () => {
 
       // O botão de voltar só existe a partir do segundo perfil — é o que
       // separa "fechar" de "desfazer um passo".
-      const voltar = query<HTMLButtonElement>('[aria-label="Back"]');
+      const voltar = query<HTMLButtonElement>('[aria-label="Voltar"]');
 
       expect(voltar).withContext('sem botão de voltar no segundo perfil').toBeTruthy();
 
@@ -99,7 +99,7 @@ describe('fluxo entre telas e perfis, com foco', () => {
 
       expect(query('val-player-profile')).toBeTruthy();
       expect(query('.player-profile__name')?.textContent?.trim()).toBe(nick);
-      expect(query('[aria-label="Back"]'))
+      expect(query('[aria-label="Voltar"]'))
         .withContext('o primeiro perfil não tem para onde voltar')
         .toBeNull();
     });
@@ -185,7 +185,7 @@ describe('fluxo entre telas e perfis, com foco', () => {
 
       expect(query('.player-profile__name')?.textContent?.trim()).toBe(nick);
 
-      await pressionar(query<HTMLButtonElement>('[aria-label="Back"]')!);
+      await pressionar(query<HTMLButtonElement>('[aria-label="Voltar"]')!);
 
       expect(query('val-team-profile')).withContext('voltar fechou tudo').toBeTruthy();
     });
@@ -223,7 +223,7 @@ describe('fluxo entre telas e perfis, com foco', () => {
 
       await pressionar(query<HTMLButtonElement>('.ranking__team')!);
 
-      expect(query('[aria-label="Back"]')).toBeNull();
+      expect(query('[aria-label="Voltar"]')).toBeNull();
 
       // De dentro do perfil do time, clicar no próprio time de novo: o
       // oponente de uma partida recente é outro time, então o caminho aqui é

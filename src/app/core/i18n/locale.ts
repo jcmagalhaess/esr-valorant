@@ -13,12 +13,22 @@ export const LOCALES = ['en', 'pt-BR', 'es'] as const;
 export type Locale = (typeof LOCALES)[number];
 
 /**
- * Inglês.
+ * Português do Brasil.
  *
- * É a convenção escrita no `CLAUDE.md` ("textos de UI em inglês") e o fallback
- * de quando nem o `localStorage` nem o navegador dizem algo reconhecível.
+ * O remote nasceu com `en` por uma convenção de código ("textos de UI em
+ * inglês") que descrevia como **escrever** a tela, não que idioma o leitor
+ * fala. O público deste portal lê português, então o padrão é português; o
+ * inglês continua completo, e agora é mais um idioma e não o eixo.
+ *
+ * Isto é só o fallback: `localStorage` e o idioma do navegador vêm antes (ver
+ * `detectLocale`), e quando `state.locale` existir no contrato quem manda é o
+ * Host.
+ *
+ * `satisfies`, e não `: Locale`: a anotação alargaria o tipo para a união e o
+ * guard `locale === DEFAULT_LOCALE` deixaria de estreitar — é ele que prova ao
+ * compilador que o que sobra tem entrada em `LOADERS`.
  */
-export const DEFAULT_LOCALE: Locale = 'en';
+export const DEFAULT_LOCALE = 'pt-BR' satisfies Locale;
 
 /**
  * Chave do idioma preferido.

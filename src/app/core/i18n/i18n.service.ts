@@ -7,7 +7,7 @@ import {
   selectPlural,
   TranslateParams,
 } from './dictionary';
-import EN from '../../../locales/en.json';
+import PT_BR from '../../../locales/pt-BR.json';
 import {
   DEFAULT_LOCALE,
   INTL_LOCALES,
@@ -20,11 +20,16 @@ import {
 /**
  * Como cada idioma chega ao bundle.
  *
- * `en` entra **estático** e os outros dois por `import()`. Não é inconsistência:
- * alguém precisa estar presente no primeiro quadro, senão a tela nasce
- * escrevendo chaves até a promessa resolver — e `en` é o padrão. Os outros dois
- * viram chunk próprio, que é o que o Checklist cobra ("carregados sob demanda e
- * não os três de uma vez").
+ * **O estático é o do `DEFAULT_LOCALE`**, e os outros dois entram por
+ * `import()`. Alguém precisa estar presente no primeiro quadro, senão a tela
+ * nasce escrevendo chaves até a promessa resolver — e quem serve esse quadro é
+ * o fallback de `t()`, que é este dicionário. Por isso os dois andam juntos:
+ * com `pt-BR` padrão e `en` estático, a tela nasceria **em inglês** e trocaria
+ * para português um quadro depois, que é pior que a chave crua porque parece
+ * intencional.
+ *
+ * Os outros dois viram chunk próprio, que é o que o Checklist cobra
+ * ("carregados sob demanda e não os três de uma vez").
  *
  * `import()` com caminho **literal**, um por idioma, e não
  * `import(`../../../locales/${ locale }.json`)`: o template literal faz o
@@ -32,8 +37,8 @@ import {
  * ainda transforma o nome do idioma em parte de um caminho, que é entrada
  * externa. A lista fechada resolve os dois de uma vez.
  */
-const LOADERS: Record<Exclude<Locale, 'en'>, () => Promise<{ default: IDictionary }>> = {
-  'pt-BR': () => import('../../../locales/pt-BR.json'),
+const LOADERS: Record<Exclude<Locale, 'pt-BR'>, () => Promise<{ default: IDictionary }>> = {
+  en: () => import('../../../locales/en.json'),
   es: () => import('../../../locales/es.json'),
 };
 
@@ -67,11 +72,12 @@ export class I18nService {
   private readonly _locale = signal<Locale>(detectLocale());
 
   /**
-   * Os dicionários já carregados. `en` nasce dentro porque é o estático — e é
-   * ele que `t()` serve enquanto o chunk do idioma escolhido está a caminho.
+   * Os dicionários já carregados. O do `DEFAULT_LOCALE` nasce dentro porque é
+   * o estático — e é ele que `t()` serve enquanto o chunk do idioma escolhido
+   * está a caminho.
    */
   private readonly _dictionaries = signal<Partial<Record<Locale, IDictionary>>>({
-    en: EN as IDictionary,
+    [DEFAULT_LOCALE]: PT_BR as IDictionary,
   });
 
   /** O idioma ativo. Leitura pública, escrita só por `setLocale`/`applyHostLocale`. */
@@ -114,11 +120,12 @@ export class I18nService {
     const dictionaries = this._dictionaries();
     const active = dictionaries[this._locale()];
 
-    // Fallback para `en` **só** enquanto o chunk do idioma ativo não chegou.
-    // Chave faltando não cai aqui: `locales.spec.ts` prova que os três arquivos
-    // têm o mesmo conjunto, e sem essa prova o que apareceria na tela seria a
-    // chave crua — `event.standings.qualified` no meio da tabela.
-    const node = this._resolve(active, key) ?? this._resolve(dictionaries.en, key);
+    // Fallback para o idioma estático **só** enquanto o chunk do idioma ativo
+    // não chegou. Chave faltando não cai aqui: `locales.spec.ts` prova que os
+    // três arquivos têm o mesmo conjunto, e sem essa prova o que apareceria na
+    // tela seria a chave crua — `event.standings.qualified` no meio da tabela.
+    const node =
+      this._resolve(active, key) ?? this._resolve(dictionaries[DEFAULT_LOCALE], key);
 
     if (node === null) return key;
 
@@ -174,7 +181,7 @@ export class I18nService {
   }
 
   private async _load(locale: Locale): Promise<void> {
-    if (locale === 'en' || this._dictionaries()[locale] !== undefined) return;
+    if (locale === DEFAULT_LOCALE || this._dictionaries()[locale] !== undefined) return;
 
     try {
       const module = await LOADERS[locale]();

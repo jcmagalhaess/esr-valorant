@@ -55,7 +55,7 @@ describe('MatchCardComponent — estado fora da união', () => {
 
   it('os três estados conhecidos continuam escrevendo rótulo e classe', async () => {
     for (const [status, rotulo] of [
-      ['live', 'LIVE'],
+      ['live', 'AO VIVO'],
       ['finished', 'FINAL'],
     ] as const) {
       await montar(status);

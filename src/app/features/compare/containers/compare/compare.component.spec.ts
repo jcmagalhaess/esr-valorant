@@ -4,6 +4,7 @@ import { BehaviorSubject } from 'rxjs';
 
 import { CatalogService } from '../../../../core/data/catalog.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
+import { parseLocalizedNumber } from '../../../../shared/testing/parse-number';
 import { CompareComponent } from './compare.component';
 
 describe('CompareComponent', () => {
@@ -91,8 +92,8 @@ describe('CompareComponent', () => {
       expect(compare.bars().map((bar) => bar.label)).toEqual([
         'Win Rate',
         'Rating 2.1',
-        'Avg. ACS',
-        'Avg. K/D',
+        'ACS médio',
+        'K/D médio',
       ]);
 
       expect(el().querySelectorAll('.compare__metric').length).toBe(4);
@@ -102,8 +103,11 @@ describe('CompareComponent', () => {
       const compare = await build();
 
       for (const bar of compare.bars()) {
-        const a = Number(bar.valueA.replace('%', ''));
-        const b = Number(bar.valueB.replace('%', ''));
+        // Os valores da barra já vêm formatados no idioma; `Number('1,25')`
+        // devolveria `NaN` dos dois lados, e `NaN > NaN` é `false` — o teste
+        // passaria a exigir que o lado perdedor fosse o marcado.
+        const a = parseLocalizedNumber(bar.valueA);
+        const b = parseLocalizedNumber(bar.valueB);
 
         if (a === b) {
           expect(bar.better).withContext(bar.label).toBeNull();

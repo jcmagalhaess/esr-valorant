@@ -157,6 +157,15 @@
     &__sidebar {
       position: sticky;
       top: 1.25rem;
+      // Primeira coluna, apesar de vir depois no DOM.
+      //
+      // O DOM põe a área principal na frente para que, empilhado, o conteúdo
+      // pedido na barra de seções apareça antes da sidebar — que é o que este
+      // arquivo já dizia querer ("a sidebar vira o rodapé"), mas que a ordem
+      // do markup contrariava. Aqui a pintura volta ao desenho de duas
+      // colunas. A diferença entre ordem visual e ordem de foco que sobra é a
+      // do padrão "pular para o conteúdo", e joga a favor.
+      order: -1;
     }
   }
 }

@@ -248,21 +248,14 @@ describe('responsividade — área de toque', () => {
     shell.closeProfiles();
   });
 
-  it('DÍVIDA: a aba do modal mede 43px, e não os 44 que o comentário promete', () => {
-    // Achado desta rodada, **não corrigido aqui**.
+  it('a aba do modal alcança o alvo mínimo de toque', () => {
+    // Era dívida: o comentário do `tab-nav.component.scss` afirmava "já tem
+    // 44px pelo `padding`" e o navegador media 43 — 24px de padding, 2px de
+    // borda e ~17px de linha.
     //
-    // `tab-nav.component.scss` diz, em comentário: "A aba já tem 44px de
-    // altura pelo `padding`". Ela não tem. `0.75rem` de padding em cima e
-    // embaixo (24px) mais a borda de 2px mais a linha de 13px dão **43px** —
-    // um pixel abaixo do mínimo do WCAG 2.5.5, e do único controle do remote
-    // que depende do próprio padding em vez do mixin `touch-target`.
-    //
-    // Um pixel não quebra ninguém; o que incomoda é o comentário afirmar o
-    // contrário do que o navegador mede, porque é com ele que a próxima pessoa
-    // vai decidir não mexer. A correção é `min-height: 2.75rem` no
-    // `&__tab`, e é do dono da camada.
-    //
-    // **Escrito para quebrar quando a correção entrar.**
+    // Agora a altura é **declarada** (`min-height: 2.75rem`), e não deduzida da
+    // métrica da fonte. A diferença importa além do pixel: o `Inter` vem do
+    // Host, e quando ele não carrega a linha muda de altura com o fallback.
     TestBed.inject(ShellStateService).openPlayerProfile('aspas');
 
     const fixture = TestBed.createComponent(LayoutComponent);
@@ -276,17 +269,9 @@ describe('responsividade — área de toque', () => {
     expect(abas.length).toBeGreaterThan(1);
 
     for (const aba of abas) {
-      const altura = aba.getBoundingClientRect().height;
-
-      // O piso: não pode piorar. Uma "compactação" do padding cairia aqui.
-      expect(altura)
-        .withContext(`aba "${ aba.textContent?.trim() }" encolheu além dos 43px conhecidos`)
-        .toBeGreaterThanOrEqual(MIN_TOUCH_TARGET - 1);
-      // E o teto: quando a aba alcançar 44, este teste cai e deve ser trocado
-      // pela asserção de verdade (`>= MIN_TOUCH_TARGET`).
-      expect(altura)
-        .withContext('a aba chegou aos 44px: troque este teste pela asserção direta')
-        .toBeLessThan(MIN_TOUCH_TARGET);
+      expect(aba.getBoundingClientRect().height)
+        .withContext(`aba "${ aba.textContent?.trim() }" abaixo do alvo mínimo`)
+        .toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
     }
 
     TestBed.inject(ShellStateService).closeProfiles();

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LIVE_MATCH } from '../data/shell.fixture';
+import { REMOTE_ROOT_ROUTE } from '../layout/remote-root-route';
 import { ILiveMatch } from '../../shared/models/player.model';
 import { teamShort } from '../../shared/models/team.model';
 
@@ -44,9 +45,16 @@ export class PlayNowComponent {
   });
 
   /**
-   * O Match Center ainda não existe como tela própria; a aba "Live now" da
-   * agenda é o que mais se aproxima e já funciona. Rota **relativa**, porque
-   * uma absoluta navegaria para fora do mount point dentro do Host.
+   * A aba "Live now" da agenda, resolvida contra a **raiz do remote**.
+   *
+   * O caminho já era relativo, mas sem `[relativeTo]` ele resolvia contra a
+   * `ActivatedRoute` de quem monta o card — e funcionava por acidente: este
+   * componente vive no template do `LayoutComponent`, que **é** a raiz do
+   * remote. Movê-lo para dentro de qualquer tela quebrava o link sem erro de
+   * build e sem erro de runtime, que é a pior forma de quebrar. Era o único
+   * link interno do remote sem o token.
    */
   public readonly matchCenterLink = ['schedule', 'live-now'];
+
+  protected readonly remoteRoot = inject(REMOTE_ROOT_ROUTE);
 }

@@ -13,7 +13,18 @@
     // um currículo de dez títulos viraria três linhas empurrando o nome do
     // jogador para fora da dobra.
     overflow-x: auto;
+    // `thin` e não `none`: aqui a barra é a **única** pista de que há mais
+    // troféus à direita, porque os itens não são controles e não há foco
+    // percorrendo a fileira para revelá-los.
     scrollbar-width: thin;
+
+    // A fileira é focável para o teclado alcançar o que rolou para fora; sem
+    // anel de foco, quem navega assim não vê onde está.
+    &:focus-visible {
+      outline: 2px solid var(--val-accent);
+      outline-offset: 2px;
+      border-radius: var(--val-radius-sm);
+    }
   }
 
   &__item {

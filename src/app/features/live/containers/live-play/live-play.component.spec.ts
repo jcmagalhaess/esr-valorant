@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { CatalogService } from '../../../../core/data/catalog.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { MATCHES } from '../../../schedule/data/schedule.fixture';
 import { LivePlayComponent } from './live-play.component';
@@ -118,23 +119,41 @@ describe('LivePlayComponent', () => {
     expect(el.querySelector('.live__empty-cta')).toBeNull();
   });
 
-  it('o vazio de verdade é inalcançável por teste — e isso é a dívida, não o teste', () => {
-    // O CTA "Ver a agenda" só aparece quando **não há nenhuma série ao vivo**,
-    // e `_liveTotal` sai de `MATCHES` importado direto do módulo de fixture, e
-    // não do `CatalogService`. Não há dublê possível: enquanto o fixture tiver
-    // uma partida ao vivo, este ramo do template nunca renderiza — nem aqui,
-    // nem numa inspeção manual.
+  it('sem nenhuma série ao vivo, o vazio convida para a agenda', async () => {
+    // O ramo que era **inalcançável**: `_liveTotal` saía de `MATCHES`
+    // importado direto do módulo, e nenhum dublê conseguia zerá-lo — enquanto
+    // o fixture tivesse uma partida ao vivo, este trecho do template nunca
+    // renderizava, nem em teste nem numa inspeção manual.
     //
-    // A versão anterior deste teste contornava lendo `scheduleLink` do
-    // componente e comparando com `['schedule']`: uma asserção sobre um campo
-    // privado, que continuaria verde com o template escrevendo
-    // `routerLink="/schedule"`. Trocar um teste que não consegue falhar por um
-    // que **nomeia a lacuna** é o que mantém a lacuna visível até a tela passar
-    // a ler pelo catálogo.
-    expect(MATCHES.some((match) => match.status === 'live'))
-      .withContext('se o fixture perder as partidas ao vivo, troque este teste pelo de verdade')
-      .toBeTrue();
-    expect(el.querySelector('.live__empty-cta')).toBeNull();
+    // Agora a tela lê pelo `CatalogService`, que é a emenda com a API, e o
+    // estado vazio existe de verdade.
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [LivePlayComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: CatalogService,
+          useValue: {
+            matches: () => MATCHES.filter((match) => match.status !== 'live'),
+            liveMatches: () => [],
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const vazia = TestBed.createComponent(LivePlayComponent);
+
+    vazia.detectChanges();
+
+    const corpo = vazia.nativeElement as HTMLElement;
+
+    expect(corpo.querySelectorAll('app-match-card').length).toBe(0);
+    expect(corpo.querySelector('.live__empty')?.textContent).toContain('Nenhuma série ao vivo');
+    // O convite só faz sentido aqui: com filtro ativo ele responderia à
+    // pergunta errada — ver o teste anterior.
+    expect(corpo.querySelector('.live__empty-cta')).toBeTruthy();
+    expect(corpo.querySelector('.live__empty-cta')?.getAttribute('href')).toBe('/schedule');
   });
 
   it('não usa .container, que colidiria com o Bootstrap global do Host', () => {

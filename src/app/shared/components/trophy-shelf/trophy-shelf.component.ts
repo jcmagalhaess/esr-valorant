@@ -20,7 +20,15 @@ import { AvatarComponent } from '../avatar/avatar.component';
   imports: [AvatarComponent],
   template: `
     @if (sorted().length > 0) {
-      <ul class="shelf__list">
+      <!-- Focável porque a fileira **rola** e os itens não são controles: sem
+           isto o Tab nunca pousa aqui, e um currículo de dez títulos tem os
+           últimos inalcançáveis para quem não usa mouse. É a mesma política
+           das tabelas do remote — contêiner que rola é focável e tem nome. -->
+      <ul
+        class="shelf__list"
+        tabindex="0"
+        role="group"
+        [attr.aria-label]="shelfLabel()">
         @for (trophy of sorted(); track trophy.id) {
           <li
             class="shelf__item"
@@ -49,6 +57,16 @@ export class TrophyShelfComponent {
 
   /** Título primeiro, MVP depois — a ordem é do modelo, não do template. */
   public readonly sorted = computed(() => sortTrophies(this.trophies()));
+
+  /**
+   * Nome do grupo focável. Conta quantos são, porque "Troféus" sozinho não diz
+   * a quem ouve que há mais conteúdo para rolar do que o que está à vista.
+   */
+  public readonly shelfLabel = computed(() => {
+    const total = this.sorted().length;
+
+    return `Troféus: ${ total } ${ total === 1 ? 'conquista' : 'conquistas' }`;
+  });
 
   public logo(trophy: ITrophy): string {
     return eventLogo(trophy.logo);

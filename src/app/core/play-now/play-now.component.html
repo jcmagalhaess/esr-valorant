@@ -19,7 +19,7 @@
 
   <p class="play-now__meta">{{ meta() }}</p>
 
-  <a class="play-now__cta" [routerLink]="matchCenterLink">
+  <a class="play-now__cta" [routerLink]="matchCenterLink" [relativeTo]="remoteRoot">
     Open Match Center
   </a>
 </section>

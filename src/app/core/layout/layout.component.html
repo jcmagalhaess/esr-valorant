@@ -1,13 +1,18 @@
 <div class="shell">
-  <aside class="shell__sidebar">
-    <val-play-now />
-    <val-weekly-ranking />
-    <!-- Navegação antes de filtro: Torneios leva a uma tela, Leagues recorta a
-         lista que já está na área principal. -->
-    <val-tournaments />
-    <val-leagues />
-  </aside>
+  <!--
+    A área principal vem **antes** da sidebar no DOM, e é de propósito.
 
+    Empilhadas numa coluna só, quem vier primeiro aqui é o que a pessoa vê
+    primeiro — e a sidebar tem 1140px de altura, o que jogava Eventos e
+    Schedule para muito abaixo da dobra no celular. Quem foi pedido na barra
+    de seções é o conteúdo; a sidebar é apoio.
+
+    Reordenar o DOM, e não só o `order` do CSS: `order` mudaria a pintura e
+    deixaria leitor de tela e Tab ainda atravessando a sidebar inteira antes
+    de chegar ao conteúdo. No desktop a sidebar volta para a esquerda pelo
+    `order` (ver o SCSS), onde a diferença entre ordem visual e ordem de foco
+    é a do padrão "pular para o conteúdo", e joga a favor.
+  -->
   <div class="shell__main">
     <!-- Sem fileira de abas própria: as seções são do Host, e ele já publica
          as mesmas na barra superior. Duas navegações idênticas na mesma tela
@@ -19,6 +24,15 @@
       <router-outlet />
     </div>
   </div>
+
+  <aside class="shell__sidebar">
+    <val-play-now />
+    <val-weekly-ranking />
+    <!-- Navegação antes de filtro: Torneios leva a uma tela, Leagues recorta a
+         lista que já está na área principal. -->
+    <val-tournaments />
+    <val-leagues />
+  </aside>
 </div>
 
 <!-- Só o topo da pilha é renderizado. Dois diálogos ao mesmo tempo deixariam o

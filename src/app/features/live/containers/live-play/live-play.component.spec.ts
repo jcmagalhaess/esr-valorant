@@ -118,12 +118,23 @@ describe('LivePlayComponent', () => {
     expect(el.querySelector('.live__empty-cta')).toBeNull();
   });
 
-  it('o estado vazio de verdade oferece a agenda, relativa ao mount point', () => {
-    // Só dá para chegar nele sem partida ao vivo nenhuma; aqui o que se guarda
-    // é o link, que absoluto navegaria para fora do jogo dentro do Host.
-    const componente = fixture.componentInstance as unknown as { scheduleLink: string[] };
-
-    expect(componente.scheduleLink).toEqual(['schedule']);
+  it('o vazio de verdade é inalcançável por teste — e isso é a dívida, não o teste', () => {
+    // O CTA "Ver a agenda" só aparece quando **não há nenhuma série ao vivo**,
+    // e `_liveTotal` sai de `MATCHES` importado direto do módulo de fixture, e
+    // não do `CatalogService`. Não há dublê possível: enquanto o fixture tiver
+    // uma partida ao vivo, este ramo do template nunca renderiza — nem aqui,
+    // nem numa inspeção manual.
+    //
+    // A versão anterior deste teste contornava lendo `scheduleLink` do
+    // componente e comparando com `['schedule']`: uma asserção sobre um campo
+    // privado, que continuaria verde com o template escrevendo
+    // `routerLink="/schedule"`. Trocar um teste que não consegue falhar por um
+    // que **nomeia a lacuna** é o que mantém a lacuna visível até a tela passar
+    // a ler pelo catálogo.
+    expect(MATCHES.some((match) => match.status === 'live'))
+      .withContext('se o fixture perder as partidas ao vivo, troque este teste pelo de verdade')
+      .toBeTrue();
+    expect(el.querySelector('.live__empty-cta')).toBeNull();
   });
 
   it('não usa .container, que colidiria com o Bootstrap global do Host', () => {

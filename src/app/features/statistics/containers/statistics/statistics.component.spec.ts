@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CatalogService } from '../../../../core/data/catalog.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
+import { IRankedPlayer } from '../../../../shared/models/player.model';
 import { StatisticsComponent } from './statistics.component';
 
 describe('StatisticsComponent', () => {
@@ -168,6 +169,8 @@ describe('StatisticsComponent', () => {
   it('nacionalidade desconhecida vira travessão, e não célula em branco', () => {
     // Célula vazia numa tabela lê como erro de render; o travessão diz "não
     // sabemos", que é o que é.
+    expect(linhas().length).toBeGreaterThan(10);
+
     for (const linha of linhas()) {
       expect(linha.querySelector('.stats__country')!.textContent!.trim())
         .withContext('célula de país vazia')
@@ -209,5 +212,114 @@ describe('StatisticsComponent', () => {
 
   it('não usa .container, que colidiria com o Bootstrap global do Host', () => {
     expect(el.querySelector('.container')).toBeNull();
+  });
+});
+
+/**
+ * A tabela com a origem mandando menos do que ela espera.
+ *
+ * `TestBed` próprio porque o catálogo precisa ser o dublê desde a construção do
+ * componente: `_players` é lido no inicializador do campo. Mesma razão do
+ * `EventsComponent — calendário corrompido`.
+ *
+ * Hoje o dado vem de fixture e nada disto acontece. **Quando vier da API, vai
+ * acontecer**: jogador recém-anunciado sem clube, nacionalidade não publicada,
+ * e a lista que chega com um registro quebrado no meio de sessenta bons. A
+ * tela precisa degradar, e não sumir nem mentir.
+ */
+describe('StatisticsComponent — payload degradado', () => {
+  const linha = (over: Partial<IRankedPlayer>): IRankedPlayer => ({
+    id: 'aspas',
+    rank: 1,
+    nickname: 'aspas',
+    agent: 'Raze',
+    agentAvatar: 'raze',
+    team: 'LEV',
+    teamId: 'leviatan',
+    teamName: 'LEVIATÁN',
+    teamLogo: 'leviatan',
+    region: 'americas',
+    country: 'Brasil',
+    rating: 1.31,
+    acs: 265,
+    kd: 1.28,
+    adr: 168,
+    kast: 74,
+    hs: 28,
+    ...over,
+  });
+
+  async function build(players: IRankedPlayer[]): Promise<HTMLElement> {
+    await TestBed.configureTestingModule({
+      imports: [StatisticsComponent],
+      providers: [{ provide: CatalogService, useValue: { playerStats: () => players } }],
+    }).compileComponents();
+
+    TestBed.inject(ShellStateService).clearFilters();
+
+    const fixture = TestBed.createComponent(StatisticsComponent);
+
+    fixture.detectChanges();
+
+    return fixture.nativeElement;
+  }
+
+  it('lista vazia **sem filtro** não diz que os filtros zeraram a tabela', async () => {
+    // Os dois vazios respondem a perguntas diferentes: "ainda não há número" e
+    // "você cortou a lista". Trocá-los manda a pessoa mexer em filtro que não
+    // está ligado. O spec principal só cobria o segundo.
+    const el = await build([]);
+
+    expect(el.querySelectorAll('.stats__row').length).toBe(0);
+    expect(el.querySelector('.stats__empty')?.textContent).toContain('Nenhuma estatística');
+    expect(el.querySelector('.stats__empty')?.textContent).not.toContain('filtros');
+    // E não desenha o cabeçalho de uma tabela que não tem linha.
+    expect(el.querySelector('.stats__table')).toBeNull();
+  });
+
+  it('jogador sem clube mostra o nome e **não** finge ser clicável', async () => {
+    // Oferecer o clique e não ir a lugar nenhum é pior do que não oferecer.
+    const el = await build([linha({ teamId: '' })]);
+
+    expect(el.querySelector('.stats__team--static')).toBeTruthy();
+    expect(el.querySelector('button.stats__team')).toBeNull();
+    expect(el.querySelector('.stats__team-name')?.textContent?.trim()).toBe('LEV');
+  });
+
+  it('nacionalidade ausente vira travessão, e não célula em branco', async () => {
+    const el = await build([linha({ country: '' })]);
+
+    expect(el.querySelector('.stats__country')?.textContent?.trim()).toBe('—');
+  });
+
+  it('um registro quebrado no meio da lista não derruba os bons', async () => {
+    // O modo de falhar que importa: a API manda sessenta jogadores e um deles
+    // vem sem time, sem país e com nome vazio. A tabela continua com as três
+    // linhas.
+    const el = await build([
+      linha({ id: 'a', nickname: 'aspas' }),
+      linha({ id: 'quebrado', nickname: '', teamId: '', teamName: '', teamLogo: '', country: '' }),
+      linha({ id: 'c', nickname: 'TenZ', rating: 1.2 }),
+    ]);
+
+    expect(el.querySelectorAll('.stats__row').length).toBe(3);
+    expect(el.textContent).toContain('aspas');
+    expect(el.textContent).toContain('TenZ');
+    // A linha ruim ainda ocupa uma posição numerada: some-la mudaria o `#` de
+    // todas as outras sem explicação.
+    expect(
+      Array.from(el.querySelectorAll('.stats__pos'))
+        .map((cell) => cell.textContent?.trim())
+        .filter((text) => text !== '#')
+    ).toEqual(['1', '2', '3']);
+  });
+
+  it('logo de time com nome inseguro não vira `src`: cai nas iniciais', async () => {
+    // `teamLogo` recusa o que não casa com `^[a-z0-9][a-z0-9-]*$` e devolve
+    // string vazia — é por construção, e não por lista de bloqueio.
+    const el = await build([linha({ teamLogo: '../../../etc/passwd' })]);
+
+    expect(el.querySelector('.stats__team img')).toBeNull();
+    expect(el.querySelector('.stats__team .avatar__initials')).toBeTruthy();
   });
 });

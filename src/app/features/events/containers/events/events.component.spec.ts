@@ -127,15 +127,26 @@ describe('EventsComponent', () => {
     expect(el.querySelector('.events__empty')?.textContent).toContain('busca');
   });
 
-  it('o card aponta para o detalhe do torneio, relativo ao mount point', () => {
-    // Absoluto funcionaria rodando sozinho e, dentro do Host, navegaria para
-    // fora do Valorant.
-    const href = cards()[0].getAttribute('href');
+  it('o card inteiro é um link de verdade, e não um botão que navega por código', () => {
+    // `<a href>` é o que preserva "abrir em nova aba" e o endereço na barra de
+    // estado. O destino em si — relativo ao mount point — **não dá para
+    // provar aqui**: rodando sozinho, o remote é a raiz, e
+    // `routerLink="/event/x"` produz exatamente o mesmo `/event/x` que o
+    // relativo. A versão anterior deste teste afirmava
+    // `/^\/event\/[a-z0-9-]+$/` e passava com o link absoluto — um teste que
+    // não conseguia falhar. Quem guarda o destino é `federated-mount.spec.ts`,
+    // que monta o remote sob um segmento, como o Host faz.
+    expect(cards()[0].tagName).toBe('A');
+    expect(cards()[0].getAttribute('href')).toBeTruthy();
 
-    expect(href).toMatch(/^\/event\/[a-z0-9-]+$/);
+    // E não há `<button>` aninhado dentro do `<a>`: o navegador desfaz o
+    // aninhamento e um dos dois cliques para de funcionar.
+    expect(cards()[0].querySelector('button')).toBeNull();
   });
 
   it('escreve a premiação e o número de equipes em todo card', () => {
+    expect(cards().length).toBeGreaterThan(1);
+
     for (const card of cards()) {
       expect(card.querySelector('.events__prize-value')?.textContent?.trim())
         .withContext('card sem premiação')

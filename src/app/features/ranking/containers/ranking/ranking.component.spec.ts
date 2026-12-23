@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CatalogService } from '../../../../core/data/catalog.service';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
+import { IRosterSlot, ITeamRankingRow } from '../../../../shared/models/team.model';
 import { RankingComponent } from './ranking.component';
 
 describe('RankingComponent', () => {
@@ -73,6 +74,10 @@ describe('RankingComponent', () => {
   });
 
   it('toda linha traz sigla, região, elenco clicável e as duas métricas', () => {
+    // Guarda contra laço vazio: com o seletor renomeado, o `for` abaixo não
+    // itera e o teste passa dizendo o contrário do que mediu.
+    expect(linhas().length).toBeGreaterThan(1);
+
     for (const linha of linhas()) {
       expect(linha.querySelector('.ranking__short')?.textContent?.trim()).toBeTruthy();
       expect(linha.querySelector('.ranking__region')?.textContent?.trim()).toBeTruthy();
@@ -144,5 +149,119 @@ describe('RankingComponent', () => {
 
   it('não usa .container, que colidiria com o Bootstrap global do Host', () => {
     expect(el.querySelector('.container')).toBeNull();
+  });
+});
+
+/**
+ * O ranking com a origem mandando menos do que ele espera.
+ *
+ * `TestBed` próprio porque `_teams` é lido no inicializador do campo. O que se
+ * guarda aqui é o que vai acontecer quando o dado vier da API: time recém
+ * promovido sem posição anterior, elenco ainda não anunciado, lista vazia na
+ * virada de temporada.
+ */
+describe('RankingComponent — payload degradado', () => {
+  const slot = (nickname: string): IRosterSlot => ({
+    playerId: nickname.toLowerCase(),
+    nickname,
+    agent: 'Raze',
+    agentAvatar: 'raze',
+    role: 'Duelista',
+    rating: 1.2,
+    acs: 240,
+    kd: 1.1,
+  });
+
+  const row = (over: Partial<ITeamRankingRow>): ITeamRankingRow => ({
+    team: { id: 'leviatan', name: 'LEVIATÁN', logo: 'leviatan' },
+    short: 'LEV',
+    position: 1,
+    previousPosition: 2,
+    region: 'americas',
+    winRate: 71,
+    rating: 1.14,
+    splitId: '2026-s1',
+    roster: [slot('aspas'), slot('Less')],
+    ...over,
+  });
+
+  async function build(teams: ITeamRankingRow[]): Promise<HTMLElement> {
+    await TestBed.configureTestingModule({
+      imports: [RankingComponent],
+      providers: [{ provide: CatalogService, useValue: { teamRanking: () => teams } }],
+    }).compileComponents();
+
+    TestBed.inject(ShellStateService).clearFilters();
+
+    const fixture = TestBed.createComponent(RankingComponent);
+
+    fixture.detectChanges();
+
+    return fixture.nativeElement;
+  }
+
+  it('lista vazia **sem filtro** não culpa os filtros', async () => {
+    const el = await build([]);
+
+    expect(el.querySelector('.ranking__empty')?.textContent).toContain('Nenhum time ranqueado');
+    expect(el.querySelector('.ranking__empty')?.textContent).not.toContain('filtros');
+  });
+
+  it('time sem recorte anterior é "novo", e não "manteve a posição"', async () => {
+    // `null` e `0` querem dizer coisas diferentes: tratar ausência como "sem
+    // variação" afirma que o time estava na mesma posição antes, o que é uma
+    // invenção sobre um recorte que não existiu.
+    const el = await build([row({ previousPosition: null })]);
+    const marca = el.querySelector('.ranking__move')!;
+
+    expect(marca.classList).toContain('ranking__move--new');
+    expect(marca.getAttribute('aria-label')).toBe('sem recorte anterior');
+    // E não desenha seta: não há para onde apontar.
+    expect(marca.textContent?.trim()).toBe('•');
+  });
+
+  it('elenco não anunciado desenha a linha sem a tira, e não uma linha quebrada', async () => {
+    // O spec principal afirma `toBe(5)` em toda linha, o que é verdade no
+    // fixture e deixa de ser na primeira pré-temporada.
+    const el = await build([row({ roster: [] })]);
+
+    expect(el.querySelectorAll('.ranking__row').length).toBe(1);
+    expect(el.querySelectorAll('.ranking__chip').length).toBe(0);
+    // O time continua clicável: é a informação que existe.
+    expect(el.querySelector('button.ranking__team')).toBeTruthy();
+    expect(el.querySelectorAll('.ranking__metric-value').length).toBe(2);
+  });
+
+  it('time sem `splitId` abre o perfil no recorte mais recente, e não num vazio', async () => {
+    // `''` não é um split: mandá-lo adiante faria `resolveSplit` procurar um id
+    // que não existe. O componente converte para `null`, que é "o mais
+    // recente" — o padrão certo quando a origem não diz qual.
+    const el = await build([row({ splitId: '' })]);
+    const shell = TestBed.inject(ShellStateService);
+
+    shell.closeProfiles();
+    el.querySelector<HTMLButtonElement>('.ranking__team')!.click();
+
+    expect(shell.openProfile()).toEqual({ kind: 'team', id: 'leviatan', splitId: null });
+  });
+
+  it('uma linha quebrada no meio não derruba as outras', async () => {
+    const el = await build([
+      row({ team: { id: 'leviatan', name: 'LEVIATÁN', logo: 'leviatan' }, position: 1 }),
+      row({
+        team: { id: '', name: '', logo: '../../etc/passwd' },
+        short: '',
+        position: 2,
+        roster: [],
+        previousPosition: null,
+      }),
+      row({ team: { id: 'sentinels', name: 'Sentinels', logo: 'sentinels' }, position: 3 }),
+    ]);
+
+    expect(el.querySelectorAll('.ranking__row').length).toBe(3);
+    expect(el.textContent).toContain('LEVIATÁN');
+    expect(el.textContent).toContain('Sentinels');
+    // Logo com nome inseguro não vira `src`.
+    expect(el.querySelectorAll('.ranking__team img').length).toBe(2);
   });
 });

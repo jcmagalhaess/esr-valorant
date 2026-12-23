@@ -5,7 +5,7 @@ import { RegionFilterComponent } from '../../../../core/region-filter/region-fil
 import { SpoilerToggleComponent } from '../../../../core/spoiler-toggle/spoiler-toggle.component';
 import { ShellStateService } from '../../../../core/state/shell-state.service';
 import { MatchCardComponent } from '../../../schedule/components/match-card/match-card.component';
-import { MATCHES } from '../../../schedule/data/schedule.fixture';
+import { CatalogService } from '../../../../core/data/catalog.service';
 import { IMatch, visibleMatches } from '../../../schedule/models/match.model';
 
 
@@ -33,6 +33,7 @@ import { IMatch, visibleMatches } from '../../../schedule/models/match.model';
 })
 export class LivePlayComponent {
   private readonly _shell = inject(ShellStateService);
+  private readonly _catalog = inject(CatalogService);
 
   protected readonly remoteRoot = inject(REMOTE_ROOT_ROUTE);
 
@@ -47,7 +48,12 @@ export class LivePlayComponent {
    * é o que faz a aba responder à topbar como as outras três.
    */
   protected readonly matches = computed<IMatch[]>(() =>
-    visibleMatches(MATCHES, 'live-now', this._shell.region(), this._shell.searchQuery())
+    visibleMatches(
+      [...this._catalog.matches()],
+      'live-now',
+      this._shell.region(),
+      this._shell.searchQuery()
+    )
   );
 
   /**
@@ -56,11 +62,18 @@ export class LivePlayComponent {
    * É o que separa os dois estados vazios: sem nenhuma ao vivo, o convite é ir
    * para a agenda; com séries ao vivo que os filtros cortaram, mandar a pessoa
    * para a agenda seria responder à pergunta errada.
+   *
+   * `computed` e não constante de módulo: era `MATCHES.filter(...)` avaliado na
+   * importação, e por isso **nenhum dublê conseguia zerá-lo**. Enquanto o
+   * fixture tivesse uma partida ao vivo, `filteredOut` era sempre verdadeiro
+   * com a lista vazia, e o ramo "Nenhuma série ao vivo agora" — com o convite
+   * para a agenda — nunca renderizava. Um estado vazio que ninguém, nem teste
+   * nem pessoa, conseguia ver.
    */
-  private readonly _liveTotal = MATCHES.filter((match) => match.status === 'live').length;
+  private readonly _liveTotal = computed(() => this._catalog.liveMatches().length);
 
   protected readonly filteredOut = computed(
-    () => this.matches().length === 0 && this._liveTotal > 0
+    () => this.matches().length === 0 && this._liveTotal() > 0
   );
 
   /**

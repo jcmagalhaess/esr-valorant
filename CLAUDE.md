@@ -474,6 +474,21 @@ afirmar "responsivo" só com ele; viewport de verdade é verificação manual. H
 que a medição sabe reprovar, porque um teste de transbordo que nunca acusa transbordo é pior
 que nenhum.
 
+### Contêiner que rola é focável e tem nome
+
+`overflow-x: auto` num elemento cujos filhos não são controles deixa o conteúdo rolado para
+fora **inalcançável sem mouse**: o `Tab` não pousa no contêiner e não há botão para o foco
+percorrer. As tabelas do remote já seguiam a regra; a prateleira de troféus era a exceção, e
+um currículo de dez títulos tinha os últimos escondidos.
+
+A política: `tabindex="0"`, `role="group"` e um `aria-label` que **conta** o que há dentro —
+"Troféus" sozinho não diz a quem ouve que existe mais do que o visível. `scroll-a11y.spec.ts`
+varre as telas por `overflowX` e exige contêiner focável **ou** descendente focável.
+
+Onde a barra é escondida (`bp.no-scrollbar`), ela é a única pista de que há mais conteúdo —
+por isso a prateleira usa `scrollbar-width: thin`, e não `none`: lá os itens não são
+controles, e não há foco percorrendo a fileira para revelá-los.
+
 ### Navegação relativa — leia antes de escrever um `routerLink`
 
 `..` sobe **um** segmento e para no teto da rota atual. `['..','..','x']` não sobe dois
@@ -524,7 +539,10 @@ Formate data **sempre** por `shared/utils/format-date.ts`, que exige o fuso por 
 - API **de dados** de esports: partidas, times e jogadores continuam vindo de fixture.
   `core/data/adapters/` valida `unknown` à mão (`shared/utils/guards.ts`) e nunca lança, e
   `CatalogService` é a emenda: quando o endpoint chegar, muda o miolo dos métodos dele e
-  nenhum componente é tocado. **Assets oficiais, esses, já vêm de rede** — ver abaixo.
+  nenhum componente é tocado. **Nenhuma tela importa fixture direto** — a Live Play fazia
+  isso, e o preço apareceu em dois lugares: ela não acompanharia a troca por API, e o
+  `_liveTotal` dela, lido de uma constante de módulo, tornava o estado vazio **inalcançável**
+  até para teste. Estado que nenhum dublê consegue produzir é estado que ninguém nunca viu. **Assets oficiais, esses, já vêm de rede** — ver abaixo.
 - Tema **vindo do Host**. Os tokens, o dark mode, Inter e `tabular-nums` existem, mas no
   `:host` de `LayoutComponent` — e quem marca `data-theme` hoje é o `AppComponent`, que só
   roda standalone (e semeia **escuro**, que é o DS de referência). Sob o contrato quem manda

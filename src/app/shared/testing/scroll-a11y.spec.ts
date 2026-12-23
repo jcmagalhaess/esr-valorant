@@ -139,30 +139,21 @@ describe('acessibilidade de teclado nas fileiras que rolam', () => {
     expect(fileiras.length).toBeGreaterThan(0);
 
     for (const fileira of fileiras) {
-      // `shelf__list` está fora **com nome e motivo**, e não por um filtro
-      // genérico: ver o teste seguinte, que é onde a dívida mora.
-      if (fileira.classList.contains('shelf__list')) continue;
-
+      // Sem exceção: a prateleira de troféus era a única fora da regra e
+      // passou a ser focável junto com esta rodada de correções.
       expect(alcancavel(fileira))
         .withContext(`Perfil do jogador: ${ nomear(fileira) } rola e não é alcançável por teclado`)
         .toBeTrue();
     }
   });
 
-  it('DÍVIDA: a prateleira de troféus rola e não é alcançável por teclado', async () => {
-    // Achado desta rodada, **não corrigido aqui**: `val-trophy-shelf` desenha
-    // `<li>` sem controle focável dentro de um `<ul>` com `overflow-x: auto`.
-    // Com mouse dá para arrastar — a barra dela é `thin`, e não `none`, então
-    // ao menos há pista visual. Sem mouse, um currículo de dez títulos tem os
-    // últimos inalcançáveis: nem `Tab` pousa no `<ul>`, nem há botão para o
-    // foco percorrer. É a única fileira rolante do remote nessa situação.
+  it('a prateleira de troféus é alcançável por teclado e tem nome que conta', async () => {
+    // Era dívida: `<li>` sem controle focável dentro de um `<ul>` rolante, e
+    // nem `Tab` pousava nele — um currículo de dez títulos tinha os últimos
+    // inalcançáveis sem mouse. Única fileira do remote nessa situação.
     //
-    // A correção é uma linha no template do componente (`tabindex="0"`,
-    // `role="group"` e `aria-label`, como as tabelas já fazem), e por isso é
-    // do dono da camada, não deste PR.
-    //
-    // **Este teste é escrito para quebrar quando a correção entrar.** Aí é só
-    // apagá-lo e tirar a exceção do laço acima.
+    // O nome conta **quantos** troféus são de propósito: "Troféus" sozinho não
+    // diz a quem ouve que há mais conteúdo rolado para fora do que o visível.
     await harness.navigateByUrl('/stats');
 
     TestBed.inject(ShellStateService).openPlayerProfile('aspas');
@@ -174,9 +165,8 @@ describe('acessibilidade de teclado nas fileiras que rolam', () => {
 
     expect(shelf).withContext('o perfil de `aspas` precisa ter troféus').toBeTruthy();
     expect(getComputedStyle(shelf!).overflowX).toBe('auto');
-    expect(alcancavel(shelf!))
-      .withContext('a prateleira ficou alcançável: apague este teste e a exceção do laço acima')
-      .toBeFalse();
+    expect(alcancavel(shelf!)).toBeTrue();
+    expect(shelf!.getAttribute('aria-label')).toMatch(/^Troféus: \d+ conquistas?$/);
   });
 
   it('a tira de elenco do Ranking é alcançável chip a chip, e não só o primeiro', async () => {

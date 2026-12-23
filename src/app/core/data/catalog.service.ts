@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { matchDetailPayload } from '../../features/schedule/data/match-detail.fixture';
 import { MATCHES } from '../../features/schedule/data/schedule.fixture';
 import { IMatchDetail } from '../../features/schedule/models/match-detail.model';
+import { IMatch } from '../../features/schedule/models/match.model';
 import { IEventDetail, IEventSummary } from '../../shared/models/event.model';
 import { IPlayerDetail, IRankedPlayer } from '../../shared/models/player.model';
 import { ITeamDetail, ITeamRankingRow } from '../../shared/models/team.model';
@@ -89,6 +90,34 @@ export class CatalogService {
   /** Os torneios conhecidos, no recorte que uma lista mostra. */
   public events(): IEventSummary[] {
     return toEventSummaries(eventsPayload());
+  }
+
+  /**
+   * As partidas da agenda. **A porta única para a lista.**
+   *
+   * Existe porque a Live Play importava `MATCHES` direto do módulo de fixture,
+   * e era a única das cinco telas fora desta fronteira. Duas consequências
+   * disso: ela não acompanharia quando o endpoint chegasse — o miolo que muda
+   * é o **daqui** —, e nenhum teste conseguia lhe dar outra lista, o que
+   * deixava o estado vazio dela inalcançável, inclusive numa inspeção manual.
+   *
+   * Devolve a referência da agenda de propósito, como `filterMatches` já faz:
+   * copiar aqui daria a ilusão de imutabilidade sem entregá-la, porque os
+   * objetos de dentro continuariam compartilhados.
+   */
+  public matches(): readonly IMatch[] {
+    return MATCHES;
+  }
+
+  /**
+   * As séries em andamento agora.
+   *
+   * Recorte de domínio, e não um `filter` espalhado pelas telas: "o que está
+   * ao vivo" é a mesma pergunta no Play Now, na aba Live now e na tela Live
+   * Play, e as três precisam responder igual.
+   */
+  public liveMatches(): readonly IMatch[] {
+    return MATCHES.filter((match) => match.status === 'live');
   }
 
   /**

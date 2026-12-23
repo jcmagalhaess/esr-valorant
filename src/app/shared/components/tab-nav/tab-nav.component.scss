@@ -21,8 +21,15 @@
   &__tab {
     flex: 0 0 auto;
     scroll-snap-align: start;
-    // A aba já tem 44px de altura pelo `padding`; o que faltava era impedir
-    // que `Pick'em` quebrasse em duas linhas dentro do próprio botão.
+    // 44px **declarados**, e não deduzidos do `padding`.
+    //
+    // O comentário anterior afirmava que o `padding` já dava 44px; o navegador
+    // media 43 — 24px de padding, 2px de borda e ~17px de linha. O pixel em si
+    // é irrelevante; o problema era o comentário dizer o oposto da medição, que
+    // é com o que a próxima pessoa decide não mexer. Declarado, a altura deixa
+    // de depender da métrica da fonte, que muda com o fallback quando o `Inter`
+    // do Host não carrega.
+    min-height: 2.75rem;
     white-space: nowrap;
     padding: 0.75rem 1rem;
     border: none;
